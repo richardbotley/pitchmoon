@@ -8,6 +8,11 @@ let warnedAboutLocalStore = false
 
 export function netlifyGiftStore(deployContext?: string | null): GiftStore {
   const context = deployContext || readEnv("CONTEXT") || "dev"
+  // Local Vite drops the Blobs context when the dev server reloads. Keep one
+  // file store for the whole local run so create and unwrap survive that reload.
+  if (readEnv("PITCHMOON_LOCAL_BLOBS") === "1") {
+    return fileGiftStore(context)
+  }
   try {
     const store = getStore({ name: giftsStoreName(context), consistency: "strong" })
     return {

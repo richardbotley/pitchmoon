@@ -63,9 +63,9 @@ Copy `.env.example` to `.env` for local development. `.env` is gitignored. Do no
 | `PERSONALISATION_STUB_MODE` | No | `ok` (default), `fail`, or `timeout`. `fail` and `timeout` save a fallback gift so you can see that screen. Ignored when runners are enabled. |
 | `PERSONALISATION_STUB_DELAY_MS` | No | Optional pause before the stub returns. Default `0`. |
 
-Gifts are stored in Netlify Blobs. Production deploys use a store named `gifts`. Other deploy contexts use `gifts-<context>`, for example `gifts-deploy-preview`, so a preview does not write into the production store. Preview deploys share one preview store. No blob token is required in the repo. The host injects access inside functions.
+Deployed functions store gifts in Netlify Blobs. Production deploys use a store named `gifts`. Other deploy contexts use `gifts-<context>`, for example `gifts-deploy-preview`, so a preview does not write into the production store. Preview deploys share one preview store. No blob token is required in the repo. The host injects access inside functions.
 
-`npm run dev` removes `dist` before starting, so a previous build is not served in place of the live pages. If this process has no Blobs context, gifts for that run are written under `.netlify/blobs-local`. A deployed site uses Netlify Blobs.
+`npm run dev` removes `dist` before starting, and gift links are rewritten to the live unwrap page, so a previous build is not served in its place. Local dev keeps gifts in `.netlify/blobs-local`. That directory survives a dev-server reload, which is when the Blobs context disappears. A deployed site uses Netlify Blobs.
 
 ## Personalisation
 
