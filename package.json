@@ -1,0 +1,31 @@
+{
+  "name": "pitchmoon",
+  "private": true,
+  "type": "module",
+  "description": "Give a one-page website as a Christmas gift.",
+  "scripts": {
+    "dev": "node scripts/embed-templates.mjs && rm -rf dist && vite",
+    "build": "node scripts/embed-templates.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node scripts/embed-templates.mjs && node --experimental-strip-types --test tests/*.test.ts",
+    "embed": "node scripts/embed-templates.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.12",
+    "@netlify/functions": "6.1.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@netlify/vite-plugin": "3.1.0",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}

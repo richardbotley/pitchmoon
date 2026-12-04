@@ -1,1 +1,152 @@
-# pitchmoon
+# Pitchmoon
+
+Pitchmoon is a Christmas gift for a business idea. A giver enters the recipient's name, the idea, and a short note. The app turns one of four starter pages into a one-page preview. The recipient opens a private link, unwraps the gift, and can deploy that page into their own account. They can buy a domain there when they are ready. Pitchmoon does not take payment.
+
+## Local setup
+
+Install Node 22, then:
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Open the URL printed by Vite, usually `http://localhost:8888`. Set `SITE_URL` in `.env` to that same origin, including the port, so the gift link matches the page you are on. Restart after changing `.env`.
+
+Create a gift, copy the link, open it, and choose Unwrap. The preview is the personalised starter. The Deploy to Netlify button appears when `DEPLOY_REPOSITORY_URL` is a public `https` repository.
+
+## How a gift works
+
+1. The form posts to `POST /api/gifts`.
+2. The app picks a starter, or uses the one the giver chose: shop, portfolio, waitlist, or blog.
+3. A personalisation step fills the page. Week 1 runs a local stub unless Agent Runners are switched on.
+4. The gift is stored in a blob and the response includes a link of the form `{SITE_URL}/g/{id}`.
+5. `GET /api/gifts/{id}` loads the gift. `GET /preview/{id}` returns the one-page site.
+6. `POST /api/gifts/{id}/claim` records the claim. The Deploy to Netlify button sends the recipient to their own account with the matching starter.
+
+If personalisation throws, times out, or returns nothing usable, the gift is still saved. The unwrap page shows a short list of name ideas, a short list of domain ideas, and the starter page with its original copy.
+
+Name ideas and domain ideas are suggestions. The app does not register domains and does not link to a registrar.
+
+## Starters
+
+Each folder under `templates/` is a one-page site that can be deployed on its own:
+
+| Folder | Page |
+| --- | --- |
+| `templates/shop` | A small shop |
+| `templates/portfolio` | A short portfolio |
+| `templates/waitlist` | A launch list |
+| `templates/blog` | A single essay and two shorter pieces |
+
+`index.html` contains placeholders such as `{{businessName}}`. `defaults.json` is the untouched starter. `build.mjs` writes `dist/index.html`, using environment values when they are present and the defaults when they are not.
+
+The same HTML is embedded into the server at build time by `scripts/embed-templates.mjs`, so the preview does not read the template files from disk in production.
+
+## Environment variables
+
+Set runtime variables in the host's environment UI or with the host CLI, with a scope that includes Functions. Values written only in `netlify.toml` are not available to functions.
+
+Copy `.env.example` to `.env` for local development. `.env` is gitignored. Do not commit tokens.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `SITE_URL` | No | Public origin used in gift links, with no trailing slash needed. When unset, links use the request origin, or the site URL from the function context. The example value is `https://pitchmoon.com`. |
+| `DEPLOY_REPOSITORY_URL` | No | Public GitHub or GitLab repository URL for the Deploy to Netlify button. The button clones `templates/<starter>` from it. Leave empty until that repository is public. |
+| `AGENT_RUNNERS_ENABLED` | No | `true` sends personalisation to an Agent Runner. Any other value, including the default `false`, uses the local stub. The stub makes no outbound request. |
+| `NETLIFY_AUTH_TOKEN` | Only with runners | Bearer token for the Agent Runner API. Set it in the host environment. |
+| `AGENT_RUNNER_SITE_ID` | Only with runners | Site id the run starts on. |
+| `AGENT_RUNNER_AGENT` | No | Agent name. Defaults to `claude`. |
+| `AGENT_RUNNER_BRANCH` | No | Branch the run starts from. Empty uses the site's production branch. |
+| `PERSONALISATION_TIMEOUT_MS` | No | How long gift creation waits. Default `15000`. The server caps this at `50000` so the synchronous function stays inside its time limit. |
+| `PERSONALISATION_STUB_MODE` | No | `ok` (default), `fail`, or `timeout`. `fail` and `timeout` save a fallback gift so you can see that screen. Ignored when runners are enabled. |
+| `PERSONALISATION_STUB_DELAY_MS` | No | Optional pause before the stub returns. Default `0`. |
+
+Gifts are stored in Netlify Blobs. Production deploys use a store named `gifts`. Other deploy contexts use `gifts-<context>`, for example `gifts-deploy-preview`, so a preview does not write into the production store. Preview deploys share one preview store. No blob token is required in the repo. The host injects access inside functions.
+
+`npm run dev` removes `dist` before starting, so a previous build is not served in place of the live pages. If this process has no Blobs context, gifts for that run are written under `.netlify/blobs-local`. A deployed site uses Netlify Blobs.
+
+## Personalisation
+
+`createPersonaliser()` in `src/server/personalise.ts` is the switch.
+
+- Runners off: `src/server/stub.ts` drafts a business name, a tagline, three lines, and name and domain ideas from the idea text, then fills the chosen starter.
+- Runners on: `src/server/agent-runner.ts` calls the public Agent Runner API. Tests pass a fake `fetch`. The default configuration never constructs that client.
+
+The stub is deterministic and does not call a paid API. Tests cover that `fetch` is not called when runners are off.
+
+## Enabling Agent Runners later
+
+Agent Runner calls spend plan credits. Leave `AGENT_RUNNERS_ENABLED` unset or `false` until you mean to spend them. Do not turn the flag on in tests.
+
+When you are ready:
+
+1. Create a personal access token in the host UI and set `NETLIFY_AUTH_TOKEN` there. Do not put the token in git or in `netlify.toml`.
+2. Set `AGENT_RUNNER_SITE_ID` to the site that should run the agent.
+3. Set `AGENT_RUNNERS_ENABLED` to `true`.
+4. Redeploy. Function environment changes apply on the next deploy.
+5. Optionally set `AGENT_RUNNER_AGENT`, `AGENT_RUNNER_BRANCH`, and `PERSONALISATION_TIMEOUT_MS`.
+
+With the flag on, creating a gift does this:
+
+1. `POST https://api.netlify.com/api/v1/sites/{site_id}/agent_runners` with `mode` set to `ask`, so the run answers with copy and does not edit the repository.
+2. Poll `GET /api/v1/agent_runners/{id}` until the state is `done`, `error`, `cancelled`, `archived`, or `await_input`.
+3. On `done`, read `result` from `GET /api/v1/agent_runners/{id}/sessions` and parse the JSON copy into the starter.
+4. On timeout or `await_input`, `POST /api/v1/agent_runners/{id}/stop` and save the fallback gift.
+
+A synchronous function has a 60 second limit, so `PERSONALISATION_TIMEOUT_MS` is capped at 50 seconds. A run that needs longer becomes a fallback gift: name ideas, domain ideas, and the untouched starter. A later version can move the wait into a background function without changing the personaliser interface.
+
+If the token or site id is missing, the client does not call the API. The gift is saved as a fallback.
+
+## Deploy this app
+
+`netlify.toml` sets the build command to `npm run build`, the publish directory to `dist`, and Node 22. The build embeds the starters, typechecks, and builds the pages.
+
+1. Push this repository and create a site from it. The build settings are already in `netlify.toml`.
+2. Add the environment variables above in the site's environment settings, scoped to Functions. Set `SITE_URL` to the public origin you want in gift links.
+3. Deploy by pushing to the production branch.
+4. Open the site, create a gift, and open the gift link.
+
+`/g/*` rewrites to the unwrap page. Gift data is served by functions at `/api/gifts` and `/preview/:id`.
+
+## The Deploy to Netlify button
+
+The button is the claim. Choosing it records `claimedAt` and opens:
+
+```text
+https://app.netlify.com/start/deploy?repository=REPOSITORY&create_from_path=templates/shop
+```
+
+`create_from_path` is `templates/shop`, `templates/portfolio`, `templates/waitlist`, or `templates/blog`. The template repository has to be public on GitHub.com or GitLab.com. A private repository will not deploy from the button.
+
+When personalisation succeeded, the link hash carries `BUSINESS_NAME`, `TAGLINE`, `SUMMARY`, `HIGHLIGHT_1`, `HIGHLIGHT_2`, `HIGHLIGHT_3`, `RECIPIENT_NAME`, and `NOTE`. The starter build reads those and writes the page. Long values are dropped from the hash if the URL would grow past 1800 characters. The in-app preview still has the full text.
+
+On a fallback gift the hash is omitted, so the recipient deploys the untouched starter.
+
+If this repository stays private, copy the `templates` directory to a public repository and set `DEPLOY_REPOSITORY_URL` to that public URL. Until the variable is a public `https` URL, the unwrap page explains that deploying into the recipient's account is not available from this host yet.
+
+After the page is in their account, they buy a domain there if they want one.
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests use an in-memory gift store and the stub. The Agent Runner test uses a fake `fetch` and does not contact the API. `npm run build` typechecks and builds the pages.
+
+To see the fallback screen locally, set `PERSONALISATION_STUB_MODE` to `timeout` or `fail`, restart, and create a gift.
+
+## Layout
+
+```text
+index.html                  Create page
+unwrap.html                 Unwrap page
+netlify/functions/gifts.mts Gift create, read, and claim
+netlify/functions/preview.mts  One-page preview
+src/server                  Gift logic, stub, and Agent Runner client
+templates                   Four deployable starters
+```
+
+The footer on the app pages reads: Built by Richard Botley.
