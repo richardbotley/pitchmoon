@@ -2,6 +2,9 @@ import react from "@vitejs/plugin-react"
 import netlify from "@netlify/vite-plugin"
 import { defineConfig } from "vite"
 
+// The dev server's function workers inherit this. Deployed functions do not load this file.
+process.env.PITCHMOON_LOCAL_BLOBS = "1"
+
 function giftRoutes() {
   return {
     name: "gift-routes",

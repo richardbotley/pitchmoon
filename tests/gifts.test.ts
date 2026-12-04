@@ -3,7 +3,7 @@ import { afterEach, describe, it } from "node:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { fileGiftStore } from "../src/server/blobs.ts"
+import { fileGiftStore, netlifyGiftStore } from "../src/server/blobs.ts"
 import { createPersonaliser } from "../src/server/personalise.ts"
 import { createGift, claimGift, getGift } from "../src/server/gifts.ts"
 import { localNames } from "../src/server/names.ts"
@@ -221,6 +221,25 @@ describe("deploy links and site url", () => {
     } as GiftRecord
     assert.equal(deployUrlFor(gift, "http://github.com/example/pitchmoon"), null)
     assert.equal(deployUrlFor(gift, "not a url"), null)
+  })
+
+  it("keeps local gifts in the file store across a new store handle", async () => {
+    saveEnv()
+    process.env.PITCHMOON_LOCAL_BLOBS = "1"
+    const store = netlifyGiftStore("dev")
+    const created = await createGift(
+      store,
+      createPersonaliser(),
+      { recipientName: "Ava", businessIdea: idea, note, template: "shop" },
+      options({ deployRepositoryUrl: null }),
+    )
+    assert.equal(created.ok, true)
+    if (!created.ok) return
+    const loaded = await netlifyGiftStore("dev").get(created.body.gift.id)
+    assert.equal(loaded?.businessName, "Saturday Sourdough")
+    rmSync(join(process.cwd(), ".netlify", "blobs-local", "gifts-dev", `${created.body.gift.id}.json`), {
+      force: true,
+    })
   })
 
   it("round-trips a gift through the local file store", async () => {
