@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{businessName}}</title>
+    <meta name="description" content="{{tagline}}" />
+    <style>
+      :root { color-scheme: dark; --paper: #f3eee4; --pine: #14281f; --muted: #c9c0b2; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 50% 0%, #1d4336, var(--pine) 46%);
+        color: var(--paper);
+        font-family: "Avenir Next", "Segoe UI", sans-serif;
+        text-align: center;
+        padding: 48px 20px;
+      }
+      main { max-width: 40rem; }
+      .for {
+        margin: 0 0 18px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0;
+        font-family: "Iowan Old Style", Palatino, Georgia, serif;
+        font-weight: 500;
+        font-size: clamp(52px, 10vw, 96px);
+        letter-spacing: -0.04em;
+        line-height: 0.92;
+      }
+      .tag {
+        margin: 22px 0 0;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-size: 0.82rem;
+      }
+      .summary { margin: 18px auto 0; max-width: 34rem; line-height: 1.55; color: var(--muted); font-size: 1.05rem; }
+      form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 28px; }
+      input, button { font: inherit; padding: 14px 16px; }
+      input {
+        min-width: min(100%, 240px);
+        background: transparent;
+        color: inherit;
+        border: 1px solid rgba(243, 238, 228, 0.45);
+      }
+      button { background: var(--paper); color: var(--pine); border: 0; cursor: pointer; }
+      ul {
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 22px;
+        justify-content: center;
+        padding: 0;
+        margin: 32px 0 0;
+        color: var(--muted);
+      }
+      li { margin: 0; }
+      .note { margin: 28px 0 0; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="for">For {{recipientName}}</p>
+      <h1>{{businessName}}</h1>
+      <p class="tag">{{tagline}}</p>
+      <p class="summary">{{summary}}</p>
+      <form>
+        <input type="email" name="email" aria-label="Email" placeholder="Email address" />
+        <button type="button">Join the list</button>
+      </form>
+      <ul>
+        <li>{{highlight1}}</li>
+        <li>{{highlight2}}</li>
+        <li>{{highlight3}}</li>
+      </ul>
+      <p class="note">{{note}}</p>
+    </main>
+  </body>
+</html>

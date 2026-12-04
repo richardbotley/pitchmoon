@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{businessName}}</title>
+    <meta name="description" content="{{tagline}}" />
+    <style>
+      :root { color-scheme: light; --ink: #1c1915; --muted: #5e574e; --paper: #fffdf8; --line: #1c1915; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Iowan Old Style", Palatino, Georgia, serif;
+      }
+      .mast {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: baseline;
+        padding: 22px 6vw;
+        border-bottom: 1px solid var(--line);
+      }
+      .mast strong { font-size: 1.35rem; font-weight: 500; font-style: italic; }
+      .mast span { font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; }
+      main { padding: 48px 6vw 24px; }
+      .kicker {
+        margin: 0 0 12px;
+        font-family: "Avenir Next", "Segoe UI", sans-serif;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0;
+        max-width: 16ch;
+        font-weight: 500;
+        font-size: clamp(40px, 6vw, 72px);
+        letter-spacing: -0.035em;
+        line-height: 1.02;
+      }
+      .lede { max-width: 40rem; font-size: 1.2rem; line-height: 1.55; }
+      .more {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+        margin-top: 12px;
+      }
+      @media (min-width: 700px) {
+        .more { grid-template-columns: 1fr 1fr; }
+      }
+      .more article { border-top: 1px solid var(--line); padding-top: 16px; }
+      h2 { margin: 0; font-weight: 500; font-size: 1.55rem; letter-spacing: -0.02em; }
+      footer { padding: 12px 6vw 56px; color: var(--muted); }
+      footer p { margin: 0; max-width: 36rem; }
+    </style>
+  </head>
+  <body>
+    <header class="mast">
+      <strong>{{businessName}}</strong>
+      <span>For {{recipientName}}</span>
+    </header>
+    <main>
+      <p class="kicker">{{tagline}}</p>
+      <h1>{{highlight1}}</h1>
+      <p class="lede">{{summary}}</p>
+      <section class="more">
+        <article><h2>{{highlight2}}</h2></article>
+        <article><h2>{{highlight3}}</h2></article>
+      </section>
+    </main>
+    <footer>
+      <p>{{note}}</p>
+    </footer>
+  </body>
+</html>

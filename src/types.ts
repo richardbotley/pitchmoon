@@ -1,0 +1,42 @@
+export const TEMPLATE_IDS = ["shop", "portfolio", "waitlist", "blog"] as const
+
+export type TemplateId = (typeof TEMPLATE_IDS)[number]
+
+export type TemplateChoice = TemplateId | "auto"
+
+export type GiftStatus = "ready" | "fallback"
+
+export type SiteFields = {
+  businessName: string
+  tagline: string
+  summary: string
+  highlight1: string
+  highlight2: string
+  highlight3: string
+  recipientName: string
+  note: string
+}
+
+export type SiteCopy = SiteFields & {
+  nameIdeas: string[]
+  domainIdeas: string[]
+}
+
+export type GiftPublic = {
+  id: string
+  recipientName: string
+  note: string
+  templateId: TemplateId
+  status: GiftStatus
+  businessName: string | null
+  tagline: string | null
+  nameIdeas: string[]
+  domainIdeas: string[]
+  claimedAt: string | null
+  deployUrl: string | null
+}
+
+export type GiftResponse = {
+  url: string
+  gift: GiftPublic
+}

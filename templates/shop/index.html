@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{businessName}}</title>
+    <meta name="description" content="{{tagline}}" />
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #241c16;
+        --muted: #5e5348;
+        --paper: #f6f1e8;
+        --card: #fffdf9;
+        --line: #e4dacb;
+        --pine: #1b3a2f;
+        --berry: #8d3a45;
+        --gold: #8d7040;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        min-height: 100%;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+      }
+      header, main, footer { padding-left: 8vw; padding-right: 8vw; }
+      header { padding-top: 64px; padding-bottom: 12px; }
+      .for {
+        margin: 0 0 18px;
+        font-family: "Avenir Next", "Segoe UI", sans-serif;
+        font-size: 0.78rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--berry);
+      }
+      h1 {
+        margin: 0;
+        font-weight: 500;
+        font-size: clamp(46px, 8vw, 88px);
+        letter-spacing: -0.035em;
+        line-height: 0.92;
+        max-width: 11ch;
+      }
+      .tag {
+        margin: 22px 0 0;
+        max-width: 28rem;
+        font-size: 1.25rem;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .summary {
+        max-width: 38rem;
+        font-size: 1.15rem;
+        line-height: 1.55;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px;
+        margin: 36px 0 12px;
+      }
+      article {
+        background: var(--card);
+        border: 1px solid var(--line);
+        min-height: 168px;
+        padding: 22px 20px;
+      }
+      article:nth-child(1) { border-top: 8px solid var(--pine); }
+      article:nth-child(2) { border-top: 8px solid var(--berry); }
+      article:nth-child(3) { border-top: 8px solid var(--gold); }
+      h2 {
+        margin: 0;
+        font-weight: 500;
+        font-size: 1.7rem;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+      }
+      footer {
+        padding-top: 28px;
+        padding-bottom: 56px;
+        color: var(--muted);
+      }
+      footer p { margin: 0; max-width: 36rem; line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p class="for">For {{recipientName}}</p>
+      <h1>{{businessName}}</h1>
+      <p class="tag">{{tagline}}</p>
+    </header>
+    <main>
+      <p class="summary">{{summary}}</p>
+      <section class="grid">
+        <article><h2>{{highlight1}}</h2></article>
+        <article><h2>{{highlight2}}</h2></article>
+        <article><h2>{{highlight3}}</h2></article>
+      </section>
+    </main>
+    <footer>
+      <p>{{note}}</p>
+    </footer>
+  </body>
+</html>
