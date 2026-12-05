@@ -102,9 +102,9 @@ main { flex: 1; }
 
 .hare-hit {
   position: absolute;
-  left: 18%;
-  bottom: 8%;
-  width: 34%;
+  left: 17%;
+  top: 44%;
+  width: 28%;
   height: 42%;
   border: 0;
   padding: 0;
@@ -115,9 +115,10 @@ main { flex: 1; }
 
 .landing-scene.is-receive .hare-hit {
   left: auto;
-  right: 12%;
-  width: 30%;
-  height: 38%;
+  right: 10%;
+  top: 48%;
+  width: 26%;
+  height: 40%;
 }
 
 .landing-flight {
@@ -137,13 +138,18 @@ main { flex: 1; }
 }
 
 .landing-hare.is-mad {
-  animation: hare-stamp 420ms ease;
+  animation: hare-stamp 520ms ease;
+}
+
+.landing-art.is-mad .landing-hare {
+  filter: saturate(1.35);
 }
 
 .landing-hare.is-mad path:nth-of-type(1),
 .landing-hare.is-mad path:nth-of-type(2) {
-  transform-origin: center;
-  transform: translateY(10px) scaleY(0.82);
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  transform: translateY(14px) scaleY(0.7);
 }
 
 @keyframes gift-rise {

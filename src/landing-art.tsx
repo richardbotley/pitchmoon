@@ -62,7 +62,7 @@ export function LandingScene({
       windowStart.current = now
     }
     clicks.current += 1
-    if (clicks.current >= 7) {
+    if (clicks.current >= 5) {
       setMad(true)
       play(madSound.current)
       if (coolTimer.current) window.clearTimeout(coolTimer.current)
@@ -70,7 +70,7 @@ export function LandingScene({
         setMad(false)
         clicks.current = 0
         windowStart.current = Date.now()
-      }, 2200)
+      }, 2400)
       return
     }
     play(squeak.current)
@@ -125,28 +125,38 @@ export function LandingScene({
         <path d="M40 500 C120 470 180 520 260 495" fill="none" stroke="#3f4f32" strokeWidth="8" strokeLinecap="round" />
         <path d="M700 510 C780 480 840 530 920 505" fill="none" stroke="#3f4f32" strokeWidth="8" strokeLinecap="round" />
 
-        <g className={`landing-flight ${flightClass}`}>
-          {showParcel && pack ? (
-            <g className="landing-parcel" transform="translate(318 392)">
-              <rect
-                x="-34"
-                y="-22"
-                width="68"
-                height="48"
-                rx={pack.shape === "round" ? 18 : 4}
-                fill={pack.paper === "pattern" || pack.paper === "printed" ? `url(#${uid}-paper-dots)` : paper}
-                stroke="rgba(36,21,14,0.28)"
+        {variant === "send" || showParcel ? (
+          <g className={`landing-flight ${flightClass}`}>
+            {showParcel && pack ? (
+              <g className="landing-parcel" transform="translate(318 392)">
+                <rect
+                  x="-34"
+                  y="-22"
+                  width="68"
+                  height="48"
+                  rx={pack.shape === "round" ? 18 : 4}
+                  fill={pack.paper === "pattern" || pack.paper === "printed" ? `url(#${uid}-paper-dots)` : paper}
+                  stroke="rgba(36,21,14,0.28)"
+                />
+                <rect x="-4" y="-22" width="8" height="48" fill={ribbon} />
+                <rect x="-34" y="-2" width="68" height="8" fill={ribbon} />
+              </g>
+            ) : null}
+            <g className="landing-balloon">
+              <ellipse
+                cx="430"
+                cy="210"
+                rx="34"
+                ry="44"
+                fill={showParcel && pack ? balloon : "#8d3a45"}
+                stroke={showParcel && pack?.balloon === "ink" ? "#f6f1e7" : "none"}
+                strokeWidth={showParcel && pack?.balloon === "ink" ? 2 : 0}
               />
-              <rect x="-4" y="-22" width="8" height="48" fill={ribbon} />
-              <rect x="-34" y="-2" width="68" height="8" fill={ribbon} />
+              <path d="M416 250 L430 262 L444 250" fill="#c6a15b" />
+              <path d="M430 262 C438 310 360 360 348 392" fill="none" stroke="#c6a15b" strokeWidth="2" strokeLinecap="round" />
             </g>
-          ) : null}
-          <g className="landing-balloon">
-            <ellipse cx="430" cy="210" rx="34" ry="44" fill={showParcel && pack ? balloon : "#8d3a45"} />
-            <path d="M416 250 L430 262 L444 250" fill="#c6a15b" />
-            <path d="M430 262 C438 310 360 360 348 392" fill="none" stroke="#c6a15b" strokeWidth="2" strokeLinecap="round" />
           </g>
-        </g>
+        ) : null}
 
         {variant === "receive" ? <ReceiveHare mad={mad} /> : <SendHare mad={mad} />}
       </svg>
