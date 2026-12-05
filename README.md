@@ -63,6 +63,8 @@ Copy `.env.example` to `.env` for local development. `.env` is gitignored. Do no
 | `PERSONALISATION_STUB_MODE` | No | `ok` (default), `fail`, or `timeout`. `fail` and `timeout` save a fallback gift so you can see that screen. Ignored when runners are enabled. |
 | `PERSONALISATION_STUB_DELAY_MS` | No | Optional pause before the stub returns. Default `0`. |
 | `AI_IMAGES_ENABLED` | No | `true` asks the AI gateway for one illustration per gift. Default is off, and the page uses a generated SVG instead. See the cost note below. |
+| `UNSPLASH_ACCESS_KEY` | No | When set, a photo search is the fallback if the gateway picture is off or fails. Photos stay hotlinked, with a photographer credit. |
+| `GIFT_CARD_ENCRYPTION_KEY` | No | Encrypts an optional gift-card link or code in Blobs. At least 16 characters. When unset, the gift-card step is off and a code is refused. |
 
 Deployed functions store gifts in Netlify Blobs. Production deploys use a store named `gifts`. Other deploy contexts use `gifts-<context>`, for example `gifts-deploy-preview`, so a preview does not write into the production store. Preview deploys share one preview store. No blob token is required in the repo. The host injects access inside functions.
 

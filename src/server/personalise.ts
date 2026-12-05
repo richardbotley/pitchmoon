@@ -8,6 +8,7 @@ export type PersonaliseInput = {
   businessIdea: string
   note: string
   templateId: TemplateId
+  answers?: string[]
 }
 
 export type PersonaliseResult =

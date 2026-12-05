@@ -4,7 +4,7 @@ import type { GiftRecord } from "./store.ts"
 const DEPLOY_BASE = "https://app.netlify.com/start/deploy"
 const URL_LIMIT = 1800
 
-export function deployUrlFor(gift: GiftRecord, repositoryUrl: string | undefined): string | null {
+export function deployUrlFor(gift: GiftRecord, repositoryUrl: string | undefined, siteUrl = ""): string | null {
   if (!repositoryUrl) return null
   let repository: URL
   try {
@@ -31,8 +31,12 @@ export function deployUrlFor(gift: GiftRecord, repositoryUrl: string | undefined
     ["HIGHLIGHT_2", gift.highlights[1] ?? ""],
     ["HIGHLIGHT_3", gift.highlights[2] ?? ""],
     ["RECIPIENT_NAME", gift.recipientName],
+    ["SENDER_NAME", gift.senderName ?? ""],
     ["NOTE", gift.note],
     ["SUMMARY", gift.summary ?? ""],
+    ["IMAGE_URL", absoluteImage(gift, siteUrl)],
+    ["IMAGE_CREDIT", gift.hero?.credit ?? ""],
+    ["CREDIT_HREF", gift.hero?.creditHref ?? ""],
   ]
 
   const kept: Array<[string, string]> = []
@@ -46,8 +50,24 @@ export function deployUrlFor(gift: GiftRecord, repositoryUrl: string | undefined
     }
   }
 
+  if (!kept.some(([key]) => key === "IMAGE_URL")) {
+    for (let index = kept.length - 1; index >= 0; index -= 1) {
+      const key = kept[index]?.[0]
+      if (key === "IMAGE_CREDIT" || key === "CREDIT_HREF") kept.splice(index, 1)
+    }
+  }
+
   if (kept.length === 0) return deploy.toString()
   return `${deploy.toString()}#${hashOf(kept)}`
+}
+
+function absoluteImage(gift: GiftRecord, siteUrl: string): string {
+  const url = gift.hero?.url ?? ""
+  if (!url || gift.hero?.kind === "svg") return ""
+  if (/^https:\/\//.test(url)) return url
+  const origin = siteUrl.replace(/\/+$/, "")
+  if (!origin || !url.startsWith("/")) return ""
+  return `${origin}${url}`
 }
 
 function hashOf(pairs: Array<[string, string]>): string {

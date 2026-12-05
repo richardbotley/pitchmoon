@@ -1,11 +1,10 @@
 import type { SiteFields, TemplateId } from "../types.ts"
 import { artDataUri, directionFor, hashText, starterArt, type ArtDirection } from "./art.ts"
 
-export function starterChrome(fields: SiteFields, templateId: TemplateId, seedText: string): Record<string, string> {
+export function starterChrome(fields: SiteFields, templateId: TemplateId, seedText: string, sender = ""): Record<string, string> {
   const direction = directionFor(templateId, seedText)
   const seed = hashText(seedText || fields.businessName)
   const name = fields.businessName || "This place"
-  const sender = ""
   return {
     body1: cardSentence(fields.highlight1, name, templateId),
     body2: cardSentence(fields.highlight2, name, templateId),
@@ -32,6 +31,6 @@ export function cardSentence(title: string, name: string, templateId: TemplateId
 
 export function ribbonLine(recipient: string, sender: string): string {
   const who = recipient.trim() || "you"
-  if (sender.trim()) return `A gift from ${sender.trim()}, for ${who}.`
+  if (sender.trim()) return `A gift for ${who}, from ${sender.trim()}, made on Pitch Moon.`
   return `A gift for ${who}, made on Pitch Moon.`
 }

@@ -1,12 +1,17 @@
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { netlifyGiftStore, netlifyTextCache } from "./blobs.ts"
+import { netlifyAssetStore, netlifyGiftStore, netlifyTextCache } from "./blobs.ts"
 import { readEnv, resolveSiteUrl } from "./env.ts"
-import { claimGift, createGift, getGift, previewHtml, type CreateInput } from "./gifts.ts"
+import { giftCardsEnabled } from "./gift-card.ts"
+import { claimGift, createGift, deleteGiftCard, getGift, previewHtml, revealGiftCard, type CreateInput } from "./gifts.ts"
 import { error, json } from "./http.ts"
+import { resolveHero } from "./images.ts"
 import { createPersonaliser } from "./personalise.ts"
+import { questionsFor } from "./questions.ts"
 import { checkDomains } from "./rdap.ts"
+import { chooseTemplate, isTemplateId } from "./templates.ts"
+import type { TemplateId } from "../types.ts"
 
 export type GiftHttpContext = {
   deployContext?: string | null
@@ -14,12 +19,14 @@ export type GiftHttpContext = {
   origin: string
 }
 
+const photoSearchCache = new Map<string, string>()
+
 const PREVIEW_HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",
   "content-security-policy":
-    "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'",
+    "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'",
 }
 
 export async function handleGiftRequest(req: Request, httpContext: GiftHttpContext): Promise<Response | null> {
@@ -33,6 +40,12 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
       checkDomains(hosts, {
         fetch,
         cache: netlifyTextCache("rdap", httpContext.deployContext),
+      }),
+    loadHero: (input: { id: string; idea: string; answers: string[]; templateId: TemplateId; siteUrl: string }) =>
+      resolveHero(input, {
+        fetch,
+        assets: netlifyAssetStore(httpContext.deployContext),
+        searchCache: photoSearchCache,
       }),
   }
 
@@ -53,6 +66,51 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
     }
 
     const store = netlifyGiftStore(httpContext.deployContext)
+    if (req.method === "GET" && path === "/api/gifts/options") {
+      return json({ giftCards: giftCardsEnabled() })
+    }
+    if (req.method === "POST" && path === "/api/gifts/questions") {
+      const text = await req.text()
+      if (text.length > 8_000) return error(400, "That request is too large.")
+      let body: { businessIdea?: unknown; template?: unknown }
+      try {
+        body = JSON.parse(text) as { businessIdea?: unknown; template?: unknown }
+      } catch {
+        return error(400, "Send the idea as JSON.")
+      }
+      const idea = typeof body.businessIdea === "string" ? body.businessIdea.replace(/\s+/g, " ").trim() : ""
+      if (idea.length < 8) return error(400, "Describe the idea in a few words.")
+      const templateId: TemplateId = typeof body.template === "string" && isTemplateId(body.template) ? body.template : chooseTemplate(idea)
+      const questions = await questionsFor(templateId, idea)
+      return json({ questions })
+    }
+    const image = path.match(/^\/api\/gifts\/([^/]+)\/image$/)
+    if (req.method === "GET" && image) {
+      const asset = await netlifyAssetStore(httpContext.deployContext).get(`hero-${image[1] ?? ""}`)
+      if (!asset) return error(404, "This picture is not here.")
+      return new Response(new Blob([Buffer.from(asset.bytes)]), {
+        status: 200,
+        headers: { "content-type": asset.mime, "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" },
+      })
+    }
+    const card = path.match(/^\/api\/gifts\/([^/]+)\/card$/)
+    if (req.method === "POST" && card) {
+      const text = await req.text()
+      let action = ""
+      try {
+        action = String((JSON.parse(text) as { action?: unknown }).action ?? "")
+      } catch {
+        return error(400, "Send the request as JSON.")
+      }
+      if (action === "delete") {
+        const result = await deleteGiftCard(store, card[1] ?? "")
+        if (!result.ok) return error(result.status, result.error)
+        return json({ ok: true })
+      }
+      const result = await revealGiftCard(store, card[1] ?? "")
+      if (!result.ok) return error(result.status, result.error)
+      return json(result.body)
+    }
     if (req.method === "POST" && path === "/api/gifts") {
       const text = await req.text()
       if (text.length > 20_000) return error(400, "That request is too large.")

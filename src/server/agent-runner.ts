@@ -113,6 +113,7 @@ export function buildPrompt(input: PersonaliseInput): string {
     `Business idea: ${input.businessIdea}`,
     `Personal note: ${input.note}`,
     `Template: ${input.templateId}`,
+    answersBlock(input.answers),
     "",
     "JSON shape:",
     '{"businessName":"","tagline":"","summary":"","highlights":["","",""],"nameIdeas":["","","",""],"domainIdeas":["","","",""]}',
@@ -223,6 +224,81 @@ function clipText(value: unknown, max: number): string {
   const clean = value.replace(/\s+/g, " ").trim()
   if (clean.length <= max) return clean
   return clean.slice(0, max).trim()
+}
+
+function answersBlock(answers: string[] | undefined): string {
+  const lines = (answers ?? []).map((answer) => answer.replace(/\s+/g, " ").trim()).filter(Boolean)
+  if (lines.length === 0) return ""
+  return ["", "Answers from the giver:", ...lines.map((line) => `- ${line}`)].join("\n")
+}
+
+export async function askForQuestions(
+  config: AgentRunnerConfig,
+  input: { businessIdea: string; templateId: string },
+): Promise<string[] | null> {
+  const deadline = Date.now() + Math.min(8_000, config.timeoutMs)
+  let runnerId = ""
+  try {
+    const created = await request<RunnerPayload>(config, "POST", `/sites/${encodeURIComponent(config.siteId)}/agent_runners`, {
+      prompt: [
+        "Write 3 to 5 short questions for the person making a gift website.",
+        "The questions should fit this idea and starter.",
+        "Each question is one line. They are all optional.",
+        "Reply with a single JSON object and no other text.",
+        "Do not use emoji.",
+        "",
+        `Idea: ${input.businessIdea}`,
+        `Starter: ${input.templateId}`,
+        "",
+        '{"questions":["","",""]}',
+      ].join("\n"),
+      agent: config.agent,
+      mode: "ask",
+      ...(config.branch ? { branch: config.branch } : {}),
+    })
+    runnerId = created.id ?? ""
+    if (!runnerId) return null
+    while (Date.now() < deadline) {
+      const run = await request<RunnerPayload>(config, "GET", `/agent_runners/${encodeURIComponent(runnerId)}`)
+      if (run.state === "done") {
+        const sessions = await request<SessionPayload[]>(config, "GET", `/agent_runners/${encodeURIComponent(runnerId)}/sessions`)
+        return parseQuestions(pickResult(sessions))
+      }
+      if (run.state === "error" || run.state === "cancelled" || run.state === "archived" || run.state === "await_input") {
+        if (run.state === "await_input") await stopRunner(config, runnerId)
+        return null
+      }
+      const remaining = deadline - Date.now()
+      if (remaining <= 0) break
+      await delay(Math.min(config.pollMs, remaining))
+    }
+    await stopRunner(config, runnerId)
+    return null
+  } catch (err) {
+    if (runnerId) await stopRunner(config, runnerId)
+    const message = err instanceof Error ? err.message : "The question run failed."
+    console.error(`question runner fallback: ${message}`)
+    return null
+  }
+}
+
+export function parseQuestions(result: string | null): string[] | null {
+  if (!result) return null
+  const start = result.indexOf("{")
+  const end = result.lastIndexOf("}")
+  if (start < 0 || end <= start) return null
+  try {
+    const value = JSON.parse(result.slice(start, end + 1)) as { questions?: unknown }
+    if (!Array.isArray(value.questions)) return null
+    const questions = value.questions
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.replace(/\s+/g, " ").trim())
+      .filter((item) => item.length > 0 && item.length <= 160)
+      .slice(0, 5)
+    return questions.length >= 3 ? questions : null
+  } catch {
+    return null
+  }
 }
 
 function delay(ms: number): Promise<void> {
