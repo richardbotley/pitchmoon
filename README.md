@@ -59,7 +59,7 @@ Copy `.env.example` to `.env` for local development. `.env` is gitignored. Do no
 | `AGENT_RUNNER_SITE_ID` | Only with runners | Site id the run starts on. |
 | `AGENT_RUNNER_AGENT` | No | Agent name. Defaults to `claude`. |
 | `AGENT_RUNNER_BRANCH` | No | Branch the run starts from. Empty uses the site's production branch. |
-| `PERSONALISATION_TIMEOUT_MS` | No | How long gift creation waits. Default `15000`. The server caps this at `50000` so the synchronous function stays inside its time limit. |
+| `PERSONALISATION_TIMEOUT_MS` | No | How long gift creation waits for the runner. Default `10000`. The server caps this at `10000` so the reply is sent before the 20 second response limit. |
 | `PERSONALISATION_STUB_MODE` | No | `ok` (default), `fail`, or `timeout`. `fail` and `timeout` save a fallback gift so you can see that screen. Ignored when runners are enabled. |
 | `PERSONALISATION_STUB_DELAY_MS` | No | Optional pause before the stub returns. Default `0`. |
 | `AI_IMAGES_ENABLED` | No | `true` asks the AI gateway for one illustration per gift. Default is off, and the page uses a generated SVG instead. See the cost note below. |
@@ -100,7 +100,7 @@ With the flag on, creating a gift does this:
 3. On `done`, read `result` from `GET /api/v1/agent_runners/{id}/sessions` and parse the JSON copy into the starter.
 4. On timeout or `await_input`, `POST /api/v1/agent_runners/{id}/stop` and save the fallback gift.
 
-A synchronous function has a 60 second limit, so `PERSONALISATION_TIMEOUT_MS` is capped at 50 seconds. A run that needs longer becomes a fallback gift: name ideas, domain ideas, and the untouched starter. A later version can move the wait into a background function without changing the personaliser interface.
+The gift response has to send its status within 20 seconds, so `PERSONALISATION_TIMEOUT_MS` is capped at 10 seconds and each Agent Runner request stops after 8 seconds. A run that needs longer becomes a fallback gift: name ideas, domain ideas, and the untouched starter.
 
 If the token or site id is missing, the client does not call the API. The gift is saved as a fallback.
 

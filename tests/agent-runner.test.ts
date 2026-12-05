@@ -124,6 +124,40 @@ describe("agent runner client", () => {
     assert.equal(calls.some((call) => call.endsWith("/stop")), true)
   })
 
+  it("names the endpoint when the runner rejects the token", async () => {
+    const personaliser = createAgentPersonaliser({
+      token: "test-token",
+      siteId: "site-1",
+      agent: "claude",
+      branch: "",
+      timeoutMs: 1_000,
+      pollMs: 0,
+      fetch: async () => new Response("no", { status: 401 }),
+    })
+    const result = await personaliser.personalise(input)
+    assert.equal(result.ok, false)
+    if (result.ok) return
+    assert.match(result.message, /401/)
+    assert.match(result.message, /POST https:\/\/api\.netlify\.com\/api\/v1\/sites\/site-1\/agent_runners/)
+  })
+
+  it("stops waiting when the runner call does not answer", async () => {
+    const personaliser = createAgentPersonaliser({
+      token: "test-token",
+      siteId: "site-1",
+      agent: "claude",
+      branch: "",
+      timeoutMs: 1_000,
+      pollMs: 0,
+      requestTimeoutMs: 30,
+      fetch: () => new Promise(() => undefined),
+    })
+    const result = await personaliser.personalise(input)
+    assert.equal(result.ok, false)
+    if (result.ok) return
+    assert.match(result.message, /timed out POST https:\/\/api\.netlify\.com\/api\/v1\/sites\/site-1\/agent_runners/)
+  })
+
   it("does not call fetch when the token or site id is missing", async () => {
     let called = false
     const personaliser = createAgentPersonaliser({

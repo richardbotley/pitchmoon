@@ -33,8 +33,9 @@ export function createPersonaliser(options?: { fetch?: typeof fetch }): Personal
     siteId,
     agent: readEnv("AGENT_RUNNER_AGENT") || "claude",
     branch: readEnv("AGENT_RUNNER_BRANCH") || "",
-    timeoutMs: Math.min(readNumber("PERSONALISATION_TIMEOUT_MS", 15_000), 50_000),
+    timeoutMs: Math.min(readNumber("PERSONALISATION_TIMEOUT_MS", 10_000), 10_000),
     pollMs: 1_000,
+    requestTimeoutMs: 8_000,
     fetch: options?.fetch ?? fetch,
   }
   const agent = createAgentPersonaliser(config)
@@ -43,7 +44,9 @@ export function createPersonaliser(options?: { fetch?: typeof fetch }): Personal
     async personalise(input) {
       const result = await agent.personalise(input)
       if (result.ok) return result
-      console.error(`personalisation runner fallback: ${result.message}`)
+      console.error(
+        `personalisation runner fallback: ${result.message} tokenLength=${token.length} siteIdLength=${siteId.length}`,
+      )
       return quietStub.personalise(input)
     },
   }

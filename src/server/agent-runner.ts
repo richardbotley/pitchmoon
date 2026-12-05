@@ -25,6 +25,7 @@ export type AgentRunnerConfig = {
   branch: string
   timeoutMs: number
   pollMs: number
+  requestTimeoutMs?: number
   fetch: typeof fetch
 }
 
@@ -165,17 +166,40 @@ async function stopRunner(config: AgentRunnerConfig, runnerId: string): Promise<
 }
 
 async function request<T>(config: AgentRunnerConfig, method: string, path: string, body?: unknown): Promise<T> {
-  const response = await config.fetch(`${API_BASE}${path}`, {
-    method,
-    headers: {
-      authorization: `Bearer ${config.token}`,
-      accept: "application/json",
-      ...(body ? { "content-type": "application/json" } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  })
+  const url = `${API_BASE}${path}`
+  const timeoutMs = config.requestTimeoutMs ?? 8_000
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  let response: Response
+  try {
+    response = await Promise.race([
+      config.fetch(url, {
+        method,
+        signal: controller.signal,
+        headers: {
+          authorization: `Bearer ${config.token}`,
+          accept: "application/json",
+          ...(body ? { "content-type": "application/json" } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      }),
+      new Promise<Response>((_, reject) => {
+        controller.signal.addEventListener("abort", () => {
+          reject(new Error(`Agent Runner request timed out ${method} ${url}`))
+        })
+      }),
+    ])
+  } catch (err) {
+    if (controller.signal.aborted || (err instanceof Error && err.message.startsWith("Agent Runner request timed out"))) {
+      throw new Error(`Agent Runner request timed out ${method} ${url}`)
+    }
+    const message = err instanceof Error ? err.message : "fetch failed"
+    throw new Error(`Agent Runner request failed ${method} ${url} (${message})`)
+  } finally {
+    clearTimeout(timer)
+  }
   if (!response.ok) {
-    throw new Error(`Agent Runner request failed (${response.status}).`)
+    throw new Error(`Agent Runner request failed (${response.status}) ${method} ${url}`)
   }
   if (response.status === 202) return undefined as T
   const text = await response.text()
