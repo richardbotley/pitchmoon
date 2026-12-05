@@ -344,9 +344,15 @@ a.inline { color: var(--berry-deep); }
 .stage.is-opening .moon { transform: scale(1.05); transition: transform 900ms ease; }
 
 .domain-table { list-style: none; padding: 0; margin: 8px 0 0; }
+.host-note h3 {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 500;
+  font-size: 1.35rem;
+  margin: 28px 0 8px;
+}
 .domain-table li {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto;
   gap: 12px;
   align-items: center;
   padding: 10px 0;

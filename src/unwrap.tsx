@@ -8,9 +8,6 @@ import "./styles.css"
 
 type Phase = "wrapped" | "opening" | "open"
 
-const EXPLAINER =
-  "Netlify hosts this preview and publishes the page when you deploy it. After you claim the site, it lives in your account. You can buy a domain there when you want one."
-
 function giftIdFromPath(): string {
   const parts = window.location.pathname.split("/").filter(Boolean)
   return parts[0] === "g" ? (parts[1] ?? "") : ""
@@ -170,19 +167,6 @@ function Opened({
       <p className="eyebrow">A note for you</p>
       <p className="note">{gift.gift.note}</p>
       {gift.gift.hasGiftCard ? <GiftCard id={gift.gift.id} label={gift.gift.giftCardLabel} /> : null}
-      <h2>Domain ideas</h2>
-      <p className="quiet">A live check says whether a name looks free. Unknown means the check did not answer.</p>
-      <ul className="domain-table">
-        {gift.gift.domains.map((domain) => (
-          <li key={domain.host}>
-            <span className="host">{domain.host}</span>
-            <span className={`status status-${domain.status}`}>{labelFor(domain.status)}</span>
-            <a href={domain.searchUrl} target="_blank" rel="noopener noreferrer">
-              Search
-            </a>
-          </li>
-        ))}
-      </ul>
       {gift.gift.status === "fallback" ? (
         <div className="fallback">
           <p>The personalised page did not finish in time. The starter page is below, with a few names.</p>
@@ -195,20 +179,33 @@ function Opened({
         </div>
       ) : null}
       <h2>The page</h2>
+      <p className="quiet">A live preview, hosted on Netlify.</p>
       <iframe className="frame" title="Preview of the site" src={`/preview/${gift.gift.id}`} />
-      <h2>Want to keep it?</h2>
-      <p className="lede">Deploy the page into your own account. You can buy a domain there when you are ready.</p>
-      {gift.gift.deployUrl ? (
-        <a className="deploy" href={gift.gift.deployUrl} target="_blank" rel="noopener noreferrer" onClick={onClaim}>
-          <img src="https://www.netlify.com/img/deploy/button.svg" alt="Deploy to Netlify" width="146" height="32" />
-        </a>
-      ) : (
-        <p className="quiet">Deploying this page into your own account is not available from this host yet.</p>
-      )}
-      {claimNote ? <p className="quiet">{claimNote}</p> : null}
       <section className="host-note">
-        <h2>Built on Netlify</h2>
-        <p>{EXPLAINER}</p>
+        <h2>Keep it</h2>
+        <p className="lede">Deploy the page into your own Netlify account and it becomes yours. Netlify hosts it for you, and when you want a domain you can buy one there and Netlify connects it.</p>
+        {gift.gift.deployUrl ? (
+          <a className="deploy" href={gift.gift.deployUrl} target="_blank" rel="noopener noreferrer" onClick={onClaim}>
+            <img src="https://www.netlify.com/img/deploy/button.svg" alt="Deploy to Netlify" width="146" height="32" />
+          </a>
+        ) : (
+          <p className="quiet">Deploying this page into your own account is not available from this host yet.</p>
+        )}
+        {claimNote ? <p className="quiet">{claimNote}</p> : null}
+        <h3>Domain ideas</h3>
+        <p className="quiet">Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.</p>
+        {gift.gift.domains.length === 0 ? (
+          <p>No free names looked right for this idea. Try a different word when you buy.</p>
+        ) : (
+          <ul className="domain-table">
+            {gift.gift.domains.map((domain) => (
+              <li key={domain.host}>
+                <span className="host">{domain.host}</span>
+                <span className={`status status-${domain.status}`}>{labelFor(domain.status)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </>
   )
