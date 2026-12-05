@@ -1,3 +1,4 @@
+import { directionFor, hashText } from "./art.ts"
 import type { GiftRecord } from "./store.ts"
 
 const DEPLOY_BASE = "https://app.netlify.com/start/deploy"
@@ -22,6 +23,8 @@ export function deployUrlFor(gift: GiftRecord, repositoryUrl: string | undefined
   }
 
   const pairs: Array<[string, string]> = [
+    ["ART_SEED", String(hashText(gift.businessIdea))],
+    ["DIRECTION", directionFor(gift.templateId, gift.businessIdea)],
     ["BUSINESS_NAME", gift.businessName],
     ["TAGLINE", gift.tagline ?? ""],
     ["HIGHLIGHT_1", gift.highlights[0] ?? ""],

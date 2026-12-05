@@ -1,6 +1,7 @@
-import type { DomainCheck, GiftResponse, TemplateId } from "../types.ts"
-import { ideaArt } from "./art.ts"
+import type { DomainCheck, GiftResponse, SiteFields, TemplateId } from "../types.ts"
+import { directionFor, hashText, starterArt } from "./art.ts"
 import { fieldsFromCopy } from "./copy.ts"
+import { starterChrome } from "./starter-fields.ts"
 import { deployUrlFor } from "./deploy.ts"
 import { domainCandidates, uncheckedDomain } from "./domains.ts"
 import { renderTemplate } from "./html.ts"
@@ -70,7 +71,7 @@ export async function createGift(
         highlights: [result.copy.highlight1, result.copy.highlight2, result.copy.highlight3],
         nameIdeas: result.copy.nameIdeas,
         domainIdeas: result.copy.domainIdeas,
-        previewHtml: renderTemplate(templateHtml(templateId), fieldsFromCopy(result.copy)),
+        previewHtml: renderGiftPreview(templateId, fieldsFromCopy(result.copy), parsed.businessIdea),
         claimedAt: null,
         failureReason: null,
       }
@@ -113,6 +114,15 @@ export async function previewHtml(store: GiftStore, id: string): Promise<string 
   return record.previewHtml
 }
 
+function renderGiftPreview(templateId: TemplateId, fields: SiteFields, seedText: string): string {
+  const defaults = templateDefaults(templateId)
+  return renderTemplate(templateHtml(templateId), {
+    ...defaults,
+    ...fields,
+    ...starterChrome(fields, templateId, seedText),
+  })
+}
+
 function fallbackRecord(
   id: string,
   createdAt: string,
@@ -136,7 +146,7 @@ function fallbackRecord(
     highlights: [],
     nameIdeas: names,
     domainIdeas: domainCandidates(parsed.businessIdea, null),
-    previewHtml: renderTemplate(templateHtml(parsed.templateId), defaults),
+    previewHtml: renderGiftPreview(parsed.templateId, { ...defaults, recipientName: parsed.recipientName, note: parsed.note }, parsed.businessIdea),
     claimedAt: null,
     failureReason: message,
   }
@@ -159,7 +169,7 @@ async function toResponse(record: GiftRecord, options: GiftOptions): Promise<Gif
       nameIdeas: record.nameIdeas,
       domainIdeas: hosts,
       domains,
-      artSvg: ideaArt(record.businessIdea),
+      artSvg: starterArt(directionFor(record.templateId, record.businessIdea), hashText(record.businessIdea)),
       claimedAt: record.claimedAt,
       deployUrl: deployUrlFor(record, options.deployRepositoryUrl ?? undefined),
     },

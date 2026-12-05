@@ -5,102 +5,171 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{businessName}}</title>
     <meta name="description" content="{{tagline}}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Outfit:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,450;8..60,560&display=swap" rel="stylesheet" />
     <style>
       :root {
         color-scheme: light;
-        --ink: #241c16;
-        --muted: #5e5348;
-        --paper: #f6f1e8;
-        --card: #fffdf9;
-        --line: #e4dacb;
-        --pine: #1b3a2f;
-        --berry: #8d3a45;
-        --gold: #8d7040;
+        --flour: #f4e8d0;
+        --crust: #6b3a1f;
+        --espresso: #24150e;
+        --leaf: #3f4f32;
+        --butter: #e4c36a;
+        --card: #fbf6ec;
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; }
       body {
-        min-height: 100%;
-        background: var(--paper);
-        color: var(--ink);
-        font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
-      }
-      header, main, footer { padding-left: 8vw; padding-right: 8vw; }
-      header { padding-top: 64px; padding-bottom: 12px; }
-      .for {
-        margin: 0 0 18px;
-        font-family: "Avenir Next", "Segoe UI", sans-serif;
-        font-size: 0.78rem;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--berry);
-      }
-      h1 {
-        margin: 0;
-        font-weight: 500;
-        font-size: clamp(46px, 8vw, 88px);
-        letter-spacing: -0.035em;
-        line-height: 0.92;
-        max-width: 11ch;
-      }
-      .tag {
-        margin: 22px 0 0;
-        max-width: 28rem;
-        font-size: 1.25rem;
-        line-height: 1.4;
-        color: var(--muted);
-      }
-      .summary {
-        max-width: 38rem;
-        font-size: 1.15rem;
+        background-color: var(--flour);
+        background-image: radial-gradient(rgba(36, 21, 14, 0.045) 0.7px, transparent 0.7px);
+        background-size: 3px 3px;
+        color: var(--espresso);
+        font-family: "Source Serif 4", Palatino, Georgia, serif;
+        font-size: 1.05rem;
         line-height: 1.55;
       }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 16px;
-        margin: 36px 0 12px;
+      a { color: var(--crust); }
+      a:focus-visible, button:focus-visible { outline: 2px solid var(--crust); outline-offset: 3px; }
+      .ribbon {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        background: #8d3a45;
+        color: #fbf6ec;
+        padding: 10px 16px;
       }
-      article {
-        background: var(--card);
-        border: 1px solid var(--line);
-        min-height: 168px;
-        padding: 22px 20px;
+      .ribbon p { margin: 0; font-family: Outfit, "Avenir Next", sans-serif; font-size: 0.92rem; }
+      .ribbon button {
+        background: transparent;
+        color: inherit;
+        border: 1px solid rgba(251, 246, 236, 0.7);
+        font: inherit;
+        padding: 6px 10px;
+        cursor: pointer;
       }
-      article:nth-child(1) { border-top: 8px solid var(--pine); }
-      article:nth-child(2) { border-top: 8px solid var(--berry); }
-      article:nth-child(3) { border-top: 8px solid var(--gold); }
-      h2 {
-        margin: 0;
-        font-weight: 500;
-        font-size: 1.7rem;
+      .ribbon.is-out { transform: translateY(-100%); transition: transform 400ms ease; }
+      .hero { position: relative; }
+      .hero img { width: 100%; height: min(62vw, 520px); object-fit: cover; object-position: center top; display: block; }
+      h2 { text-wrap: balance; }
+      .hero-card {
+        margin: -64px 16px 0;
+        position: relative;
+        background: rgba(244, 232, 208, 0.94);
+        padding: 22px 18px 8px;
+        border: 1px solid rgba(107, 58, 31, 0.25);
+      }
+      h1 {
+        font-family: Fraunces, Georgia, serif;
+        font-weight: 560;
+        font-size: clamp(2.4rem, 8vw, 4.6rem);
+        line-height: 0.95;
         letter-spacing: -0.03em;
-        line-height: 1.15;
+        margin: 0 0 12px;
       }
-      footer {
-        padding-top: 28px;
-        padding-bottom: 56px;
-        color: var(--muted);
+      .tag, .hours, .summary { margin: 0 0 12px; }
+      .hours { font-family: Outfit, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.78rem; color: var(--leaf); }
+      .hours:empty { display: none; }
+      main { padding: 8px 16px 32px; }
+      .goods { display: grid; gap: 14px; margin-top: 18px; }
+      .card {
+        background: var(--card);
+        border-top: 8px solid var(--crust);
+        padding: 16px;
       }
-      footer p { margin: 0; max-width: 36rem; line-height: 1.5; }
+      .card:nth-child(2) { border-top-color: var(--leaf); }
+      .card:nth-child(3) { border-top-color: var(--butter); }
+      .card:has(h2:empty) { display: none; }
+      .motif { width: 28px; height: 16px; background: var(--crust); border-radius: 40px 40px 8px 8px; margin-bottom: 10px; }
+      h2 { font-family: Fraunces, Georgia, serif; font-size: 1.6rem; font-weight: 560; margin: 0 0 8px; }
+      .card p { margin: 0; }
+      .dedication {
+        margin: 28px 0;
+        padding: 16px;
+        border: 1px solid rgba(107, 58, 31, 0.3);
+      }
+      .kicker { font-family: Outfit, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.72rem; margin: 0 0 8px; color: #8d3a45; }
+      .colophon {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 22px 16px 36px;
+        font-family: Outfit, sans-serif;
+        font-size: 0.92rem;
+      }
+      .mark { width: 22px; height: 22px; flex: none; }
+      @media (min-width: 800px) {
+        .hero-card { margin-left: 8vw; margin-right: 40%; }
+        main { padding-left: 8vw; padding-right: 8vw; }
+        .goods { grid-template-columns: repeat(3, 1fr); }
+        .card { transition: transform 180ms ease; }
+        .card:hover { transform: translateY(-4px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ribbon, .card { transition: none; }
+        .card:hover { transform: none; }
+      }
+      html.motion .reveal { opacity: 0; transform: translateY(10px); }
+      html.motion .reveal.is-shown { opacity: 1; transform: none; transition: opacity 500ms ease, transform 500ms ease; }
     </style>
   </head>
   <body>
-    <header>
-      <p class="for">For {{recipientName}}</p>
-      <h1>{{businessName}}</h1>
-      <p class="tag">{{tagline}}</p>
+    <div class="ribbon" id="gift-ribbon">
+      <p>{{ribbon}}</p>
+      <button type="button" id="ribbon-dismiss">Dismiss</button>
+    </div>
+    <header class="hero">
+      <img src="{{artSrc}}" alt="" />
+      <div class="hero-card">
+        <h1>{{businessName}}</h1>
+        <p class="tag">{{tagline}}</p>
+        <p class="hours">{{hours}}</p>
+      </div>
     </header>
     <main>
       <p class="summary">{{summary}}</p>
-      <section class="grid">
-        <article><h2>{{highlight1}}</h2></article>
-        <article><h2>{{highlight2}}</h2></article>
-        <article><h2>{{highlight3}}</h2></article>
+      <section class="goods">
+        <article class="card reveal"><div class="motif" aria-hidden="true"></div><h2>{{highlight1}}</h2><p>{{body1}}</p></article>
+        <article class="card reveal"><div class="motif" aria-hidden="true"></div><h2>{{highlight2}}</h2><p>{{body2}}</p></article>
+        <article class="card reveal"><div class="motif" aria-hidden="true"></div><h2>{{highlight3}}</h2><p>{{body3}}</p></article>
       </section>
+      <aside class="dedication">
+        <p class="kicker">A note with the gift</p>
+        <p>For {{recipientName}}</p>
+        <p>{{note}}</p>
+      </aside>
     </main>
-    <footer>
-      <p>{{note}}</p>
+    <footer class="colophon">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#24150e"/><circle cx="22" cy="10" r="5" fill="#f4e8d0"/><circle cx="24" cy="9" r="4" fill="#24150e"/><path d="M10 20c-3 0-4-4 0-5.4 4-1.4 4 5.4 0 5.4z" fill="#8d3a45"/></svg>
+      <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
     </footer>
+    <script>
+      const bar = document.getElementById("gift-ribbon")
+      const key = "pitchmoon-ribbon"
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+      if (localStorage.getItem(key)) bar.hidden = true
+      document.getElementById("ribbon-dismiss").addEventListener("click", () => {
+        localStorage.setItem(key, "1")
+        bar.hidden = true
+      })
+      if (!localStorage.getItem(key) && !reduce) {
+        setTimeout(() => {
+          bar.classList.add("is-out")
+          localStorage.setItem(key, "1")
+          setTimeout(() => { bar.hidden = true }, 400)
+        }, 6000)
+      }
+      if (!reduce) {
+        document.documentElement.classList.add("motion")
+        const cards = document.querySelectorAll(".reveal")
+        const seen = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) entry.target.classList.add("is-shown")
+          }
+        }, { threshold: 0.2 })
+        cards.forEach((card) => seen.observe(card))
+      }
+    </script>
   </body>
 </html>

@@ -54,6 +54,86 @@ describe("starter templates", () => {
     }
   })
 
+  it("builds each starter with a seeded picture, ribbon, and card sentences", () => {
+    const samples = {
+      shop: {
+        BUSINESS_NAME: "Saturday Sourdough",
+        TAGLINE: "Warm bread on Saturday mornings.",
+        SUMMARY: "A neighbourhood bakery that bakes one day a week.",
+        HIGHLIGHT_1: "Country loaves",
+        HIGHLIGHT_2: "Seeded buns",
+        HIGHLIGHT_3: "A bag of flour",
+        RECIPIENT_NAME: "Ava",
+        NOTE: "For Saturday mornings at your table.",
+        SENDER_NAME: "Richard",
+        DIRECTION: "market",
+        ART_SEED: "1200",
+      },
+      portfolio: {
+        BUSINESS_NAME: "North Room",
+        TAGLINE: "Selected work.",
+        SUMMARY: "A studio page with three recent pieces.",
+        HIGHLIGHT_1: "A bakery identity",
+        HIGHLIGHT_2: "A reading room",
+        HIGHLIGHT_3: "Winter posters",
+        RECIPIENT_NAME: "Mina",
+        NOTE: "Your work, set out plainly.",
+        DIRECTION: "night",
+        ART_SEED: "880",
+      },
+      waitlist: {
+        BUSINESS_NAME: "Lantern Club",
+        TAGLINE: "Opening in the spring.",
+        SUMMARY: "A list for the first batch of members.",
+        HIGHLIGHT_1: "One list",
+        HIGHLIGHT_2: "A note at launch",
+        HIGHLIGHT_3: "Nothing before then",
+        RECIPIENT_NAME: "Sam",
+        NOTE: "Save a place when you are ready.",
+        DIRECTION: "lantern",
+        ART_SEED: "440",
+      },
+      blog: {
+        BUSINESS_NAME: "Field Journal",
+        TAGLINE: "Notes from the week.",
+        SUMMARY: "One essay and two shorter pieces.",
+        HIGHLIGHT_1: "After the market",
+        HIGHLIGHT_2: "A walk after rain",
+        HIGHLIGHT_3: "What to keep",
+        RECIPIENT_NAME: "Jo",
+        NOTE: "The first page is yours.",
+        DIRECTION: "journal",
+        ART_SEED: "77",
+      },
+    }
+    const arts = []
+    for (const [id, env] of Object.entries(samples)) {
+      const dir = mkdtempSync(join(tmpdir(), `pitchmoon-${id}-`))
+      try {
+        cpSync(`templates/${id}`, dir, { recursive: true })
+        const result = spawnSync("node", ["build.mjs"], { cwd: dir, env: { ...process.env, ...env }, encoding: "utf8" })
+        assert.equal(result.status, 0, result.stderr)
+        const html = readFileSync(join(dir, "dist", "index.html"), "utf8")
+        assert.doesNotMatch(html, /\{\{/)
+        assert.match(html, new RegExp(env.BUSINESS_NAME))
+        assert.match(html, /Made as a gift on Pitch Moon/)
+        assert.match(html, /data:image\/svg\+xml/)
+        assert.match(html, new RegExp(`For ${env.RECIPIENT_NAME}`))
+        const footer = html.slice(html.lastIndexOf("<footer"))
+        assert.doesNotMatch(footer, new RegExp(env.NOTE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+        assert.match(html, /A note with the gift/)
+        if (id === "shop") {
+          assert.match(html, /A gift from Richard, for Ava\./)
+          assert.match(html, /Country loaves\. You can ask for this at Saturday Sourdough\./)
+        }
+        arts.push(html.match(/data:image\/svg\+xml[^"]+/)?.[0])
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+    assert.equal(new Set(arts).size, 4)
+  })
+
   it("builds the starter when no values are set", () => {
     const dir = mkdtempSync(join(tmpdir(), "pitchmoon-blog-"))
     try {
