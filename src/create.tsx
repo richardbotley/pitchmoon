@@ -324,8 +324,8 @@ function CreatePage() {
                     <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={80} required placeholder="Mai" />
                   </label>
                   <label className="field">
-                    Your name <span className="hint">Optional</span>
-                    <input value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder="Richard" />
+                    Your name
+                    <input value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder="Richard (optional)" />
                   </label>
                 </div>
                 <label className="field">
