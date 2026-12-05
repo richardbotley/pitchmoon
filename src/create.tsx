@@ -7,7 +7,6 @@ import type { GiftResponse, TemplateChoice } from "./types.ts"
 import "./styles.css"
 
 const CHOICES: Array<{ id: TemplateChoice; label: string }> = [
-  { id: "auto", label: "Choose for me" },
   { id: "shop", label: "Shop" },
   { id: "portfolio", label: "Portfolio" },
   { id: "waitlist", label: "Waitlist" },
@@ -34,12 +33,18 @@ const BALLOONS = [
 
 type Step = "brief" | "ask" | "card" | "package" | "send"
 
+type PrefetchCache = {
+  key: string
+  questions: string[]
+  giftCards: boolean
+}
+
 function CreatePage() {
   const [recipientName, setRecipientName] = useState("")
   const [senderName, setSenderName] = useState("")
   const [businessIdea, setBusinessIdea] = useState("")
   const [note, setNote] = useState("")
-  const [template, setTemplate] = useState<TemplateChoice>("auto")
+  const [template, setTemplate] = useState<TemplateChoice>("shop")
   const [questions, setQuestions] = useState<string[]>([])
   const [answers, setAnswers] = useState<string[]>([])
   const [askIndex, setAskIndex] = useState(0)
@@ -64,6 +69,9 @@ function CreatePage() {
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const festiveSound = useRef<HTMLAudioElement | null>(null)
   const started = useRef(false)
+  const prefetchCache = useRef<PrefetchCache | null>(null)
+  const prefetchPromise = useRef<Promise<PrefetchCache | null> | null>(null)
+  const prefetchAbort = useRef<AbortController | null>(null)
 
   useEffect(() => {
     setSoundOn(window.localStorage.getItem("pitchmoon-sound") === "on")
@@ -81,6 +89,52 @@ function CreatePage() {
       audio.currentTime = 0
     }
   }, [soundOn, step])
+
+  useEffect(() => {
+    if (step !== "brief") return
+    const idea = businessIdea.trim()
+    if (idea.length < 8) return
+
+    const key = `${template}|${idea}`
+    if (prefetchCache.current?.key === key) return
+
+    const handle = window.setTimeout(() => {
+      prefetchAbort.current?.abort()
+      const controller = new AbortController()
+      prefetchAbort.current = controller
+      const run = (async (): Promise<PrefetchCache | null> => {
+        try {
+          const [optionsResponse, questionResponse] = await Promise.all([
+            fetch("/api/gifts/options", { signal: controller.signal }),
+            fetch("/api/gifts/questions", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ businessIdea: idea, template }),
+              signal: controller.signal,
+            }),
+          ])
+          const options = (await optionsResponse.json()) as { giftCards?: boolean }
+          const asked = (await questionResponse.json()) as { questions?: string[]; error?: string }
+          if (!questionResponse.ok || !asked.questions?.length) return null
+          const cached: PrefetchCache = {
+            key,
+            questions: asked.questions,
+            giftCards: Boolean(options.giftCards),
+          }
+          prefetchCache.current = cached
+          return cached
+        } catch (err) {
+          if (err instanceof DOMException && err.name === "AbortError") return null
+          return null
+        }
+      })()
+      prefetchPromise.current = run
+    }, 500)
+
+    return () => {
+      window.clearTimeout(handle)
+    }
+  }, [businessIdea, template, step])
 
   useEffect(() => {
     if (step !== "send" || started.current) return
@@ -125,6 +179,37 @@ function CreatePage() {
     })()
   }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, soundOn, template])
 
+  async function loadQuestions(): Promise<PrefetchCache | null> {
+    const idea = businessIdea.trim()
+    const key = `${template}|${idea}`
+    if (prefetchCache.current?.key === key) return prefetchCache.current
+    if (prefetchPromise.current) {
+      const fromFlight = await prefetchPromise.current
+      if (fromFlight?.key === key) return fromFlight
+    }
+
+    const [optionsResponse, questionResponse] = await Promise.all([
+      fetch("/api/gifts/options"),
+      fetch("/api/gifts/questions", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ businessIdea: idea, template }),
+      }),
+    ])
+    const options = (await optionsResponse.json()) as { giftCards?: boolean }
+    const asked = (await questionResponse.json()) as { questions?: string[]; error?: string }
+    if (!questionResponse.ok || !asked.questions?.length) {
+      throw new Error(asked.error || "The questions could not be loaded.")
+    }
+    const cached: PrefetchCache = {
+      key,
+      questions: asked.questions,
+      giftCards: Boolean(options.giftCards),
+    }
+    prefetchCache.current = cached
+    return cached
+  }
+
   async function onBrief(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError("")
@@ -142,27 +227,18 @@ function CreatePage() {
     }
     setPending(true)
     try {
-      const [optionsResponse, questionResponse] = await Promise.all([
-        fetch("/api/gifts/options"),
-        fetch("/api/gifts/questions", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ businessIdea: businessIdea.trim(), template }),
-        }),
-      ])
-      const options = (await optionsResponse.json()) as { giftCards?: boolean }
-      const asked = (await questionResponse.json()) as { questions?: string[]; error?: string }
-      if (!questionResponse.ok || !asked.questions?.length) {
-        setError(asked.error || "The questions could not be loaded.")
+      const cached = await loadQuestions()
+      if (!cached?.questions.length) {
+        setError("The questions could not be loaded.")
         return
       }
-      setGiftCards(Boolean(options.giftCards))
-      setQuestions(asked.questions)
-      setAnswers(asked.questions.map((_, index) => answers[index] ?? ""))
+      setGiftCards(cached.giftCards)
+      setQuestions(cached.questions)
+      setAnswers(cached.questions.map((_, index) => answers[index] ?? ""))
       setAskIndex(0)
       setStep("ask")
-    } catch {
-      setError("The questions could not be loaded.")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The questions could not be loaded.")
     } finally {
       setPending(false)
     }
@@ -195,7 +271,7 @@ function CreatePage() {
   return (
     <Shell wide create>
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
-      <audio ref={festiveSound} src="/sounds/festive-loop.ogg" preload="none" loop />
+      <audio ref={festiveSound} src="/sounds/winter-lantern-waltz.mp3" preload="none" loop />
       <div className="create-scene">
         <div className="create-sky">
           <LandingScene variant="send" flight={flight} pack={pack} showParcel={showParcel} soundOn={soundOn} />
@@ -240,17 +316,18 @@ function CreatePage() {
             <>
               <p className="eyebrow">A festive gift</p>
               <h1>Help them begin</h1>
-              <p className="lede">Some people carry an idea for a long time. A small business. A hobby they love. This is a gentle push, and a page that shows the idea back to them.</p>
-              <p className="quiet">Write their name, the idea, and a short note. A few questions come next, then you wrap the parcel.</p>
+              <p className="lede">A gentle push toward a small business or hobby they love, with a page that shows the idea back to them.</p>
               <form onSubmit={onBrief}>
-                <label className="field">
-                  Their name
-                  <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={80} required placeholder="Mai" />
-                </label>
-                <label className="field">
-                  Your name <span className="hint">Optional. It appears on the ribbon.</span>
-                  <input value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder="Richard" />
-                </label>
+                <div className="name-row">
+                  <label className="field">
+                    Their name
+                    <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={80} required placeholder="Mai" />
+                  </label>
+                  <label className="field">
+                    Your name <span className="hint">Optional</span>
+                    <input value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder="Richard" />
+                  </label>
+                </div>
                 <label className="field">
                   The idea
                   <textarea value={businessIdea} onChange={(event) => setBusinessIdea(event.target.value)} rows={2} maxLength={600} required placeholder="A small plant shop with pots and cuttings" />

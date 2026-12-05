@@ -73,9 +73,9 @@ main { flex: 1; }
 .create-scene {
   position: relative;
   display: grid;
-  gap: 24px;
+  gap: 16px;
   align-items: start;
-  padding: 12px 0 28px;
+  padding: 8px 0 20px;
 }
 
 .create-sky {
@@ -185,13 +185,45 @@ main { flex: 1; }
   background: var(--card);
   border: 1px solid var(--line);
   box-shadow: 0 18px 48px rgba(16, 36, 28, 0.18);
-  padding: 20px 22px 24px;
+  padding: 14px 16px 16px;
 }
 
-.create-card .field { margin-top: 12px; }
-.create-card .actions { margin-top: 16px; gap: 10px; }
-.create-card .lede { margin-bottom: 8px; }
-.create-card .quiet { margin-top: 6px; }
+.create-card h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.85rem, 3.2vw, 2.35rem);
+  line-height: 1.08;
+}
+
+.create-card .lede {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+
+.create-card .quiet { margin: 0 0 4px; font-size: 0.95rem; }
+.create-card .eyebrow { margin: 0 0 6px; }
+.create-card form { gap: 10px; margin-top: 10px; }
+.create-card .field { margin-top: 0; gap: 4px; }
+.create-card .actions { margin-top: 10px; gap: 8px; }
+.create-card .name-row {
+  display: grid;
+  gap: 10px;
+}
+.create-card .name-row .field { margin-top: 0; }
+.create-card input[type="text"],
+.create-card input[type="url"],
+.create-card textarea {
+  padding: 8px 10px;
+}
+.create-card textarea { min-height: 56px; }
+.create-card .choice-row {
+  gap: 6px;
+}
+.create-card .choice-row label {
+  flex: 1 1 72px;
+  padding: 7px 8px;
+  font-size: 0.88rem;
+}
 
 .snow {
   pointer-events: none;
@@ -224,14 +256,16 @@ main { flex: 1; }
 
 @media (min-width: 900px) {
   .create-scene {
-    grid-template-columns: 0.8fr 1.2fr;
-    min-height: 520px;
+    grid-template-columns: 1fr minmax(300px, 26rem);
+    gap: 20px;
+    min-height: 0;
+    align-items: start;
   }
 
   .create-sky {
     position: sticky;
-    top: 16px;
-    min-height: 420px;
+    top: 12px;
+    min-height: 380px;
   }
 
   .landing-art {
@@ -240,7 +274,13 @@ main { flex: 1; }
   }
 
   .create-card {
-    margin-top: 12px;
+    margin-top: 8px;
+    justify-self: end;
+    width: 100%;
+  }
+
+  .create-card .name-row {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
