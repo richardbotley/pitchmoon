@@ -48,10 +48,18 @@
       .tags li:has(h2:empty) { display: none; }
       h2 { font-family: Fraunces, Georgia, serif; font-size: 1.3rem; margin: 0 0 4px; font-weight: 560; }
       .tags p, .dedication p { margin: 0; }
+      .site-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; padding: 12px 16px; font-size: 0.9rem; border-bottom: 1px solid rgba(243, 238, 228, 0.15); }
+      .site-nav a { text-decoration: none; color: var(--paper); }
+      .contact { margin: 28px 0 8px; padding: 18px; border: 1px solid rgba(243, 238, 228, 0.3); text-align: left; }
+      .contact h2 { font-family: Fraunces, Georgia, serif; margin: 0 0 8px; }
+      .contact p { margin: 0 0 14px; color: #c9c0b2; }
+      .contact .cta { display: inline-block; padding: 12px 16px; background: var(--paper); color: var(--night); text-decoration: none; }
       .dedication { margin-top: 28px; text-align: left; border-top: 1px solid rgba(243, 238, 228, 0.3); padding-top: 16px; }
-              .kicker { letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.72rem; color: #e4c36a; }
+      .kicker { letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.72rem; color: #e4c36a; }
       .credit:has(a[href='']) { display: none; }
-      .colophon { display: flex; gap: 10px; justify-content: center; align-items: center; padding: 12px 16px 36px; }
+      .colophon { display: grid; gap: 10px; justify-items: center; padding: 24px 16px 36px; border-top: 1px solid rgba(243, 238, 228, 0.15); background: linear-gradient(180deg, transparent, rgba(198, 161, 91, 0.08)); }
+      .colophon-top { display: flex; gap: 10px; align-items: center; text-align: left; }
+      .footer-note { margin: 0; max-width: 28rem; color: #c9c0b2; }
       .mark { width: 22px; height: 22px; }
       @media (prefers-reduced-motion: reduce) {
         .hero { filter: none; }
@@ -61,7 +69,12 @@
   </head>
   <body>
     <div class="ribbon" id="gift-ribbon"><p>{{ribbon}}</p><button type="button" id="ribbon-dismiss">Dismiss</button></div>
-    <main>
+    <nav class="site-nav" aria-label="Page">
+      <a href="#home">{{navHome}}</a>
+      <a href="#join">{{navMid}}</a>
+      <a href="#contact">{{navContact}}</a>
+    </nav>
+    <main id="home">
       <img class="hero" src="{{artSrc}}" alt="" />
       <h1>{{businessName}}</h1>
       <p class="tag">{{tagline}}</p>
@@ -77,11 +90,20 @@
         <li><h2>{{highlight2}}</h2><p>{{body2}}</p></li>
         <li><h2>{{highlight3}}</h2><p>{{body3}}</p></li>
       </ul>
+      <section class="contact" id="contact">
+        <p class="kicker">Contact</p>
+        <h2>{{contactHeading}}</h2>
+        <p>{{contactBody}}</p>
+        <a class="cta" href="#contact">{{contactCta}}</a>
+      </section>
     </main>
     <footer class="colophon">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#14281f"/><circle cx="20" cy="15" r="11" fill="#f3eee4"/><circle cx="24.5" cy="12.5" r="9" fill="#14281f"/><ellipse cx="11" cy="12" rx="8" ry="9.5" fill="#8d3a45"/><ellipse cx="8.2" cy="8.8" rx="2.2" ry="3.2" fill="#f3eee4" opacity="0.35"/><path d="M8.4 20.8 L11 24.2 L13.6 20.8 Z" fill="#c6a15b"/><path d="M11 24.2 C13.4 27.4 9.2 29.6 12.2 32" fill="none" stroke="#f3eee4" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div class="colophon-top">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#14281f"/><circle cx="20" cy="15" r="11" fill="#f3eee4"/><circle cx="24.5" cy="12.5" r="9" fill="#14281f"/><ellipse cx="11" cy="12" rx="8" ry="9.5" fill="#8d3a45"/><ellipse cx="8.2" cy="8.8" rx="2.2" ry="3.2" fill="#f3eee4" opacity="0.35"/><path d="M8.4 20.8 L11 24.2 L13.6 20.8 Z" fill="#c6a15b"/><path d="M11 24.2 C13.4 27.4 9.2 29.6 12.2 32" fill="none" stroke="#f3eee4" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <p class="footer-note">{{footerNote}}</p>
+      </div>
       <p class="credit"><a href="{{creditHref}}">{{imageCredit}}</a></p>
-      <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
+      <p><a href="#contact">{{navContact}}</a> · <a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
     </footer>
     <script>
       const bar = document.getElementById("gift-ribbon")

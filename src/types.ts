@@ -24,6 +24,15 @@ export type SiteFields = {
   body2?: string
   body3?: string
   ctaLabel?: string
+  footerNote?: string
+  contactHeading?: string
+  contactBody?: string
+  contactCta?: string
+  navHome?: string
+  navMid?: string
+  navContact?: string
+  authorName?: string
+  authorBio?: string
   recipientName: string
   note: string
 }

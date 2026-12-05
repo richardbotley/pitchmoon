@@ -9,6 +9,12 @@ export type ExampleCopy = {
   tagline: string
   summary: string
   ctaLabel: string
+  footerNote?: string
+  contactHeading?: string
+  contactBody?: string
+  contactCta?: string
+  authorName?: string
+  authorBio?: string
   pieces: [ExamplePiece, ExamplePiece, ExamplePiece]
 }
 
@@ -75,8 +81,10 @@ export function buildPrompt(input: ExampleInput): string {
           ? "three recent work pieces with short descriptions"
           : "three launch notes with short descriptions"
   return [
-    "Write landing-page copy for a one-page starter website.",
+    "Write landing-page copy for a one-page starter website with home, middle, contact, and footer sections.",
     `Also write ${kind}.`,
+    "Include a short footer note, a contact heading, contact body, and contact CTA.",
+    input.templateId === "blog" ? "Include an authorName and authorBio." : "",
     "Reply with a single JSON object and no other text.",
     "Use plain sentences.",
     "Do not use emoji.",
@@ -92,7 +100,7 @@ export function buildPrompt(input: ExampleInput): string {
     `Template: ${input.templateId}`,
     answersBlock(input.answers),
     "",
-    'JSON shape: {"tagline":"","summary":"","ctaLabel":"","pieces":[{"title":"","body":""},{"title":"","body":""},{"title":"","body":""}]}',
+    'JSON shape: {"tagline":"","summary":"","ctaLabel":"","footerNote":"","contactHeading":"","contactBody":"","contactCta":"","authorName":"","authorBio":"","pieces":[{"title":"","body":""},{"title":"","body":""},{"title":"","body":""}]}',
   ]
     .filter(Boolean)
     .join("\n")
@@ -129,6 +137,12 @@ export function parseExampleCopy(result: string): ExampleCopy | null {
     tagline,
     summary,
     ctaLabel,
+    footerNote: clip(String(record.footerNote ?? ""), 180) || undefined,
+    contactHeading: clip(String(record.contactHeading ?? ""), 80) || undefined,
+    contactBody: clip(String(record.contactBody ?? ""), 240) || undefined,
+    contactCta: clip(String(record.contactCta ?? ""), 40) || undefined,
+    authorName: clip(String(record.authorName ?? ""), 60) || undefined,
+    authorBio: clip(String(record.authorBio ?? ""), 240) || undefined,
     pieces: [cleaned[0], cleaned[1], cleaned[2]],
   }
 }

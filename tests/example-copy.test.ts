@@ -31,6 +31,8 @@ describe("example copy", () => {
     assert.match(prompt, /shop items/)
     assert.match(prompt, /Ferns in blue pots/)
     assert.match(prompt, /ctaLabel/)
+    assert.match(prompt, /contactHeading/)
+    assert.match(prompt, /footerNote/)
     assert.doesNotMatch(prompt, /\u2014/)
   })
 
@@ -54,6 +56,9 @@ describe("example copy", () => {
     assert.match(html, /Clay cups/)
     assert.match(html, /A stack of everyday tea cups\./)
     assert.match(html, /Browse the goods/)
+    assert.match(html, /id="contact"/)
+    assert.match(html, /Products/)
+    assert.match(html, /footer-note/)
     assert.doesNotMatch(html, /You can ask for this at/)
     assert.doesNotMatch(html, /A note with the gift/)
   })

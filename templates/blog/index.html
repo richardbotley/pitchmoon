@@ -50,12 +50,22 @@
         font-weight: 500;
       }
       .cta:hover { background: var(--rust); }
+      .site-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 16px; font-family: "IBM Plex Sans", sans-serif; font-size: 0.9rem; border-bottom: 1px solid var(--rust); }
+      .site-nav a { text-decoration: none; color: var(--ink); }
+      .author { margin-top: 32px; padding: 18px 0; border-top: 1px solid var(--rust); }
+      .author h2 { margin-bottom: 8px; }
+      .author p { margin: 0; }
+      .contact { margin: 28px 0 8px; padding: 18px; border: 1px solid var(--rust); }
+      .contact h2 { margin-bottom: 8px; }
+      .contact p { margin: 0 0 14px; }
       .dedication { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--rust); }
       .credit:has(a[href='']) { display: none; }
-      .colophon { display: flex; gap: 10px; align-items: center; padding: 24px 16px 40px; font-family: "IBM Plex Sans", sans-serif; }
+      .colophon { display: grid; gap: 10px; padding: 28px 16px 40px; font-family: "IBM Plex Sans", sans-serif; border-top: 1px solid var(--rust); background: linear-gradient(180deg, transparent, rgba(163, 72, 45, 0.06)); }
+      .colophon-top { display: flex; gap: 10px; align-items: center; }
+      .footer-note { margin: 0; max-width: 36rem; }
       .mark { width: 22px; height: 22px; }
       @media (min-width: 720px) {
-        .mast, main, .colophon { padding-left: 8vw; padding-right: 8vw; }
+        .mast, main, .colophon, .site-nav { padding-left: 8vw; padding-right: 8vw; }
         .more { grid-template-columns: 1fr 1fr; }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -70,8 +80,13 @@
   </head>
   <body>
     <div class="ribbon" id="gift-ribbon"><p>{{ribbon}}</p><button type="button" id="ribbon-dismiss">Dismiss</button></div>
+    <nav class="site-nav" aria-label="Page">
+      <a href="#home">{{navHome}}</a>
+      <a href="#more">{{navMid}}</a>
+      <a href="#contact">{{navContact}}</a>
+    </nav>
     <img class="band" src="{{artSrc}}" alt="" />
-    <header class="mast"><strong>{{businessName}}</strong><span>{{tagline}}</span></header>
+    <header class="mast" id="home"><strong>{{businessName}}</strong><span>{{tagline}}</span></header>
     <main>
       <article>
         <p class="kicker">Latest</p>
@@ -84,11 +99,25 @@
         <article class="more-piece"><p class="kicker">Note</p><h2>{{highlight3}}</h2><p>{{body3}}</p></article>
       </section>
       <p><a class="cta" href="#more">{{ctaLabel}}</a></p>
+      <section class="author" id="author">
+        <p class="kicker">Author</p>
+        <h2>{{authorName}}</h2>
+        <p>{{authorBio}}</p>
+      </section>
+      <section class="contact" id="contact">
+        <p class="kicker">Contact</p>
+        <h2>{{contactHeading}}</h2>
+        <p>{{contactBody}}</p>
+        <a class="cta" href="#contact">{{contactCta}}</a>
+      </section>
     </main>
     <footer class="colophon">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#1c1915"/><circle cx="20" cy="15" r="11" fill="#fffdf8"/><circle cx="24.5" cy="12.5" r="9" fill="#1c1915"/><ellipse cx="11" cy="12" rx="8" ry="9.5" fill="#a3482d"/><ellipse cx="8.2" cy="8.8" rx="2.2" ry="3.2" fill="#fffdf8" opacity="0.35"/><path d="M8.4 20.8 L11 24.2 L13.6 20.8 Z" fill="#c6a15b"/><path d="M11 24.2 C13.4 27.4 9.2 29.6 12.2 32" fill="none" stroke="#fffdf8" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div class="colophon-top">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#1c1915"/><circle cx="20" cy="15" r="11" fill="#fffdf8"/><circle cx="24.5" cy="12.5" r="9" fill="#1c1915"/><ellipse cx="11" cy="12" rx="8" ry="9.5" fill="#a3482d"/><ellipse cx="8.2" cy="8.8" rx="2.2" ry="3.2" fill="#fffdf8" opacity="0.35"/><path d="M8.4 20.8 L11 24.2 L13.6 20.8 Z" fill="#c6a15b"/><path d="M11 24.2 C13.4 27.4 9.2 29.6 12.2 32" fill="none" stroke="#fffdf8" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <p class="footer-note">{{footerNote}}</p>
+      </div>
       <p class="credit"><a href="{{creditHref}}">{{imageCredit}}</a></p>
-      <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
+      <p><a href="#contact">{{navContact}}</a> · <a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
     </footer>
     <script>
       const bar = document.getElementById("gift-ribbon")

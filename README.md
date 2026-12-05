@@ -134,6 +134,12 @@ If this repository stays private, copy the `templates` directory to a public rep
 
 After the page is in their account, they buy a domain there if they want one.
 
+## Why this matters for Netlify
+
+Pitch Moon is a gift loop that ends on Netlify: a giver creates a personalised starter, the recipient unwraps a live preview with a shortlist of free-looking domains, then deploys into their own Netlify account with one button. Each gift can seed a new Netlify user, a new site, and later a domain purchase without Pitch Moon taking payment.
+
+That is a viral growth path for Netlify: festive share → personalised site → Deploy to Netlify → domain. A tighter campaign later could deep-link shortlisted hosts into Netlify Domains after deploy; this app does not do that yet. The unwrap page stays recipient-first and does not pitch Netlify growth.
+
 ## Tests
 
 ```bash
