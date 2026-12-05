@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 import { netlifyAssetStore, netlifyGiftStore, netlifyTextCache } from "./blobs.ts"
 import { readEnv, resolveSiteUrl } from "./env.ts"
 import { giftCardsEnabled } from "./gift-card.ts"
-import { claimGift, createGift, deleteGiftCard, getGift, previewHtml, revealGiftCard, type CreateInput } from "./gifts.ts"
+import { buildGift, claimGift, createGift, deleteGiftCard, getGift, previewHtml, revealGiftCard, type CreateInput } from "./gifts.ts"
 import { error, json } from "./http.ts"
 import { resolveHero } from "./images.ts"
 import { createPersonaliser } from "./personalise.ts"
@@ -17,6 +17,7 @@ export type GiftHttpContext = {
   deployContext?: string | null
   siteUrl?: string | null
   origin: string
+  waitUntil?: (promise: Promise<unknown>) => void
 }
 
 const photoSearchCache = new Map<string, string>()
@@ -122,8 +123,15 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
         return error(400, "Send the gift as JSON.")
       }
       if (!body || typeof body !== "object") return error(400, "Send the gift as JSON.")
-      const result = await createGift(store, createPersonaliser(), body, options)
+      const result = await createGift(store, body, options)
       if (!result.ok) return error(result.status, result.error)
+      const giftId = result.body.gift.id
+      const personaliser = createPersonaliser()
+      const build = buildGift(store, personaliser, giftId, options).catch((err) => {
+        console.error(err)
+      })
+      if (httpContext.waitUntil) httpContext.waitUntil(build)
+      else void build
       return json(result.body, 201)
     }
 

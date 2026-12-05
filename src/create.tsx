@@ -145,6 +145,9 @@ function CreatePage() {
       riseSound.current.currentTime = 0
       void riseSound.current.play().catch(() => undefined)
     }
+    let cancelled = false
+    let pollTimer: number | null = null
+
     void (async () => {
       try {
         const response = await fetch("/api/gifts", {
@@ -164,6 +167,7 @@ function CreatePage() {
         const body = (await response.json()) as GiftResponse & { error?: string }
         const wait = Math.max(0, (reduce ? 400 : 3500) - (Date.now() - began))
         await new Promise((resolve) => window.setTimeout(resolve, wait))
+        if (cancelled) return
         if (!response.ok) {
           setError(body.error || "The gift could not be saved.")
           setStep("package")
@@ -171,12 +175,35 @@ function CreatePage() {
           return
         }
         setDone(body)
+        if (body.gift.status === "ready" || body.gift.status === "fallback") return
+
+        const pollUntil = Date.now() + 5.5 * 60 * 1000
+        const poll = async () => {
+          if (cancelled || Date.now() > pollUntil) return
+          try {
+            const statusResponse = await fetch(`/api/gifts/${body.gift.id}`)
+            const statusBody = (await statusResponse.json()) as GiftResponse & { error?: string }
+            if (!statusResponse.ok || cancelled) return
+            setDone(statusBody)
+            if (statusBody.gift.status === "ready" || statusBody.gift.status === "fallback") return
+          } catch {
+            // Keep polling through transient failures.
+          }
+          if (!cancelled) pollTimer = window.setTimeout(() => void poll(), 2000)
+        }
+        pollTimer = window.setTimeout(() => void poll(), 2000)
       } catch {
+        if (cancelled) return
         setError("The gift could not be saved.")
         setStep("package")
         started.current = false
       }
     })()
+
+    return () => {
+      cancelled = true
+      if (pollTimer) window.clearTimeout(pollTimer)
+    }
   }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, soundOn, template])
 
   async function loadQuestions(): Promise<PrefetchCache | null> {
@@ -290,13 +317,18 @@ function CreatePage() {
           ) : null}
           {done ? (
             <>
-              <p className="eyebrow">Ready</p>
-              <h1>The gift is ready</h1>
+              <p className="eyebrow">{done.gift.status === "building" ? "Preparing" : "Ready"}</p>
+              <h1>{done.gift.status === "building" ? "Preparing their page" : "The gift is ready"}</h1>
               <p className="lede">Send this link to {done.gift.recipientName}.</p>
-              {done.gift.status === "fallback" ? (
+              {done.gift.status === "building" ? (
+                <p className="quiet">The parcel is on its way. The page fills in when the runner finishes.</p>
+              ) : done.gift.status === "fallback" ? (
                 <p className="alert">The personalised page did not finish in time. The link still opens the starter page and a few name ideas.</p>
               ) : (
-                <p className="quiet">The page will ask them to unwrap it.</p>
+                <p className="quiet">
+                  {done.gift.businessName ? `${done.gift.businessName} is ready. ` : null}
+                  The page will ask them to unwrap it.
+                </p>
               )}
               {done.gift.hasGiftCard ? <p className="quiet">A gift card is included. The code stays hidden until they unwrap it.</p> : null}
               <div className="link-row">

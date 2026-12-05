@@ -3,6 +3,9 @@ import { createAgentPersonaliser, type AgentRunnerConfig } from "./agent-runner.
 import { readEnv, readNumber } from "./env.ts"
 import { createStubPersonaliser, type StubMode } from "./stub.ts"
 
+/** Background builds may wait longer; keep under the gift build deadline. */
+const BUILD_AGENT_TIMEOUT_CAP_MS = 4 * 60 * 1000
+
 export type PersonaliseInput = {
   recipientName: string
   businessIdea: string
@@ -33,9 +36,9 @@ export function createPersonaliser(options?: { fetch?: typeof fetch }): Personal
     siteId,
     agent: readEnv("AGENT_RUNNER_AGENT") || "claude",
     branch: readEnv("AGENT_RUNNER_BRANCH") || "",
-    timeoutMs: Math.min(readNumber("PERSONALISATION_TIMEOUT_MS", 10_000), 10_000),
+    timeoutMs: Math.min(readNumber("PERSONALISATION_TIMEOUT_MS", 240_000), BUILD_AGENT_TIMEOUT_CAP_MS),
     pollMs: 1_000,
-    requestTimeoutMs: 8_000,
+    requestTimeoutMs: 30_000,
     fetch: options?.fetch ?? fetch,
   }
   const agent = createAgentPersonaliser(config)

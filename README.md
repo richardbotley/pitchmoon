@@ -20,12 +20,12 @@ Create a gift, copy the link, open it, and choose Unwrap. The preview is the per
 
 1. The form posts to `POST /api/gifts`.
 2. The app picks a starter, or uses the one the giver chose: shop, portfolio, waitlist, or blog.
-3. A personalisation step fills the page. Week 1 runs a local stub unless Agent Runners are switched on.
-4. The gift is stored in a blob and the response includes a link of the form `{SITE_URL}/g/{id}`.
-5. `GET /api/gifts/{id}` loads the gift, including a domain shortlist and a live availability check. `GET /preview/{id}` returns the one-page site. Gift links at `/g/{id}` are served by the same server.
+3. Create saves a Blobs record with `status: "building"` and returns `{SITE_URL}/g/{id}` immediately (target under 3 seconds). Personalisation is not awaited on this request.
+4. Netlify Server keeps the instance alive with `context.waitUntil` while `buildGift` runs Agent Runner (or the stub), example copy, hero, and domain checks in the background.
+5. The create UI (and unwrap, if opened early) polls `GET /api/gifts/{id}` every 2 seconds until `ready` or `fallback`. `GET /preview/{id}` returns the one-page site. Gift links at `/g/{id}` are served by the same server.
 6. `POST /api/gifts/{id}/claim` records the claim. The Deploy to Netlify button sends the recipient to their own account with the matching starter.
 
-If personalisation throws, times out, or returns nothing usable, the gift is still saved. The unwrap page shows a short list of name ideas, a short list of domain ideas, and the starter page with its original copy.
+If personalisation throws, times out (including a hard 5-minute build deadline), or returns nothing usable, the gift is saved as `fallback`. The unwrap page shows a short list of name ideas, a short list of domain ideas, and the starter page with its original copy.
 
 Every gift shows a short list of domain names across `.com`, `.co`, `.io`, `.app`, `.shop`, and `.studio`. The names use a few patterns, such as the two main words, a short form, and a `get` prefix. Availability is checked with RDAP through the IANA bootstrap list and cached in Blobs. A clear registry 404 is available, a domain record is taken, and a missing or failed check stays unknown. Each name has a plain search link to a registrar. There are no affiliate parameters, and the app does not register or buy domains.
 
@@ -59,7 +59,7 @@ Copy `.env.example` to `.env` for local development. `.env` is gitignored. Do no
 | `AGENT_RUNNER_SITE_ID` | Only with runners | Site id the run starts on. |
 | `AGENT_RUNNER_AGENT` | No | Agent name. Defaults to `claude`. |
 | `AGENT_RUNNER_BRANCH` | No | Branch the run starts from. Empty uses the site's production branch. |
-| `PERSONALISATION_TIMEOUT_MS` | No | How long gift creation waits for the runner. Default `10000`. The server caps this at `10000` so the reply is sent before the 20 second response limit. |
+| `PERSONALISATION_TIMEOUT_MS` | No | How long the background build waits for the Agent Runner. Default `240000` (4 minutes). Capped under the 5-minute build deadline so a slow run still becomes a stub fallback. Create itself does not wait on this. |
 | `PERSONALISATION_STUB_MODE` | No | `ok` (default), `fail`, or `timeout`. `fail` and `timeout` save a fallback gift so you can see that screen. Ignored when runners are enabled. |
 | `PERSONALISATION_STUB_DELAY_MS` | No | Optional pause before the stub returns. Default `0`. |
 | `AI_IMAGES_ENABLED` | No | `true` asks the AI gateway for one illustration per gift. Default is off, and the page uses a generated SVG instead. See the cost note below. |
@@ -95,12 +95,13 @@ When you are ready:
 
 With the flag on, creating a gift does this:
 
-1. `POST https://api.netlify.com/api/v1/sites/{site_id}/agent_runners` with `mode` set to `ask`, so the run answers with copy and does not edit the repository.
-2. Poll `GET /api/v1/agent_runners/{id}` until the state is `done`, `error`, `cancelled`, `archived`, or `await_input`.
-3. On `done`, read `result` from `GET /api/v1/agent_runners/{id}/sessions` and parse the JSON copy into the starter.
-4. On timeout or `await_input`, `POST /api/v1/agent_runners/{id}/stop` and save the fallback gift.
+1. `POST /api/gifts` writes `building` and returns the gift URL. `waitUntil` starts the background build.
+2. The build calls `POST https://api.netlify.com/api/v1/sites/{site_id}/agent_runners` with `mode` set to `ask`, so the run answers with copy and does not edit the repository.
+3. Poll `GET /api/v1/agent_runners/{id}` until the state is `done`, `error`, `cancelled`, `archived`, or `await_input`.
+4. On `done`, read `result` from `GET /api/v1/agent_runners/{id}/sessions` and parse the JSON copy into the starter, then write `ready`.
+5. On runner timeout, `await_input`, or the 5-minute build deadline, `POST /api/v1/agent_runners/{id}/stop` when needed and save the fallback gift.
 
-The gift response has to send its status within 20 seconds, so `PERSONALISATION_TIMEOUT_MS` is capped at 10 seconds and each Agent Runner request stops after 8 seconds. A run that needs longer becomes a fallback gift: name ideas, domain ideas, and the untouched starter.
+Create is no longer capped by the Netlify Server 20-second response header: the URL returns first, and personalisation continues off the request path. `PERSONALISATION_TIMEOUT_MS` applies only to that background work.
 
 If the token or site id is missing, the client does not call the API. The gift is saved as a fallback.
 
@@ -148,8 +149,7 @@ To see the fallback screen locally, set `PERSONALISATION_STUB_MODE` to `timeout`
 ```text
 index.html                  Create page
 unwrap.html                 Unwrap page
-netlify/functions/gifts.mts Gift create, read, and claim
-netlify/functions/preview.mts  One-page preview
+netlify/server/index.ts     Gift API, preview, unwrap, waitUntil build
 src/server                  Gift logic, stub, and Agent Runner client
 templates                   Four deployable starters
 ```
