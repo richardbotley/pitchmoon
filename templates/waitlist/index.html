@@ -5,82 +5,89 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{businessName}}</title>
     <meta name="description" content="{{tagline}}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;560&family=Fraunces:opsz,wght@9..144,560&display=swap" rel="stylesheet" />
     <style>
-      :root { color-scheme: dark; --paper: #f3eee4; --pine: #14281f; --muted: #c9c0b2; }
+      :root { color-scheme: dark; --night: #14281f; --paper: #f3eee4; --berry: #8d3a45; --gold: #c6a15b; }
       * { box-sizing: border-box; }
-      html, body { margin: 0; min-height: 100%; }
+      html, body { margin: 0; }
       body {
         min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: radial-gradient(circle at 50% 0%, #1d4336, var(--pine) 46%);
+        background: var(--night);
         color: var(--paper);
-        font-family: "Avenir Next", "Segoe UI", sans-serif;
+        font-family: "DM Sans", "Avenir Next", sans-serif;
         text-align: center;
-        padding: 48px 20px;
       }
-      main { max-width: 40rem; }
-      .for {
-        margin: 0 0 18px;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        font-size: 0.75rem;
-        color: var(--muted);
+      a { color: var(--paper); }
+      a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+      .ribbon { display: flex; justify-content: space-between; gap: 12px; text-align: left; align-items: center; background: var(--berry); color: var(--paper); padding: 10px 16px; }
+      .ribbon p { margin: 0; }
+      .ribbon button { background: transparent; color: inherit; border: 1px solid rgba(243, 238, 228, 0.7); font: inherit; padding: 6px 10px; cursor: pointer; }
+      .ribbon.is-out { transform: translateY(-100%); transition: transform 400ms ease; }
+      main { max-width: 38rem; margin: 0 auto; padding: 28px 16px 48px; }
+      .hero { width: min(100%, 420px); margin: 0 auto 12px; filter: drop-shadow(0 0 18px rgba(198, 161, 91, 0.35)); }
+      h1 { font-family: Fraunces, Georgia, serif; font-weight: 560; font-size: clamp(2.8rem, 12vw, 5rem); line-height: 0.95; margin: 8px 0 12px; }
+      .tag { letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.82rem; }
+      .summary { color: #c9c0b2; }
+      form, .success { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
+      input, button.primary { font: inherit; padding: 14px 16px; }
+      input { min-width: min(100%, 240px); background: transparent; color: inherit; border: 1px solid rgba(243, 238, 228, 0.45); }
+      button.primary { background: var(--paper); color: var(--night); border: 0; cursor: pointer; }
+      .success { display: none; font-size: 1.15rem; }
+      .tags { list-style: none; padding: 0; display: grid; gap: 10px; margin: 28px 0 0; }
+      .tags li { background: var(--paper); color: var(--night); padding: 12px 14px; text-align: left; }
+      .tags li:has(h2:empty) { display: none; }
+      h2 { font-family: Fraunces, Georgia, serif; font-size: 1.3rem; margin: 0 0 4px; font-weight: 560; }
+      .tags p, .dedication p { margin: 0; }
+      .dedication { margin-top: 28px; text-align: left; border-top: 1px solid rgba(243, 238, 228, 0.3); padding-top: 16px; }
+              .kicker { letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.72rem; color: #e4c36a; }
+      .colophon { display: flex; gap: 10px; justify-content: center; align-items: center; padding: 12px 16px 36px; }
+      .mark { width: 22px; height: 22px; }
+      @media (prefers-reduced-motion: reduce) {
+        .hero { filter: none; }
+        .ribbon { transition: none; }
       }
-      h1 {
-        margin: 0;
-        font-family: "Iowan Old Style", Palatino, Georgia, serif;
-        font-weight: 500;
-        font-size: clamp(52px, 10vw, 96px);
-        letter-spacing: -0.04em;
-        line-height: 0.92;
-      }
-      .tag {
-        margin: 22px 0 0;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        font-size: 0.82rem;
-      }
-      .summary { margin: 18px auto 0; max-width: 34rem; line-height: 1.55; color: var(--muted); font-size: 1.05rem; }
-      form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 28px; }
-      input, button { font: inherit; padding: 14px 16px; }
-      input {
-        min-width: min(100%, 240px);
-        background: transparent;
-        color: inherit;
-        border: 1px solid rgba(243, 238, 228, 0.45);
-      }
-      button { background: var(--paper); color: var(--pine); border: 0; cursor: pointer; }
-      ul {
-        list-style: none;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 22px;
-        justify-content: center;
-        padding: 0;
-        margin: 32px 0 0;
-        color: var(--muted);
-      }
-      li { margin: 0; }
-      .note { margin: 28px 0 0; color: var(--muted); }
     </style>
   </head>
   <body>
+    <div class="ribbon" id="gift-ribbon"><p>{{ribbon}}</p><button type="button" id="ribbon-dismiss">Dismiss</button></div>
     <main>
-      <p class="for">For {{recipientName}}</p>
+      <img class="hero" src="{{artSrc}}" alt="" />
       <h1>{{businessName}}</h1>
       <p class="tag">{{tagline}}</p>
       <p class="summary">{{summary}}</p>
-      <form>
-        <input type="email" name="email" aria-label="Email" placeholder="Email address" />
-        <button type="button">Join the list</button>
+      <form id="join">
+        <label class="visually-hidden" for="email" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email</label>
+        <input id="email" type="email" name="email" placeholder="Email address" required />
+        <button class="primary" type="submit">Join the list</button>
       </form>
-      <ul>
-        <li>{{highlight1}}</li>
-        <li>{{highlight2}}</li>
-        <li>{{highlight3}}</li>
+      <p class="success" id="joined" role="status">You are noted in this browser. This starter does not send the address anywhere yet.</p>
+      <ul class="tags">
+        <li><h2>{{highlight1}}</h2><p>{{body1}}</p></li>
+        <li><h2>{{highlight2}}</h2><p>{{body2}}</p></li>
+        <li><h2>{{highlight3}}</h2><p>{{body3}}</p></li>
       </ul>
-      <p class="note">{{note}}</p>
+      <aside class="dedication"><p class="kicker">A note with the gift</p><p>For {{recipientName}}</p><p>{{note}}</p></aside>
     </main>
+    <footer class="colophon">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#f3eee4"/><circle cx="22" cy="10" r="5" fill="#14281f"/><circle cx="24" cy="9" r="4" fill="#f3eee4"/><path d="M10 20c-3 0-4-4 0-5.4 4-1.4 4 5.4 0 5.4z" fill="#8d3a45"/></svg>
+      <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
+    </footer>
+    <script>
+      const bar = document.getElementById("gift-ribbon")
+      const key = "pitchmoon-ribbon"
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+      if (localStorage.getItem(key)) bar.hidden = true
+      document.getElementById("ribbon-dismiss").addEventListener("click", () => { localStorage.setItem(key, "1"); bar.hidden = true })
+      if (!localStorage.getItem(key) && !reduce) {
+        setTimeout(() => { bar.classList.add("is-out"); localStorage.setItem(key, "1"); setTimeout(() => { bar.hidden = true }, 400) }, 6000)
+      }
+      document.getElementById("join").addEventListener("submit", (event) => {
+        event.preventDefault()
+        event.currentTarget.hidden = true
+        document.getElementById("joined").style.display = "block"
+      })
+    </script>
   </body>
 </html>

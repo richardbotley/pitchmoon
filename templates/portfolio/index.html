@@ -5,81 +5,87 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{businessName}}</title>
     <meta name="description" content="{{tagline}}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;560&family=Instrument+Serif&display=swap" rel="stylesheet" />
     <style>
-      :root { color-scheme: light; --ink: #161616; --muted: #5c5c5c; --paper: #f7f6f3; --line: #d9d6cf; }
+      :root { color-scheme: dark; --pine: #10241c; --gold: #c6a15b; --cream: #f3eee4; --ink: #1c241f; }
       * { box-sizing: border-box; }
       html, body { margin: 0; }
-      body {
-        background: var(--paper);
-        color: var(--ink);
-        font-family: "Avenir Next", "Segoe UI", sans-serif;
+      body { background: var(--cream); color: var(--ink); font-family: Figtree, "Avenir Next", sans-serif; line-height: 1.5; }
+      a { color: var(--ink); }
+      a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+      .ribbon { display: flex; justify-content: space-between; gap: 12px; align-items: center; background: var(--pine); color: var(--cream); padding: 10px 16px; }
+      .ribbon p { margin: 0; }
+      .ribbon button { background: transparent; color: inherit; border: 1px solid rgba(243, 238, 228, 0.6); font: inherit; padding: 6px 10px; cursor: pointer; }
+      .ribbon.is-out { transform: translateY(-100%); transition: transform 400ms ease; }
+      .layout { display: grid; }
+      .panel img { width: 100%; height: 70vw; max-height: 100vh; object-fit: cover; display: block; background: var(--pine); }
+      .intro, .work { padding: 28px 16px; }
+      h1 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(3rem, 10vw, 5.4rem); line-height: 0.92; margin: 0 0 12px; letter-spacing: -0.03em; }
+      .tag, .summary { margin: 0 0 12px; }
+      .hours:empty { display: none; }
+      article { display: grid; grid-template-columns: 42px 1fr; gap: 8px; padding: 18px 0; border-top: 1px solid var(--ink); }
+      article:has(h2:empty) { display: none; }
+      .index { margin: 0; color: #5c675f; }
+      h2 { margin: 0 0 6px; font-family: "Instrument Serif", Georgia, serif; font-size: 1.8rem; font-weight: 400; }
+      article p { margin: 0; }
+      article h2 { background-image: linear-gradient(var(--gold), var(--gold)); background-size: 0 2px; background-repeat: no-repeat; background-position: 0 100%; }
+      article:hover h2, article:focus-within h2 { background-size: 100% 2px; transition: background-size 240ms ease; }
+      .dedication { margin-top: 28px; padding-top: 12px; }
+      .kicker { letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.72rem; margin: 0 0 8px; }
+      .colophon { display: flex; gap: 10px; align-items: center; padding: 28px 16px 40px; }
+      .mark { width: 22px; height: 22px; }
+      @media (min-width: 860px) {
+        .layout { grid-template-columns: 0.9fr 1.1fr; min-height: 100vh; }
+        .panel { background: var(--pine); }
+        .panel img { height: 100%; min-height: 100vh; object-fit: contain; object-position: center; }
+        .intro, .work { padding: 48px 6vw; }
       }
-      .layout {
-        display: grid;
-        grid-template-columns: 1fr;
-        min-height: 100vh;
+      @media (prefers-reduced-motion: reduce) {
+        .ribbon, article h2 { transition: none; }
       }
-      @media (min-width: 800px) {
-        .layout { grid-template-columns: 0.9fr 1.2fr; }
-      }
-      .intro, .work { padding: 48px 7vw; }
-      .intro { border-bottom: 1px solid var(--line); }
-      @media (min-width: 800px) {
-        .intro { border-bottom: 0; border-right: 1px solid var(--line); }
-      }
-      .for {
-        margin: 0 0 16px;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        font-size: 0.72rem;
-        color: var(--muted);
-      }
-      h1 {
-        margin: 0;
-        font-family: "Iowan Old Style", Palatino, Georgia, serif;
-        font-weight: 500;
-        font-size: clamp(48px, 7vw, 84px);
-        letter-spacing: -0.04em;
-        line-height: 0.92;
-      }
-      .tag, .summary { line-height: 1.5; }
-      .tag { font-size: 1.15rem; max-width: 28rem; }
-      .summary { color: var(--muted); max-width: 32rem; }
-      .note { margin-top: 28px; color: var(--muted); max-width: 28rem; }
-      .work { display: flex; flex-direction: column; justify-content: center; gap: 0; }
-      article {
-        display: grid;
-        grid-template-columns: 52px 1fr;
-        gap: 12px;
-        align-items: baseline;
-        padding: 26px 0;
-        border-top: 1px solid var(--ink);
-      }
-      article:last-child { border-bottom: 1px solid var(--ink); }
-      .index { margin: 0; font-variant-numeric: tabular-nums; color: var(--muted); }
-      h2 {
-        margin: 0;
-        font-family: "Iowan Old Style", Palatino, Georgia, serif;
-        font-weight: 500;
-        font-size: clamp(1.6rem, 3vw, 2.3rem);
-        letter-spacing: -0.03em;
-      }
+      html.motion .reveal { opacity: 0; transform: translateY(8px); }
+      html.motion .reveal.is-shown { opacity: 1; transform: none; transition: opacity 500ms ease, transform 500ms ease; }
     </style>
   </head>
   <body>
+    <div class="ribbon" id="gift-ribbon"><p>{{ribbon}}</p><button type="button" id="ribbon-dismiss">Dismiss</button></div>
     <div class="layout">
-      <section class="intro">
-        <p class="for">For {{recipientName}}</p>
-        <h1>{{businessName}}</h1>
-        <p class="tag">{{tagline}}</p>
-        <p class="summary">{{summary}}</p>
-        <p class="note">{{note}}</p>
-      </section>
-      <section class="work">
-        <article><p class="index">01</p><h2>{{highlight1}}</h2></article>
-        <article><p class="index">02</p><h2>{{highlight2}}</h2></article>
-        <article><p class="index">03</p><h2>{{highlight3}}</h2></article>
-      </section>
+      <div class="panel"><img src="{{artSrc}}" alt="" /></div>
+      <div>
+        <section class="intro">
+          <h1>{{businessName}}</h1>
+          <p class="tag">{{tagline}}</p>
+          <p class="summary">{{summary}}</p>
+          <p class="hours">{{hours}}</p>
+        </section>
+        <section class="work">
+          <article class="reveal"><p class="index">01</p><div><h2>{{highlight1}}</h2><p>{{body1}}</p></div></article>
+          <article class="reveal"><p class="index">02</p><div><h2>{{highlight2}}</h2><p>{{body2}}</p></div></article>
+          <article class="reveal"><p class="index">03</p><div><h2>{{highlight3}}</h2><p>{{body3}}</p></div></article>
+          <aside class="dedication"><p class="kicker">A note with the gift</p><p>For {{recipientName}}</p><p>{{note}}</p></aside>
+        </section>
+        <footer class="colophon">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#10241c"/><circle cx="22" cy="10" r="5" fill="#f3eee4"/><circle cx="24" cy="9" r="4" fill="#10241c"/><path d="M10 20c-3 0-4-4 0-5.4 4-1.4 4 5.4 0 5.4z" fill="#8d3a45"/></svg>
+          <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
+        </footer>
+      </div>
     </div>
+    <script>
+      const bar = document.getElementById("gift-ribbon")
+      const key = "pitchmoon-ribbon"
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+      if (localStorage.getItem(key)) bar.hidden = true
+      document.getElementById("ribbon-dismiss").addEventListener("click", () => { localStorage.setItem(key, "1"); bar.hidden = true })
+      if (!localStorage.getItem(key) && !reduce) {
+        setTimeout(() => { bar.classList.add("is-out"); localStorage.setItem(key, "1"); setTimeout(() => { bar.hidden = true }, 400) }, 6000)
+      }
+      if (!reduce) {
+        document.documentElement.classList.add("motion")
+        const seen = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("is-shown") }, { threshold: 0.2 })
+        document.querySelectorAll(".reveal").forEach((card) => seen.observe(card))
+      }
+    </script>
   </body>
 </html>

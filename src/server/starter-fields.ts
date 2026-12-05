@@ -1,0 +1,37 @@
+import type { SiteFields, TemplateId } from "../types.ts"
+import { artDataUri, directionFor, hashText, starterArt, type ArtDirection } from "./art.ts"
+
+export function starterChrome(fields: SiteFields, templateId: TemplateId, seedText: string): Record<string, string> {
+  const direction = directionFor(templateId, seedText)
+  const seed = hashText(seedText || fields.businessName)
+  const name = fields.businessName || "This place"
+  const sender = ""
+  return {
+    body1: cardSentence(fields.highlight1, name, templateId),
+    body2: cardSentence(fields.highlight2, name, templateId),
+    body3: cardSentence(fields.highlight3, name, templateId),
+    ribbon: ribbonLine(fields.recipientName, sender),
+    artSrc: artDataUri(starterArt(direction, seed)),
+    hours: "",
+  }
+}
+
+export function directionName(templateId: TemplateId, idea: string): ArtDirection {
+  return directionFor(templateId, idea)
+}
+
+export function cardSentence(title: string, name: string, templateId: TemplateId): string {
+  const text = title.replace(/\s+/g, " ").trim()
+  if (!text) return ""
+  if (/[.!?]$/.test(text) && text.length > 48) return text
+  if (templateId === "shop") return `${text}. You can ask for this at ${name}.`
+  if (templateId === "portfolio") return `${text}. A piece from the work of ${name}.`
+  if (templateId === "waitlist") return `${text}. ${name} will send word when this opens.`
+  return `${text}. A shorter piece beside the main essay.`
+}
+
+export function ribbonLine(recipient: string, sender: string): string {
+  const who = recipient.trim() || "you"
+  if (sender.trim()) return `A gift from ${sender.trim()}, for ${who}.`
+  return `A gift for ${who}, made on Pitch Moon.`
+}

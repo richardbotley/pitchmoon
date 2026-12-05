@@ -24,6 +24,6 @@ export function templateHtml(id: TemplateId): string {
   return templateSources[id].html
 }
 
-export function templateDefaults(id: TemplateId): SiteFields {
+export function templateDefaults(id: TemplateId): SiteFields & Record<string, string> {
   return templateSources[id].defaults
 }

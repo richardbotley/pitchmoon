@@ -5,6 +5,12 @@
   "highlight1": "Loaves and pantry",
   "highlight2": "Home goods",
   "highlight3": "Seasonal boxes",
+  "body1": "Loaves and pantry goods, set out for the week.",
+  "body2": "Home goods chosen for daily use.",
+  "body3": "Seasonal boxes when the market changes.",
   "recipientName": "A friend",
-  "note": "A first page for the shop."
+  "note": "A first page for the shop.",
+  "hours": "Open on market mornings.",
+  "ribbon": "A gift for a friend, made on Pitch Moon.",
+  "artSrc": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 460'%3E%3Crect width='800' height='460' fill='%23F4E8D0'/%3E%3C/svg%3E"
 }

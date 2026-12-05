@@ -5,74 +5,78 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{businessName}}</title>
     <meta name="description" content="{{tagline}}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&family=Newsreader:opsz,wght@6..72,450;6..72,560&display=swap" rel="stylesheet" />
     <style>
-      :root { color-scheme: light; --ink: #1c1915; --muted: #5e574e; --paper: #fffdf8; --line: #1c1915; }
+      :root { color-scheme: light; --ink: #1c1915; --cream: #fffdf8; --rust: #a3482d; }
       * { box-sizing: border-box; }
       html, body { margin: 0; }
-      body {
-        background: var(--paper);
-        color: var(--ink);
-        font-family: "Iowan Old Style", Palatino, Georgia, serif;
-      }
-      .mast {
-        display: flex;
-        justify-content: space-between;
-        gap: 16px;
-        align-items: baseline;
-        padding: 22px 6vw;
-        border-bottom: 1px solid var(--line);
-      }
-      .mast strong { font-size: 1.35rem; font-weight: 500; font-style: italic; }
-      .mast span { font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; }
-      main { padding: 48px 6vw 24px; }
-      .kicker {
-        margin: 0 0 12px;
-        font-family: "Avenir Next", "Segoe UI", sans-serif;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        font-size: 0.72rem;
-        color: var(--muted);
-      }
-      h1 {
-        margin: 0;
-        max-width: 16ch;
-        font-weight: 500;
-        font-size: clamp(40px, 6vw, 72px);
-        letter-spacing: -0.035em;
-        line-height: 1.02;
-      }
-      .lede { max-width: 40rem; font-size: 1.2rem; line-height: 1.55; }
-      .more {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 18px;
-        margin-top: 12px;
-      }
-      @media (min-width: 700px) {
+      body { background: var(--cream); color: var(--ink); font-family: Newsreader, Georgia, serif; line-height: 1.6; }
+      a { color: var(--rust); }
+      a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+      .ribbon { display: flex; justify-content: space-between; gap: 12px; align-items: center; background: var(--ink); color: var(--cream); padding: 10px 16px; font-family: "IBM Plex Sans", sans-serif; }
+      .ribbon p { margin: 0; }
+      .ribbon button { background: transparent; color: inherit; border: 1px solid rgba(255, 253, 248, 0.5); font: inherit; padding: 6px 10px; cursor: pointer; }
+      .ribbon.is-out { transform: translateY(-100%); transition: transform 400ms ease; }
+      .band { width: 100%; height: 168px; object-fit: cover; object-position: right top; display: block; border-bottom: 1px solid var(--rust); }
+      h1, h2 { text-wrap: balance; }
+      .mast { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 18px 16px; border-bottom: 1px solid var(--rust); font-family: "IBM Plex Sans", sans-serif; }
+      .mast strong { font-family: Newsreader, Georgia, serif; font-size: 1.4rem; font-weight: 560; }
+      main { padding: 28px 16px 12px; max-width: 42rem; }
+      .kicker { font-family: "IBM Plex Sans", sans-serif; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.75rem; margin: 0 0 10px; }
+      h1 { font-weight: 560; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.05; margin: 0 0 16px; }
+      .lede::first-letter { font-size: 3.2rem; float: left; line-height: 0.8; padding-right: 8px; color: var(--rust); }
+      .more { display: grid; gap: 18px; margin-top: 28px; }
+      article.more-piece { border-top: 1px solid var(--ink); padding-top: 12px; }
+      article.more-piece:has(h2:empty) { display: none; }
+      h2 { font-size: 1.5rem; font-weight: 560; margin: 0 0 6px; }
+      .dedication { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--rust); }
+      .colophon { display: flex; gap: 10px; align-items: center; padding: 24px 16px 40px; font-family: "IBM Plex Sans", sans-serif; }
+      .mark { width: 22px; height: 22px; }
+      @media (min-width: 720px) {
+        .mast, main, .colophon { padding-left: 8vw; padding-right: 8vw; }
         .more { grid-template-columns: 1fr 1fr; }
       }
-      .more article { border-top: 1px solid var(--line); padding-top: 16px; }
-      h2 { margin: 0; font-weight: 500; font-size: 1.55rem; letter-spacing: -0.02em; }
-      footer { padding: 12px 6vw 56px; color: var(--muted); }
-      footer p { margin: 0; max-width: 36rem; }
+      @media (prefers-reduced-motion: reduce) {
+        .lede { animation: none; }
+        .ribbon { transition: none; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .lede { animation: fade 600ms ease both; }
+      }
+      @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
     </style>
   </head>
   <body>
-    <header class="mast">
-      <strong>{{businessName}}</strong>
-      <span>For {{recipientName}}</span>
-    </header>
+    <div class="ribbon" id="gift-ribbon"><p>{{ribbon}}</p><button type="button" id="ribbon-dismiss">Dismiss</button></div>
+    <img class="band" src="{{artSrc}}" alt="" />
+    <header class="mast"><strong>{{businessName}}</strong><span>{{tagline}}</span></header>
     <main>
-      <p class="kicker">{{tagline}}</p>
-      <h1>{{highlight1}}</h1>
-      <p class="lede">{{summary}}</p>
+      <article>
+        <p class="kicker">Latest</p>
+        <h1>{{highlight1}}</h1>
+        <p class="lede">{{summary}}</p>
+      </article>
       <section class="more">
-        <article><h2>{{highlight2}}</h2></article>
-        <article><h2>{{highlight3}}</h2></article>
+        <article class="more-piece"><p class="kicker">Also</p><h2>{{highlight2}}</h2><p>{{body2}}</p></article>
+        <article class="more-piece"><p class="kicker">Note</p><h2>{{highlight3}}</h2><p>{{body3}}</p></article>
       </section>
+      <aside class="dedication"><p class="kicker">A note with the gift</p><p>For {{recipientName}}</p><p>{{note}}</p></aside>
     </main>
-    <footer>
-      <p>{{note}}</p>
+    <footer class="colophon">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#1c1915"/><circle cx="22" cy="10" r="5" fill="#fffdf8"/><circle cx="24" cy="9" r="4" fill="#1c1915"/><path d="M10 20c-3 0-4-4 0-5.4 4-1.4 4 5.4 0 5.4z" fill="#a3482d"/></svg>
+      <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
     </footer>
+    <script>
+      const bar = document.getElementById("gift-ribbon")
+      const key = "pitchmoon-ribbon"
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+      if (localStorage.getItem(key)) bar.hidden = true
+      document.getElementById("ribbon-dismiss").addEventListener("click", () => { localStorage.setItem(key, "1"); bar.hidden = true })
+      if (!localStorage.getItem(key) && !reduce) {
+        setTimeout(() => { bar.classList.add("is-out"); localStorage.setItem(key, "1"); setTimeout(() => { bar.hidden = true }, 400) }, 6000)
+      }
+    </script>
   </body>
 </html>
