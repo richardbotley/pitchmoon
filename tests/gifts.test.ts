@@ -152,9 +152,7 @@ describe("create, read, claim", () => {
     assert.equal(created.body.gift.status, "fallback")
     assert.equal(created.body.gift.businessName, null)
     assert.deepEqual(created.body.gift.nameIdeas, localNames(idea))
-    assert.ok(created.body.gift.domains.length >= 4)
-    assert.ok(created.body.gift.domains.some((domain) => domain.host.endsWith(".shop")))
-    assert.ok(created.body.gift.domains.every((domain) => domain.status === "unknown"))
+    assert.equal(created.body.gift.domains.length, 0)
     assert.match(created.body.gift.artSvg, /<svg/)
     const saved = await store.get(created.body.gift.id)
     assert.equal(saved?.source, "fallback")
@@ -162,6 +160,44 @@ describe("create, read, claim", () => {
     assert.doesNotMatch(saved?.previewHtml ?? "", /sourdough/i)
     assert.doesNotMatch(saved?.previewHtml ?? "", /\{\{businessName\}\}/)
     assert.equal(created.body.gift.deployUrl?.includes("#"), false)
+  })
+
+  it("publishes only free names and reads them back without another lookup", async () => {
+    const store = memoryStore()
+    let calls = 0
+    const personaliser: Personaliser = {
+      async personalise() {
+        return { ok: false, reason: "timeout", message: "too slow" }
+      },
+    }
+    const created = await createGift(
+      store,
+      personaliser,
+      { recipientName: "Ava", businessIdea: idea, note, template: "shop" },
+      {
+        ...options(),
+        checkDomains: async (hosts) => {
+          calls += 1
+          return hosts.slice(0, 3).map((host, index) => ({
+            host,
+            status: index === 1 ? ("taken" as const) : ("available" as const),
+            searchUrl: `https://www.namecheap.com/domains/registration/results/?domain=${host}`,
+          }))
+        },
+      },
+    )
+    assert.equal(created.ok, true)
+    if (!created.ok) return
+    assert.equal(calls, 1)
+    assert.deepEqual(
+      created.body.gift.domains.map((domain) => domain.host),
+      created.body.gift.domains.filter((domain) => domain.status === "available").map((domain) => domain.host),
+    )
+    assert.equal(created.body.gift.domains.length, 2)
+    assert.ok(created.body.gift.domains.every((domain) => domain.searchUrl === ""))
+    const loaded = await getGift(store, created.body.gift.id, options())
+    assert.equal(calls, 1)
+    assert.equal(loaded?.gift.domains.length, 2)
   })
 
   it("falls back when personalisation throws", async () => {
