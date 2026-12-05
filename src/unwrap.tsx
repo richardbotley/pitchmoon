@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react"
 import { createRoot } from "react-dom/client"
-import { ParcelScene } from "./parcel.tsx"
+import { LandingScene, Snow } from "./landing-art.tsx"
 import { parsePackage } from "./server/package.ts"
 import { Shell } from "./shell.tsx"
 import type { GiftResponse } from "./types.ts"
@@ -98,41 +98,64 @@ function UnwrapPage() {
     if (!opened) window.location.assign(target)
   }
 
+  const pack = gift ? parsePackage(gift.gift.packageChoice, 1) : null
+  const flight = phase === "opening" ? "descending" : phase === "open" ? "settled" : "idle"
+
+  if (phase === "open" && gift) {
+    return (
+      <Shell wide>
+        <audio ref={unwrapSound} src="/sounds/moon-jingle.ogg" preload="none" />
+        <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
+        <Opened gift={gift} claimNote={claimNote} onClaim={onClaim} />
+      </Shell>
+    )
+  }
+
   return (
-    <Shell wide={phase === "open"}>
+    <Shell wide create>
       <audio ref={unwrapSound} src="/sounds/moon-jingle.ogg" preload="none" />
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
-      <div className="sound-row">
-        <button className="secondary" type="button" aria-pressed={soundOn} onClick={toggleSound}>
-          {soundOn ? "Sound on" : "Sound off"}
-        </button>
-      </div>
-      {!gift && !error ? <p className="quiet">Loading the gift.</p> : null}
-      {error ? (
-        <>
-          <h1>This gift is not here</h1>
-          <p className="alert" role="alert">
-            {error}
-          </p>
-        </>
-      ) : null}
-      {gift ? (
-        <>
-          {phase !== "open" ? <p className="eyebrow">For {gift.gift.recipientName}</p> : null}
-          {phase !== "open" ? (
+      <div className="create-scene">
+        <div className="create-sky">
+          <LandingScene
+            variant="receive"
+            flight={flight}
+            pack={pack}
+            showParcel={phase === "opening" && Boolean(pack)}
+            soundOn={soundOn}
+          />
+        </div>
+        <Snow />
+        <div className="create-card">
+          <div className="sound-row">
+            <button className="secondary" type="button" aria-pressed={soundOn} onClick={toggleSound}>
+              {soundOn ? "Sound on" : "Sound off"}
+            </button>
+          </div>
+          {!gift && !error ? <p className="quiet">Loading the gift.</p> : null}
+          {error ? (
             <>
+              <h1>This gift is not here</h1>
+              <p className="alert" role="alert">
+                {error}
+              </p>
+            </>
+          ) : null}
+          {gift ? (
+            <>
+              <p className="eyebrow">For {gift.gift.recipientName}</p>
               <h1>This is for you</h1>
               <p className="lede">A festive gift is waiting.</p>
-              <ParcelScene choice={parsePackage(gift.gift.packageChoice, 1)} mode={phase === "opening" ? "float" : "still"} />
-              <button className="primary" type="button" onClick={unwrap}>
-                Unwrap
-              </button>
+              <p className="quiet">Watch the left sky. The parcel floats down from the moon.</p>
+              <div className="actions">
+                <button className="primary" type="button" onClick={unwrap} disabled={phase === "opening"}>
+                  {phase === "opening" ? "Opening" : "Unwrap"}
+                </button>
+              </div>
             </>
-          ) : (
-            <Opened gift={gift} claimNote={claimNote} onClaim={onClaim} />
-          )}
-        </>
-      ) : null}
+          ) : null}
+        </div>
+      </div>
     </Shell>
   )
 }

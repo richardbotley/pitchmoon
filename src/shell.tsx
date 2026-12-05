@@ -6,7 +6,7 @@ export function Shell({ children, wide = false, create = false }: { children: Re
       <header className="site-header">
         <a className="wordmark" href="/">
           <Logo />
-          <span>Pitchmoon</span>
+          <span>Pitch Moon</span>
         </a>
         <p>A festive gift</p>
       </header>

@@ -8,8 +8,8 @@ export function questionBank(templateId: TemplateId, idea: string): string[] {
   if (templateId === "portfolio") {
     return trimCount(
       [
-        "What medium is the work in?",
-        "Name one recent piece.",
+        "What kind of work is this? Design, photos, writing, or something else?",
+        "Name one recent project to show first.",
         "Who should find this page?",
         "Is there a colour or material to repeat?",
       ],
@@ -17,16 +17,16 @@ export function questionBank(templateId: TemplateId, idea: string): string[] {
     )
   }
   if (templateId === "waitlist") {
-    return ["When should this open?", "What is the one promise?", "Who is the list for?"]
+    return ["When should this open?", "What is the one promise on the page?", "Who is the list for?"]
   }
   if (templateId === "blog") {
-    return ["What beat does the writing follow?", "What is the first topic?", "Who is it written for?"]
+    return ["What kind of writing is this? Diary, tips, or stories?", "What is the first topic?", "Who is it written for?"]
   }
   const signature = /\b(bakery|bread|loaf|cafe|coffee)\b/.test(text)
     ? "Which loaf or drink should the page lead with?"
     : /\b(plant|florist|flower|garden|pot)\b/.test(text)
       ? "Which plant or pot should the page lead with?"
-      : "What is the signature item?"
+      : "What is the one thing people should notice first?"
   return trimCount(
     [
       "Who are the first customers?",
