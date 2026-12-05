@@ -54,6 +54,10 @@ describe("copy rules", () => {
         "",
       )
       text = text.replaceAll(
+        "This needs a free Netlify account. Netlify will ask you to sign in with GitHub.",
+        "",
+      )
+      text = text.replaceAll(
         "Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.",
         "",
       )

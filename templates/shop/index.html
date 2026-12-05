@@ -92,6 +92,18 @@
       .motif { width: 28px; height: 16px; background: var(--crust); border-radius: 40px 40px 8px 8px; margin-bottom: 10px; }
       h2 { font-family: Fraunces, Georgia, serif; font-size: 1.6rem; font-weight: 560; margin: 0 0 8px; }
       .card p { margin: 0; }
+      .cta {
+        display: inline-block;
+        margin-top: 28px;
+        padding: 14px 22px;
+        background: var(--crust);
+        color: #fbf6ec;
+        text-decoration: none;
+        font-family: Outfit, "Avenir Next", sans-serif;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+      }
+      .cta:hover { background: var(--espresso); }
       .dedication {
         margin: 28px 0;
         padding: 16px;
@@ -138,14 +150,15 @@
     </header>
     <main>
       <p class="summary">{{summary}}</p>
-      <section class="goods">
+      <section class="goods" id="goods">
         <article class="card reveal"><div class="motif" aria-hidden="true"></div><h2>{{highlight1}}</h2><p>{{body1}}</p></article>
         <article class="card reveal"><div class="motif" aria-hidden="true"></div><h2>{{highlight2}}</h2><p>{{body2}}</p></article>
         <article class="card reveal"><div class="motif" aria-hidden="true"></div><h2>{{highlight3}}</h2><p>{{body3}}</p></article>
       </section>
+      <p><a class="cta" href="#goods">{{ctaLabel}}</a></p>
     </main>
     <footer class="colophon">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#24150e"/><circle cx="22" cy="10" r="5" fill="#f4e8d0"/><circle cx="24" cy="9" r="4" fill="#24150e"/><path d="M10 20c-3 0-4-4 0-5.4 4-1.4 4 5.4 0 5.4z" fill="#8d3a45"/></svg>
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#24150e"/><circle cx="20" cy="15" r="11" fill="#f4e8d0"/><circle cx="24.5" cy="12.5" r="9" fill="#24150e"/><ellipse cx="11" cy="12" rx="8" ry="9.5" fill="#8d3a45"/><ellipse cx="8.2" cy="8.8" rx="2.2" ry="3.2" fill="#f4e8d0" opacity="0.35"/><path d="M8.4 20.8 L11 24.2 L13.6 20.8 Z" fill="#e4c36a"/><path d="M11 24.2 C13.4 27.4 9.2 29.6 12.2 32" fill="none" stroke="#f4e8d0" stroke-width="1.6" stroke-linecap="round"/></svg>
       <p class="credit"><a href="{{creditHref}}">{{imageCredit}}</a></p>
       <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
     </footer>

@@ -147,7 +147,6 @@ function Opened({
   onClaim: (event: MouseEvent<HTMLAnchorElement>) => void
 }) {
   const ready = gift.gift.status === "ready" && gift.gift.businessName
-  const hero = heroSrc(gift)
   const pack = parsePackage(gift.gift.packageChoice, 1)
   return (
     <div className="opened">
@@ -159,18 +158,6 @@ function Opened({
         {gift.gift.hasGiftCard ? <GiftCard id={gift.gift.id} label={gift.gift.giftCardLabel} /> : null}
       </aside>
       <div className="opened-site">
-        <img className="idea-art" alt="" src={hero.src} onError={(event) => { if (hero.fallback) event.currentTarget.src = hero.fallback }} />
-        {gift.gift.hero?.credit ? (
-          <p className="quiet">
-            {gift.gift.hero.creditHref ? (
-              <a href={gift.gift.hero.creditHref} target="_blank" rel="noopener noreferrer">
-                {gift.gift.hero.credit}
-              </a>
-            ) : (
-              gift.gift.hero.credit
-            )}
-          </p>
-        ) : null}
         <h1>{ready ? gift.gift.businessName : "A starter page"}</h1>
         {ready && gift.gift.tagline ? <p className="lede">{gift.gift.tagline}</p> : null}
         {gift.gift.status === "fallback" ? (
@@ -186,7 +173,9 @@ function Opened({
         ) : null}
         <h2>The page</h2>
         <p className="quiet">A live preview, hosted on Netlify.</p>
-        <iframe className="frame" title="Preview of the site" src={`/preview/${gift.gift.id}`} />
+        <div className="preview-shell">
+          <iframe className="frame" title="Preview of the site" src={`/preview/${gift.gift.id}`} />
+        </div>
         <section className="domain-ideas">
           <h2>Domain ideas</h2>
           <p className="quiet">Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.</p>
@@ -206,6 +195,7 @@ function Opened({
         <section className="host-note">
           <h2>Keep it</h2>
           <p className="lede">Deploy the page into your own Netlify account and it becomes yours. Netlify hosts it for you, and when you want a domain you can buy one there and Netlify connects it.</p>
+          <p className="quiet">This needs a free Netlify account. Netlify will ask you to sign in with GitHub.</p>
           {gift.gift.deployUrl ? (
             <a className="deploy" href={gift.gift.deployUrl} target="_blank" rel="noopener noreferrer" onClick={onClaim}>
               <img src="https://www.netlify.com/img/deploy/button.svg" alt="Deploy to Netlify" width="146" height="32" />
@@ -220,20 +210,9 @@ function Opened({
   )
 }
 
-function heroSrc(gift: GiftResponse): { src: string; fallback: string } {
-  const hero = gift.gift.hero
-  const svg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(gift.gift.artSvg)}`
-  if (!hero?.url || hero.kind === "svg") return { src: svg, fallback: "" }
-  if (hero.kind === "unsplash") return { src: hero.url, fallback: svg }
-  const cdn = `/.netlify/images?url=${encodeURIComponent(hero.url)}&w=1200&fm=webp`
-  return { src: cdn, fallback: hero.url }
-}
-
 function GiftCard({ id, label }: { id: string; label: string }) {
   const [open, setOpen] = useState<{ label: string; link: string; linkHost: string; linkTrusted: boolean; code: string; warning: string } | null>(null)
-  const [gone, setGone] = useState(false)
   const [error, setError] = useState("")
-  if (gone) return <p className="quiet">The gift card was deleted from this gift.</p>
   async function reveal() {
     setError("")
     const response = await fetch(`/api/gifts/${id}/card`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reveal" }) })
@@ -250,11 +229,6 @@ function GiftCard({ id, label }: { id: string; label: string }) {
       code: body.code || "",
       warning: body.warning || "",
     })
-  }
-  async function remove() {
-    await fetch(`/api/gifts/${id}/card`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "delete" }) })
-    setGone(true)
-    setOpen(null)
   }
   return (
     <section className="gift-card">
@@ -276,9 +250,6 @@ function GiftCard({ id, label }: { id: string; label: string }) {
             </p>
           ) : null}
           {open.code ? <p className="code">{open.code}</p> : null}
-          <button className="secondary" type="button" onClick={() => void remove()}>
-            Delete after I copy it
-          </button>
         </>
       )}
       {error ? <p className="alert">{error}</p> : null}

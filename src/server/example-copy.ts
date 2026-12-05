@@ -6,6 +6,9 @@ export type ExamplePiece = {
 }
 
 export type ExampleCopy = {
+  tagline: string
+  summary: string
+  ctaLabel: string
   pieces: [ExamplePiece, ExamplePiece, ExamplePiece]
 }
 
@@ -16,24 +19,37 @@ type ExampleInput = {
   businessName?: string
 }
 
-const TIMEOUT_MS = 6_000
+const TIMEOUT_MS = 12_000
+const MODEL = "gemini-3.5-flash-lite"
 
 export async function loadExampleCopy(input: ExampleInput): Promise<ExampleCopy | null> {
-  if (!gatewayReady()) return null
+  if (!gatewayReady()) {
+    console.error("Example copy skipped. Gateway credentials are missing.")
+    return null
+  }
   try {
     const { GoogleGenAI } = await import("@google/genai")
     const client = new GoogleGenAI({})
     const prompt = buildPrompt(input)
     const result = await Promise.race([
       client.models.generateContent({
-        model: "gemini-2.5-flash-lite",
+        model: MODEL,
         contents: prompt,
       }),
-      delay(TIMEOUT_MS).then(() => null),
+      delay(TIMEOUT_MS).then(() => {
+        console.error(`Example copy timed out after ${TIMEOUT_MS}ms.`)
+        return null
+      }),
     ])
     if (!result) return null
     const text = String(result.text ?? "").trim()
-    return parseExampleCopy(text)
+    const parsed = parseExampleCopy(text)
+    if (!parsed) {
+      console.error("Example copy parse failed.")
+      return null
+    }
+    console.error("Example copy ready.")
+    return parsed
   } catch (err) {
     console.error("Example copy failed.", err instanceof Error ? err.message : "error")
     return null
@@ -59,20 +75,24 @@ export function buildPrompt(input: ExampleInput): string {
           ? "three recent work pieces with short descriptions"
           : "three launch notes with short descriptions"
   return [
-    `Write ${kind} for a one-page starter website.`,
+    "Write landing-page copy for a one-page starter website.",
+    `Also write ${kind}.`,
     "Reply with a single JSON object and no other text.",
     "Use plain sentences.",
     "Do not use emoji.",
     "Do not use an em dash.",
     "Do not write a sentence that says something is not one thing but another.",
     "Do not mention a host, a registrar, or a bill.",
+    "Keep the tagline under 90 characters.",
+    "Keep the summary under 220 characters.",
+    "Keep the CTA label under 28 characters.",
     "",
     `Business idea: ${input.businessIdea}`,
     input.businessName ? `Business name: ${input.businessName}` : "",
     `Template: ${input.templateId}`,
     answersBlock(input.answers),
     "",
-    'JSON shape: {"pieces":[{"title":"","body":""},{"title":"","body":""},{"title":"","body":""}]}',
+    'JSON shape: {"tagline":"","summary":"","ctaLabel":"","pieces":[{"title":"","body":""},{"title":"","body":""},{"title":"","body":""}]}',
   ]
     .filter(Boolean)
     .join("\n")
@@ -89,7 +109,12 @@ export function parseExampleCopy(result: string): ExampleCopy | null {
     return null
   }
   if (!value || typeof value !== "object") return null
-  const pieces = (value as { pieces?: unknown }).pieces
+  const record = value as Record<string, unknown>
+  const tagline = clip(String(record.tagline ?? ""), 100)
+  const summary = clip(String(record.summary ?? ""), 280)
+  const ctaLabel = clip(String(record.ctaLabel ?? ""), 40)
+  const pieces = record.pieces
+  if (!tagline || !summary || !ctaLabel) return null
   if (!Array.isArray(pieces) || pieces.length < 3) return null
   const cleaned: ExamplePiece[] = []
   for (const piece of pieces.slice(0, 3)) {
@@ -100,7 +125,12 @@ export function parseExampleCopy(result: string): ExampleCopy | null {
     cleaned.push({ title, body })
   }
   if (cleaned.length !== 3) return null
-  return { pieces: [cleaned[0], cleaned[1], cleaned[2]] }
+  return {
+    tagline,
+    summary,
+    ctaLabel,
+    pieces: [cleaned[0], cleaned[1], cleaned[2]],
+  }
 }
 
 function answersBlock(answers: string[] | undefined): string {

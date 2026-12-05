@@ -16,6 +16,7 @@ export type SiteFields = {
   body1?: string
   body2?: string
   body3?: string
+  ctaLabel?: string
   recipientName: string
   note: string
 }

@@ -7,11 +7,13 @@ import { renderTemplate } from "../src/server/html.ts"
 import { templateHtml } from "../src/server/templates.ts"
 
 describe("example copy", () => {
-  it("reads three pieces from a model reply", () => {
+  it("reads landing fields and three pieces from a model reply", () => {
     const parsed = parseExampleCopy(
-      'Here you go {"pieces":[{"title":"Clay cups","body":"A stack of everyday tea cups."},{"title":"Berry glaze","body":"A warm finish for winter bowls."},{"title":"Window shelf","body":"A place for cuttings and pots."}]} thanks',
+      'Here you go {"tagline":"Dangerous plants, carefully kept.","summary":"A small plant shop for curious growers.","ctaLabel":"Browse the goods","pieces":[{"title":"Clay cups","body":"A stack of everyday tea cups."},{"title":"Berry glaze","body":"A warm finish for winter bowls."},{"title":"Window shelf","body":"A place for cuttings and pots."}]} thanks',
     )
     assert.ok(parsed)
+    assert.equal(parsed?.tagline, "Dangerous plants, carefully kept.")
+    assert.equal(parsed?.ctaLabel, "Browse the goods")
     assert.equal(parsed?.pieces[0].title, "Clay cups")
     assert.equal(parsed?.pieces[2].body, "A place for cuttings and pots.")
   })
@@ -28,6 +30,7 @@ describe("example copy", () => {
     })
     assert.match(prompt, /shop items/)
     assert.match(prompt, /Ferns in blue pots/)
+    assert.match(prompt, /ctaLabel/)
     assert.doesNotMatch(prompt, /\u2014/)
   })
 
@@ -44,11 +47,13 @@ describe("example copy", () => {
     copy.body1 = "A stack of everyday tea cups."
     copy.body2 = "A warm finish for winter bowls."
     copy.body3 = "A place for cuttings and pots."
+    copy.ctaLabel = "Browse the goods"
     const fields = fieldsFromCopy(copy)
     const chrome = starterChrome(fields, "shop", copy.businessName)
     const html = renderTemplate(templateHtml("shop"), { ...fields, ...chrome })
     assert.match(html, /Clay cups/)
     assert.match(html, /A stack of everyday tea cups\./)
+    assert.match(html, /Browse the goods/)
     assert.doesNotMatch(html, /You can ask for this at/)
     assert.doesNotMatch(html, /A note with the gift/)
   })
@@ -63,5 +68,6 @@ describe("example copy", () => {
     const fields = fieldsFromCopy(copy)
     const chrome = starterChrome(fields, "shop", copy.businessName)
     assert.match(chrome.body1, /You can ask for this at/)
+    assert.equal(chrome.ctaLabel, "Browse the goods")
   })
 })
