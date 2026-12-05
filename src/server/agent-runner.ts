@@ -13,7 +13,7 @@
  */
 import type { SiteCopy } from "../types.ts"
 import { domainsFor } from "./names.ts"
-import { stubCopy } from "./copy.ts"
+import { solidTitle, stubCopy } from "./copy.ts"
 import type { PersonaliseInput, PersonaliseResult, Personaliser } from "./personalise.ts"
 
 const API_BASE = "https://api.netlify.com/api/v1"
@@ -157,9 +157,9 @@ export function parseCopy(result: string, input: PersonaliseInput): SiteCopy | n
     businessName,
     tagline: clipText(record.tagline, 100) || fallback.tagline,
     summary: clipText(record.summary, 320) || fallback.summary,
-    highlight1: highlights[0] || fallback.highlight1,
-    highlight2: highlights[1] || fallback.highlight2,
-    highlight3: highlights[2] || fallback.highlight3,
+    highlight1: solidTitle(highlights[0], fallback.highlight1),
+    highlight2: solidTitle(highlights[1], fallback.highlight2),
+    highlight3: solidTitle(highlights[2], fallback.highlight3),
     body1: bodies[0] || fallback.body1,
     body2: bodies[1] || fallback.body2,
     body3: bodies[2] || fallback.body3,
