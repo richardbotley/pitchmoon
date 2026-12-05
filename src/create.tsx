@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { createRoot } from "react-dom/client"
-import { LandingArt, Snow } from "./landing-art.tsx"
-import { ParcelScene } from "./parcel.tsx"
+import { LandingScene, Snow } from "./landing-art.tsx"
 import { Shell } from "./shell.tsx"
 import type { PackageChoice } from "./server/package.ts"
 import type { GiftResponse, TemplateChoice } from "./types.ts"
@@ -190,40 +189,16 @@ function CreatePage() {
     }
   }
 
-  if (done) {
-    return (
-      <Shell>
-        <p className="eyebrow">Ready</p>
-        <h1>The gift is ready</h1>
-        <p className="lede">Send this link to {done.gift.recipientName}.</p>
-        {done.gift.status === "fallback" ? (
-          <p className="alert">The personalised page did not finish in time. The link still opens the starter page and a few name ideas.</p>
-        ) : (
-          <p className="quiet">The page will ask them to unwrap it.</p>
-        )}
-        {done.gift.hasGiftCard ? <p className="quiet">A gift card is included. The code stays hidden until they unwrap it.</p> : null}
-        <div className="link-row">
-          <input ref={linkRef} type="url" readOnly value={done.url} aria-label="Gift link" />
-          <button className="secondary" type="button" onClick={copyLink}>
-            {copied ? "Copied" : "Copy link"}
-          </button>
-        </div>
-        <p>
-          <a className="inline" href={done.url}>
-            Open the gift
-          </a>
-        </p>
-      </Shell>
-    )
-  }
+  const showParcel = step === "package" || step === "send" || Boolean(done)
+  const flight = step === "send" && !done ? "rising" : done ? "settled" : "idle"
 
   return (
     <Shell wide create>
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
       <audio ref={festiveSound} src="/sounds/festive-loop.ogg" preload="none" loop />
       <div className="create-scene">
-        <div className="create-sky" aria-hidden="true">
-          <LandingArt />
+        <div className="create-sky">
+          <LandingScene variant="send" flight={flight} pack={pack} showParcel={showParcel} soundOn={soundOn} />
         </div>
         <Snow />
         <div className="create-card">
@@ -237,7 +212,31 @@ function CreatePage() {
               {error}
             </p>
           ) : null}
-          {step === "brief" ? (
+          {done ? (
+            <>
+              <p className="eyebrow">Ready</p>
+              <h1>The gift is ready</h1>
+              <p className="lede">Send this link to {done.gift.recipientName}.</p>
+              {done.gift.status === "fallback" ? (
+                <p className="alert">The personalised page did not finish in time. The link still opens the starter page and a few name ideas.</p>
+              ) : (
+                <p className="quiet">The page will ask them to unwrap it.</p>
+              )}
+              {done.gift.hasGiftCard ? <p className="quiet">A gift card is included. The code stays hidden until they unwrap it.</p> : null}
+              <div className="link-row">
+                <input ref={linkRef} type="url" readOnly value={done.url} aria-label="Gift link" />
+                <button className="secondary" type="button" onClick={copyLink}>
+                  {copied ? "Copied" : "Copy link"}
+                </button>
+              </div>
+              <p>
+                <a className="inline" href={done.url}>
+                  Open the gift
+                </a>
+              </p>
+            </>
+          ) : null}
+          {!done && step === "brief" ? (
             <>
               <p className="eyebrow">A festive gift</p>
               <h1>Help them begin</h1>
@@ -279,7 +278,7 @@ function CreatePage() {
               </form>
             </>
           ) : null}
-          {step === "ask" ? (
+          {!done && step === "ask" ? (
             <>
               <p className="eyebrow">
                 Question {askIndex + 1} of {questions.length}
@@ -323,7 +322,7 @@ function CreatePage() {
               </div>
             </>
           ) : null}
-          {step === "card" ? (
+          {!done && step === "card" ? (
             <>
               <p className="eyebrow">Optional</p>
               <h1>Add a gift card</h1>
@@ -362,11 +361,11 @@ function CreatePage() {
               </div>
             </>
           ) : null}
-          {step === "package" ? (
+          {!done && step === "package" ? (
             <>
               <p className="eyebrow">The parcel</p>
               <h1>Wrap it</h1>
-              <ParcelScene choice={pack} mode="still" />
+              <p className="quiet">Watch the parcel on the left. Paper, ribbon, and balloon update there.</p>
               <ChoiceRow legend="Paper" options={PAPERS} value={pack.paper} onChange={(paper) => setPack({ ...pack, paper })} />
               <ChoiceRow legend="Ribbon" options={RIBBONS} value={pack.ribbon} onChange={(ribbon) => setPack({ ...pack, ribbon })} />
               <ChoiceRow legend="Balloon" options={BALLOONS} value={pack.balloon} onChange={(balloon) => setPack({ ...pack, balloon })} />
@@ -380,11 +379,10 @@ function CreatePage() {
               </div>
             </>
           ) : null}
-          {step === "send" ? (
+          {!done && step === "send" ? (
             <>
               <p className="eyebrow">Sending</p>
               <h1>{window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "Sending the gift." : "Up to the moon"}</h1>
-              <ParcelScene choice={pack} mode="float" />
               <p className="quiet">The link appears when the parcel has settled.</p>
             </>
           ) : null}

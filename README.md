@@ -1,6 +1,6 @@
-# Pitchmoon
+# Pitch Moon
 
-Pitchmoon is a festive gift that gives someone a gentle push to begin a small business or a hobby they love. A giver enters the recipient's name, the idea, and a short note. The app turns one of four starter pages into a one-page preview. The recipient opens a private link, unwraps the gift, and can deploy that page into their own account. They can buy a domain there when they are ready. Pitchmoon does not take payment.
+Pitch Moon is a festive gift that gives someone a gentle push to begin a small business or a hobby they love. A giver enters the recipient's name, the idea, and a short note. The app turns one of four starter pages into a one-page preview. The recipient opens a private link, unwraps the gift, and can deploy that page into their own account. They can buy a domain there when they are ready. Pitch Moon does not take payment.
 
 ## Local setup
 
