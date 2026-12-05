@@ -1,12 +1,12 @@
 # Credits
 
-Sound effects are from Kenney's Interface Sounds 1.0 pack, plus two original Pitch Moon clips.
+Sound effects are from Kenney's Interface Sounds 1.0 pack, plus original Pitch Moon clips.
 
 | File | Clip | Source | Licence |
 | --- | --- | --- | --- |
 | `public/sounds/unwrap.ogg` | `Audio/confirmation_001.ogg` | https://opengameart.org/content/interface-sounds | CC0 1.0 Universal. https://creativecommons.org/publicdomain/zero/1.0/ |
 | `public/sounds/rise.ogg` | `Audio/open_001.ogg` | https://opengameart.org/content/interface-sounds | CC0 1.0 Universal. https://creativecommons.org/publicdomain/zero/1.0/ |
-| `public/sounds/festive-loop.ogg` | Original short instrumental for the create page | Pitch Moon | Original work for this project |
+| `public/sounds/winter-lantern-waltz.mp3` | Winter Lantern Waltz (create page loop) | Pitch Moon | Original work for this project |
 | `public/sounds/moon-jingle.ogg` | Original short jingle for unwrap | Pitch Moon | Original work for this project |
 | `public/sounds/squeak.ogg` | Short hare squeak (synthesized) | Pitch Moon | Original work for this project |
 | `public/sounds/squeak-mad.ogg` | Mad hare squeak (synthesized) | Pitch Moon | Original work for this project |
