@@ -1,8 +1,10 @@
-import type { GiftResponse, TemplateId } from "../types.ts"
+import type { DomainCheck, GiftResponse, TemplateId } from "../types.ts"
+import { ideaArt } from "./art.ts"
 import { fieldsFromCopy } from "./copy.ts"
 import { deployUrlFor } from "./deploy.ts"
+import { domainCandidates, uncheckedDomain } from "./domains.ts"
 import { renderTemplate } from "./html.ts"
-import { domainsFor, localNames } from "./names.ts"
+import { localNames } from "./names.ts"
 import type { Personaliser } from "./personalise.ts"
 import { isGiftId, type GiftRecord, type GiftStore } from "./store.ts"
 import { chooseTemplate, isTemplateId, templateDefaults, templateHtml } from "./templates.ts"
@@ -19,6 +21,7 @@ export type GiftOptions = {
   deployRepositoryUrl?: string | null
   now?: () => string
   createId?: () => string
+  checkDomains?: (hosts: string[]) => Promise<DomainCheck[]>
 }
 
 export type CreateResult = { ok: true; body: GiftResponse } | { ok: false; status: number; error: string }
@@ -82,14 +85,14 @@ export async function createGift(
   }
 
   await store.put(record)
-  return { ok: true, body: toResponse(record, options) }
+  return { ok: true, body: await toResponse(record, options) }
 }
 
 export async function getGift(store: GiftStore, id: string, options: GiftOptions): Promise<GiftResponse | null> {
   if (!isGiftId(id)) return null
   const record = await store.get(id)
   if (!record) return null
-  return toResponse(record, options)
+  return await toResponse(record, options)
 }
 
 export async function claimGift(store: GiftStore, id: string, options: GiftOptions): Promise<GiftResponse | null> {
@@ -100,7 +103,7 @@ export async function claimGift(store: GiftStore, id: string, options: GiftOptio
     record.claimedAt = (options.now ?? (() => new Date().toISOString()))()
     await store.put(record)
   }
-  return toResponse(record, options)
+  return await toResponse(record, options)
 }
 
 export async function previewHtml(store: GiftStore, id: string): Promise<string | null> {
@@ -132,15 +135,17 @@ function fallbackRecord(
     summary: null,
     highlights: [],
     nameIdeas: names,
-    domainIdeas: domainsFor(names),
+    domainIdeas: domainCandidates(parsed.businessIdea, null),
     previewHtml: renderTemplate(templateHtml(parsed.templateId), defaults),
     claimedAt: null,
     failureReason: message,
   }
 }
 
-function toResponse(record: GiftRecord, options: GiftOptions): GiftResponse {
+async function toResponse(record: GiftRecord, options: GiftOptions): Promise<GiftResponse> {
   const siteUrl = options.siteUrl.replace(/\/+$/, "")
+  const hosts = domainCandidates(record.businessIdea, record.businessName)
+  const domains = options.checkDomains ? await options.checkDomains(hosts) : hosts.map(uncheckedDomain)
   return {
     url: `${siteUrl}/g/${record.id}`,
     gift: {
@@ -152,7 +157,9 @@ function toResponse(record: GiftRecord, options: GiftOptions): GiftResponse {
       businessName: record.businessName,
       tagline: record.tagline,
       nameIdeas: record.nameIdeas,
-      domainIdeas: record.domainIdeas,
+      domainIdeas: hosts,
+      domains,
+      artSvg: ideaArt(record.businessIdea),
       claimedAt: record.claimedAt,
       deployUrl: deployUrlFor(record, options.deployRepositoryUrl ?? undefined),
     },

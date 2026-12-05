@@ -22,12 +22,12 @@ Create a gift, copy the link, open it, and choose Unwrap. The preview is the per
 2. The app picks a starter, or uses the one the giver chose: shop, portfolio, waitlist, or blog.
 3. A personalisation step fills the page. Week 1 runs a local stub unless Agent Runners are switched on.
 4. The gift is stored in a blob and the response includes a link of the form `{SITE_URL}/g/{id}`.
-5. `GET /api/gifts/{id}` loads the gift. `GET /preview/{id}` returns the one-page site.
+5. `GET /api/gifts/{id}` loads the gift, including a domain shortlist and a live availability check. `GET /preview/{id}` returns the one-page site. Gift links at `/g/{id}` are served by the same server.
 6. `POST /api/gifts/{id}/claim` records the claim. The Deploy to Netlify button sends the recipient to their own account with the matching starter.
 
 If personalisation throws, times out, or returns nothing usable, the gift is still saved. The unwrap page shows a short list of name ideas, a short list of domain ideas, and the starter page with its original copy.
 
-Name ideas and domain ideas are suggestions. The app does not register domains and does not link to a registrar.
+Every gift shows a short list of domain names across `.com`, `.co`, `.io`, `.app`, `.shop`, and `.studio`. The names use a few patterns, such as the two main words, a short form, and a `get` prefix. Availability is checked with RDAP through the IANA bootstrap list and cached in Blobs. A clear registry 404 is available, a domain record is taken, and a missing or failed check stays unknown. Each name has a plain search link to a registrar. There are no affiliate parameters, and the app does not register or buy domains.
 
 ## Starters
 
@@ -62,10 +62,13 @@ Copy `.env.example` to `.env` for local development. `.env` is gitignored. Do no
 | `PERSONALISATION_TIMEOUT_MS` | No | How long gift creation waits. Default `15000`. The server caps this at `50000` so the synchronous function stays inside its time limit. |
 | `PERSONALISATION_STUB_MODE` | No | `ok` (default), `fail`, or `timeout`. `fail` and `timeout` save a fallback gift so you can see that screen. Ignored when runners are enabled. |
 | `PERSONALISATION_STUB_DELAY_MS` | No | Optional pause before the stub returns. Default `0`. |
+| `AI_IMAGES_ENABLED` | No | `true` asks the AI gateway for one illustration per gift. Default is off, and the page uses a generated SVG instead. See the cost note below. |
 
 Deployed functions store gifts in Netlify Blobs. Production deploys use a store named `gifts`. Other deploy contexts use `gifts-<context>`, for example `gifts-deploy-preview`, so a preview does not write into the production store. Preview deploys share one preview store. No blob token is required in the repo. The host injects access inside functions.
 
-`npm run dev` removes `dist` before starting, and gift links are rewritten to the live unwrap page, so a previous build is not served in its place. Local dev keeps gifts in `.netlify/blobs-local`. That directory survives a dev-server reload, which is when the Blobs context disappears. A deployed site uses Netlify Blobs.
+`npm run dev` needs Node 24. It removes `dist`, then starts the local server, which serves gift links, the gift API, and previews. Local dev keeps gifts in `.netlify/blobs-local` so a reload does not drop them. A deployed site uses Netlify Blobs.
+
+The optional image path uses `gemini-3.1-flash-lite-image` through the AI gateway. Netlify's published image-output rate for that model is $30 per 1 million tokens. A 1K image is about 1120 tokens, about $0.034, about 6 credits, plus the short prompt. One US dollar is 180 credits. Leave `AI_IMAGES_ENABLED` false unless you mean to spend that.
 
 ## Personalisation
 

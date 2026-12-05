@@ -22,6 +22,14 @@ export type SiteCopy = SiteFields & {
   domainIdeas: string[]
 }
 
+export type DomainStatus = "available" | "taken" | "unknown"
+
+export type DomainCheck = {
+  host: string
+  status: DomainStatus
+  searchUrl: string
+}
+
 export type GiftPublic = {
   id: string
   recipientName: string
@@ -32,6 +40,8 @@ export type GiftPublic = {
   tagline: string | null
   nameIdeas: string[]
   domainIdeas: string[]
+  domains: DomainCheck[]
+  artSvg: string
   claimedAt: string | null
   deployUrl: string | null
 }

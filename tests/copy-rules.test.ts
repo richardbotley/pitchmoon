@@ -46,13 +46,19 @@ describe("copy rules", () => {
       let text = readFileSync(join(root, relative), "utf8")
       text = text.replaceAll("https://www.netlify.com/img/deploy/button.svg", "")
       text = text.replaceAll("Deploy to Netlify", "")
+      text = text.replaceAll("Built on Netlify", "")
+      text = text.replaceAll(
+        "Netlify hosts this preview and publishes the page when you deploy it. After you claim the site, it lives in your account. You can buy a domain there when you want one.",
+        "",
+      )
       assert.equal(/netlify/i.test(text), false, relative)
     }
     const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { name: string }
     assert.equal(packageJson.name, "pitchmoon")
-    const gifts = readFileSync(join(root, "netlify/functions/gifts.mts"), "utf8")
-    assert.match(gifts, /\/api\/gifts/)
-    assert.doesNotMatch(gifts, /path:.*netlify/i)
+    const server = readFileSync(join(root, "netlify/server/index.ts"), "utf8")
+    assert.match(server, /\/api\/gifts/)
+    assert.match(server, /\/g\/\*/)
+    assert.doesNotMatch(server, /path:.*netlify/i)
   })
 
   it("credits the footer exactly once per screen shell", () => {

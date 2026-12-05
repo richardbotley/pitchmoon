@@ -5,12 +5,14 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "22"
+  NODE_VERSION = "24"
+
+[dev]
+  command = "npm run dev:vite"
+  targetPort = 5173
+  port = 8888
+  framework = "#custom"
 
 [functions]
   node_bundler = "esbuild"
 
-[[redirects]]
-  from = "/g/*"
-  to = "/unwrap.html"
-  status = 200
