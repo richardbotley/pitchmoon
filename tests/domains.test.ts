@@ -10,11 +10,19 @@ const idea = "A Saturday sourdough bakery for the neighbourhood"
 describe("domain shortlist", () => {
   it("uses several patterns and top level domains", () => {
     const hosts = domainCandidates(idea, "Saturday Sourdough")
-    assert.equal(hosts.length, 6)
-    assert.ok(hosts.some((host) => host.endsWith(".shop")))
+    assert.ok(hosts.length >= 8)
+    assert.ok(hosts.length <= 30)
     assert.ok(hosts.some((host) => host.endsWith(".io")))
     assert.ok(hosts.some((host) => host.startsWith("get")))
+    assert.equal(hosts.some((host) => host.endsWith(".co")), false)
     assert.equal(new Set(hosts).size, hosts.length)
+  })
+
+  it("does not offer a lone colour as a name", () => {
+    const hosts = domainCandidates("A small plant shop with blue flowers", "Plant Shop")
+    assert.equal(hosts.includes("blue.studio"), false)
+    assert.equal(hosts.includes("plant.shop"), false)
+    assert.ok(hosts.some((host) => host.startsWith("plant")))
   })
 
   it("reads a registry base from the bootstrap document", () => {
@@ -52,7 +60,64 @@ describe("domain shortlist", () => {
     assert.equal(first[1]?.status, "unknown")
     const again = await checkDomains(["saturday-sourdough.com"], { fetch: fetchImpl, cache })
     assert.equal(again[0]?.status, "available")
-    assert.equal(calls.filter((url) => url.includes("saturday-sourdough.com")).length, 1)
+    assert.equal(calls.filter((url) => url.includes("rdap.example") && url.includes("saturday-sourdough.com")).length, 1)
+  })
+
+  it("retries a rate limit and then reads a free answer", async () => {
+    let registryCalls = 0
+    const fetchImpl: typeof fetch = async (url) => {
+      const href = String(url)
+      if (href.includes("dns-query")) {
+        return new Response(JSON.stringify({ Status: 3 }), { status: 200, headers: { "content-type": "application/dns-json" } })
+      }
+      if (href.endsWith("dns.json")) {
+        return new Response(JSON.stringify({ services: [[["shop"], ["https://rdap.example/shop/"]]] }), { status: 200 })
+      }
+      registryCalls += 1
+      if (registryCalls === 1) return new Response("slow", { status: 429 })
+      return new Response('{"errorCode":404}', { status: 404, headers: { "content-type": "application/rdap+json" } })
+    }
+    const result = await checkDomains(["plantshop.shop"], { fetch: fetchImpl, cache: memoryCache() })
+    assert.equal(result[0]?.status, "available")
+    assert.equal(registryCalls, 2)
+    assert.equal(result[0]?.searchUrl, "")
+  })
+
+  it("asks Identity Digital about .io and stops after four free names", async () => {
+    const urls: string[] = []
+    const fetchImpl: typeof fetch = async (url) => {
+      const href = String(url)
+      urls.push(href)
+      if (href.includes("dns-query")) {
+        return new Response(JSON.stringify({ Status: 3 }), { status: 200, headers: { "content-type": "application/dns-json" } })
+      }
+      if (href.endsWith("dns.json")) return new Response(JSON.stringify({ services: [] }), { status: 200 })
+      return new Response('{"errorCode":404}', { status: 404, headers: { "content-type": "application/rdap+json" } })
+    }
+    const result = await checkDomains(
+      ["one.com", "two.com", "three.com", "four.com", "five.com", "plantshop.io"],
+      { fetch: fetchImpl, cache: memoryCache() },
+    )
+    assert.equal(result.filter((domain) => domain.status === "available").length, 4)
+    assert.equal(urls.some((url) => url.includes("five.com")), false)
+    const io = await checkDomains(["plantshop.io"], { fetch: fetchImpl, cache: memoryCache() })
+    assert.equal(io[0]?.status, "available")
+    assert.ok(urls.some((url) => url.startsWith("https://rdap.identitydigital.services/domain/plantshop.io")))
+  })
+
+  it("treats name servers as taken", async () => {
+    const fetchImpl: typeof fetch = async (url) => {
+      const href = String(url)
+      if (href.includes("dns-query")) {
+        return new Response(JSON.stringify({ Status: 0, Answer: [{ type: 2, data: "ns.example" }] }), {
+          status: 200,
+          headers: { "content-type": "application/dns-json" },
+        })
+      }
+      return new Response(JSON.stringify({ services: [] }), { status: 200 })
+    }
+    const result = await checkDomains(["blue.studio"], { fetch: fetchImpl, cache: memoryCache() })
+    assert.equal(result[0]?.status, "taken")
   })
 })
 

@@ -40,6 +40,7 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
       checkDomains(hosts, {
         fetch,
         cache: netlifyTextCache("rdap", httpContext.deployContext),
+        budgetMs: 8000,
       }),
     loadHero: (input: { id: string; idea: string; answers: string[]; templateId: TemplateId; siteUrl: string }) =>
       resolveHero(input, {

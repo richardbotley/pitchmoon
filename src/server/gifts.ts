@@ -3,7 +3,7 @@ import { directionFor, hashText, starterArt } from "./art.ts"
 import { fieldsFromCopy } from "./copy.ts"
 import { starterChrome } from "./starter-fields.ts"
 import { deployUrlFor } from "./deploy.ts"
-import { domainCandidates, uncheckedDomain } from "./domains.ts"
+import { domainCandidates } from "./domains.ts"
 import { checkGiftLink, decryptSecret, encryptSecret, giftCardKey } from "./gift-card.ts"
 import { renderTemplate } from "./html.ts"
 import type { HeroImage } from "./images.ts"
@@ -67,13 +67,19 @@ export async function createGift(
   try {
     const result = await personaliser.personalise(base)
     if (result.ok) {
-      const hero = await options.loadHero?.({
-        id,
-        idea: parsed.businessIdea,
-        answers: parsed.answers,
-        templateId,
-        siteUrl: options.siteUrl,
-      }) ?? null
+      const [hero, availableDomains] = await Promise.all([
+        options.loadHero?.({
+          id,
+          idea: parsed.businessIdea,
+          answers: parsed.answers,
+          templateId,
+          siteUrl: options.siteUrl,
+        }) ?? Promise.resolve(null),
+        lookupDomains(
+          { businessIdea: parsed.businessIdea, answers: parsed.answers, businessName: result.copy.businessName },
+          options,
+        ),
+      ])
       record = {
         id,
         createdAt: now(),
@@ -94,6 +100,7 @@ export async function createGift(
         highlights: [result.copy.highlight1, result.copy.highlight2, result.copy.highlight3],
         nameIdeas: result.copy.nameIdeas,
         domainIdeas: result.copy.domainIdeas,
+        availableDomains,
         previewHtml: renderGiftPreview(templateId, fieldsFromCopy(result.copy), parsed.businessIdea, parsed.senderName, hero),
         claimedAt: null,
         failureReason: null,
@@ -101,11 +108,13 @@ export async function createGift(
     } else {
       console.error(`personalisation fallback: ${result.message}`)
       record = fallbackRecord(id, now(), parsed, result.message, card.card)
+      record.availableDomains = await lookupDomains(record, options)
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : "Personalisation failed."
     console.error(`personalisation fallback: ${message}`)
     record = fallbackRecord(id, now(), parsed, message, card.card)
+    record.availableDomains = await lookupDomains(record, options)
   }
 
   await store.put(record)
@@ -185,10 +194,24 @@ function fallbackRecord(
   }
 }
 
+async function lookupDomains(
+  record: { businessIdea: string; answers?: string[]; businessName: string | null },
+  options: GiftOptions,
+): Promise<string[]> {
+  if (!options.checkDomains) return []
+  const hosts = domainCandidates([record.businessIdea, ...(record.answers ?? [])].filter(Boolean).join(" "), record.businessName)
+  try {
+    const checked = await options.checkDomains(hosts)
+    return checked.filter((domain) => domain.status === "available").slice(0, 4).map((domain) => domain.host)
+  } catch {
+    return []
+  }
+}
+
 async function toResponse(record: GiftRecord, options: GiftOptions): Promise<GiftResponse> {
   const siteUrl = options.siteUrl.replace(/\/+$/, "")
   const hosts = domainCandidates([record.businessIdea, ...(record.answers ?? [])].filter(Boolean).join(" "), record.businessName)
-  const domains = options.checkDomains ? await options.checkDomains(hosts) : hosts.map(uncheckedDomain)
+  const domains = (record.availableDomains ?? []).slice(0, 4).map((host) => ({ host, status: "available" as const, searchUrl: "" }))
   return {
     url: `${siteUrl}/g/${record.id}`,
     gift: {

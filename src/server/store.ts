@@ -17,6 +17,7 @@ export type GiftRecord = {
   highlights: string[]
   nameIdeas: string[]
   domainIdeas: string[]
+  availableDomains?: string[]
   previewHtml: string
   claimedAt: string | null
   failureReason: string | null
