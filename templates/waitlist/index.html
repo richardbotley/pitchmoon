@@ -21,10 +21,18 @@
       }
       a { color: var(--paper); }
       a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-      .ribbon { display: flex; justify-content: space-between; gap: 12px; text-align: left; align-items: center; background: var(--berry); color: var(--paper); padding: 10px 16px; }
+      .ribbon { display: flex; justify-content: space-between; gap: 12px; text-align: left; align-items: center; background: var(--berry); color: var(--paper); max-height: 5rem; padding: 10px 16px; }
       .ribbon p { margin: 0; }
       .ribbon button { background: transparent; color: inherit; border: 1px solid rgba(243, 238, 228, 0.7); font: inherit; padding: 6px 10px; cursor: pointer; }
-      .ribbon.is-out { transform: translateY(-100%); transition: transform 400ms ease; }
+      .ribbon[hidden] { display: none !important; }
+      .ribbon.is-out {
+        max-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        overflow: hidden;
+        transform: translateY(-100%);
+        transition: max-height 400ms ease, padding 400ms ease, transform 400ms ease;
+      }
       main { max-width: 38rem; margin: 0 auto; padding: 28px 16px 48px; }
       .hero { width: min(100%, 420px); margin: 0 auto 12px; filter: drop-shadow(0 0 18px rgba(198, 161, 91, 0.35)); }
       h1 { font-family: Fraunces, Georgia, serif; font-weight: 560; font-size: clamp(2.8rem, 12vw, 5rem); line-height: 0.95; margin: 8px 0 12px; }
@@ -80,11 +88,18 @@
       const bar = document.getElementById("gift-ribbon")
       const key = "pitchmoon-ribbon"
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
-      if (localStorage.getItem(key)) bar.hidden = true
-      document.getElementById("ribbon-dismiss").addEventListener("click", () => { localStorage.setItem(key, "1"); bar.hidden = true })
-      if (!localStorage.getItem(key) && !reduce) {
-        setTimeout(() => { bar.classList.add("is-out"); localStorage.setItem(key, "1"); setTimeout(() => { bar.hidden = true }, 400) }, 6000)
+      function dismissRibbon(animated) {
+        localStorage.setItem(key, "1")
+        if (!animated || reduce) {
+          bar.hidden = true
+          return
+        }
+        bar.classList.add("is-out")
+        setTimeout(() => { bar.hidden = true }, 400)
       }
+      if (localStorage.getItem(key)) bar.hidden = true
+      document.getElementById("ribbon-dismiss").addEventListener("click", () => dismissRibbon(true))
+      if (!localStorage.getItem(key) && !reduce) setTimeout(() => dismissRibbon(true), 6000)
       document.getElementById("join").addEventListener("submit", (event) => {
         event.preventDefault()
         event.currentTarget.hidden = true
