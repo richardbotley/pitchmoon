@@ -207,6 +207,9 @@ function withExamples(copy: SiteCopy, examples: ExampleCopy | null): SiteCopy {
   if (!examples) return copy
   return {
     ...copy,
+    tagline: examples.tagline || copy.tagline,
+    summary: examples.summary || copy.summary,
+    ctaLabel: examples.ctaLabel,
     highlight1: examples.pieces[0].title,
     highlight2: examples.pieces[1].title,
     highlight3: examples.pieces[2].title,

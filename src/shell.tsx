@@ -21,11 +21,13 @@ export function Shell({ children, wide = false, create = false }: { children: Re
 function Logo() {
   return (
     <svg className="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-      <circle cx="22" cy="9" r="6" fill="#f6f1e7" />
-      <circle cx="24.4" cy="8" r="5" fill="#14281f" />
-      <path d="M10 20c-3.4 0-4.4-4.6 0-6.1 4.4-1.5 4.4 6.1 0 6.1z" fill="#8d3a45" />
-      <path d="M8.6 20.2 L10 22.4 L11.4 20.2 Z" fill="#c6a15b" />
-      <path d="M10 22.4 C11.4 25.2 8 27.2 10.6 30" fill="none" stroke="#f6f1e7" strokeWidth="0.9" />
+      <rect width="32" height="32" rx="6" fill="#14281f" />
+      <circle cx="20" cy="15" r="11" fill="#f6f1e7" />
+      <circle cx="24.5" cy="12.5" r="9" fill="#14281f" />
+      <ellipse cx="11" cy="12" rx="8" ry="9.5" fill="#8d3a45" />
+      <ellipse cx="8.2" cy="8.8" rx="2.2" ry="3.2" fill="#f6f1e7" opacity="0.35" />
+      <path d="M8.4 20.8 L11 24.2 L13.6 20.8 Z" fill="#c6a15b" />
+      <path d="M11 24.2 C13.4 27.4 9.2 29.6 12.2 32" fill="none" stroke="#f6f1e7" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   )
 }

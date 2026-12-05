@@ -9,10 +9,18 @@ export function starterChrome(fields: SiteFields, templateId: TemplateId, seedTe
     body1: fields.body1?.trim() || cardSentence(fields.highlight1, name, templateId),
     body2: fields.body2?.trim() || cardSentence(fields.highlight2, name, templateId),
     body3: fields.body3?.trim() || cardSentence(fields.highlight3, name, templateId),
+    ctaLabel: fields.ctaLabel?.trim() || defaultCta(templateId),
     ribbon: ribbonLine(fields.recipientName, sender),
     artSrc: artDataUri(starterArt(direction, seed)),
     hours: "",
   }
+}
+
+function defaultCta(templateId: TemplateId): string {
+  if (templateId === "shop") return "Browse the goods"
+  if (templateId === "portfolio") return "See the work"
+  if (templateId === "waitlist") return "Join the list"
+  return "Read more"
 }
 
 export function directionName(templateId: TemplateId, idea: string): ArtDirection {

@@ -17,25 +17,20 @@ const CHOICES: Array<{ id: TemplateChoice; label: string }> = [
 
 const PAPERS = [
   ["pattern", "Pattern"],
-  ["printed", "Printed"],
-  ["cream", "Cream"],
   ["forest", "Forest"],
   ["berry", "Berry"],
-  ["gold", "Gold"],
 ] as const
 
-const SHAPES = [
-  ["small", "Small"],
-  ["tall", "Tall"],
-  ["round", "Round"],
-  ["long", "Long"],
-] as const
-
-const COLOURS = [
+const RIBBONS = [
   ["berry", "Berry"],
-  ["gold", "Gold"],
-  ["cream", "Cream"],
   ["forest", "Forest"],
+  ["cream", "Cream"],
+] as const
+
+const BALLOONS = [
+  ["gold", "Gold"],
+  ["copper", "Copper"],
+  ["ink", "Ink"],
 ] as const
 
 type Step = "brief" | "ask" | "card" | "package" | "send"
@@ -57,7 +52,7 @@ function CreatePage() {
     paper: "pattern",
     shape: "small",
     ribbon: "berry",
-    balloon: "berry",
+    balloon: "gold",
     paperSeed: Math.floor(Math.random() * 1_000_000_000),
   })
   const [step, setStep] = useState<Step>("brief")
@@ -373,10 +368,8 @@ function CreatePage() {
               <h1>Wrap it</h1>
               <ParcelScene choice={pack} mode="still" />
               <ChoiceRow legend="Paper" options={PAPERS} value={pack.paper} onChange={(paper) => setPack({ ...pack, paper })} />
-              <p className="quiet">Pattern and Printed are seeded papers, so two gifts rarely match.</p>
-              <ChoiceRow legend="Shape" options={SHAPES} value={pack.shape} onChange={(shape) => setPack({ ...pack, shape })} />
-              <ChoiceRow legend="Ribbon" options={COLOURS} value={pack.ribbon} onChange={(ribbon) => setPack({ ...pack, ribbon })} />
-              <ChoiceRow legend="Balloon" options={COLOURS} value={pack.balloon} onChange={(balloon) => setPack({ ...pack, balloon })} />
+              <ChoiceRow legend="Ribbon" options={RIBBONS} value={pack.ribbon} onChange={(ribbon) => setPack({ ...pack, ribbon })} />
+              <ChoiceRow legend="Balloon" options={BALLOONS} value={pack.balloon} onChange={(balloon) => setPack({ ...pack, balloon })} />
               <div className="actions">
                 <button className="secondary" type="button" onClick={() => setStep(giftCards ? "card" : "ask")}>
                   Back

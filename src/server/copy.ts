@@ -42,6 +42,7 @@ export function fieldsFromCopy(copy: SiteCopy): SiteFields {
     body1: copy.body1,
     body2: copy.body2,
     body3: copy.body3,
+    ctaLabel: copy.ctaLabel,
     recipientName: copy.recipientName,
     note: copy.note,
   }

@@ -1,6 +1,6 @@
 export const PAPERS = ["pattern", "printed", "cream", "forest", "berry", "gold"] as const
 export const SHAPES = ["small", "tall", "round", "long"] as const
-export const COLOURS = ["berry", "gold", "cream", "forest"] as const
+export const COLOURS = ["berry", "gold", "cream", "forest", "copper", "ink"] as const
 
 export type PaperId = (typeof PAPERS)[number]
 export type ShapeId = (typeof SHAPES)[number]
@@ -15,7 +15,7 @@ export type PackageChoice = {
 }
 
 export function defaultPackage(seed = 1): PackageChoice {
-  return { paper: "pattern", shape: "small", ribbon: "berry", balloon: "berry", paperSeed: seed >>> 0 }
+  return { paper: "pattern", shape: "small", ribbon: "berry", balloon: "gold", paperSeed: seed >>> 0 }
 }
 
 export function parsePackage(value: unknown, seed: number): PackageChoice {

@@ -360,12 +360,25 @@ a.inline { color: var(--berry-deep); }
   white-space: pre-wrap;
 }
 
+.preview-shell {
+  margin-top: 12px;
+  padding: 5px;
+  border-radius: 4px;
+  background:
+    linear-gradient(#fffdf8, #fffdf8) padding-box,
+    linear-gradient(135deg, #1b3a2f 0%, #8d3a45 42%, #c6a15b 78%, #1b3a2f 100%) border-box;
+  border: 5px solid transparent;
+  box-shadow:
+    0 0 0 1px rgba(16, 36, 28, 0.18),
+    0 18px 36px rgba(16, 36, 28, 0.12);
+}
+
 .frame {
+  display: block;
   width: 100%;
-  height: min(720px, 72vh);
-  border: 1px solid var(--line);
+  height: min(920px, 82vh);
+  border: 1px solid rgba(28, 36, 31, 0.18);
   background: white;
-  margin-top: 8px;
 }
 
 .name-columns { display: grid; gap: 8px 32px; }
@@ -452,7 +465,7 @@ a.inline { color: var(--berry-deep); }
 }
 .stage.is-opening .moon { transform: scale(1.05); transition: transform 900ms ease; }
 
-.domain-table { list-style: none; padding: 0; margin: 8px 0 0; }
+.domain-table { list-style: none; padding: 0; margin: 8px 0 0; width: max-content; max-width: 100%; }
 .host-note h3 {
   font-family: Fraunces, Georgia, serif;
   font-weight: 500;
@@ -460,10 +473,10 @@ a.inline { color: var(--berry-deep); }
   margin: 28px 0 8px;
 }
 .domain-table li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 12px;
-  align-items: center;
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: flex-start;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -499,8 +512,8 @@ a.inline { color: var(--berry-deep); }
   transform: rotate(-2.5deg);
 }
 
-.gift-tag.paper-forest { background: #1b3a2f; color: #f6f1e7; border-color: #10241c; }
-.gift-tag.paper-berry { background: #8d3a45; color: #f6f1e7; border-color: #6e2c36; }
+.gift-tag.paper-forest { background: #1b3a2f; color: #fff8f0; border-color: #10241c; }
+.gift-tag.paper-berry { background: #8d3a45; color: #fff8f0; border-color: #6e2c36; }
 .gift-tag.paper-gold { background: #e4c36a; border-color: #c6a15b; }
 .gift-tag.paper-cream,
 .gift-tag.paper-pattern,
@@ -508,9 +521,11 @@ a.inline { color: var(--berry-deep); }
 
 .gift-tag .eyebrow { color: var(--berry); }
 .gift-tag.paper-forest .eyebrow,
-.gift-tag.paper-berry .eyebrow { color: #f6f1e7; }
+.gift-tag.paper-berry .eyebrow { color: #fff8f0; }
 
 .gift-tag .note { margin-top: 4px; font-size: 1.25rem; }
+.gift-tag.paper-forest .note,
+.gift-tag.paper-berry .note { color: #fff8f0; }
 
 .gift-tag-string {
   position: absolute;
@@ -540,6 +555,8 @@ a.inline { color: var(--berry-deep); }
 .gift-tag.ribbon-gold { outline: 2px solid #c6a15b; outline-offset: -8px; }
 .gift-tag.ribbon-cream { outline: 2px solid #f4e8d0; outline-offset: -8px; }
 .gift-tag.ribbon-forest { outline: 2px solid #1b3a2f; outline-offset: -8px; }
+.gift-tag.ribbon-copper { outline: 2px solid #a3482d; outline-offset: -8px; }
+.gift-tag.ribbon-ink { outline: 2px solid #1c241f; outline-offset: -8px; }
 
 @media (min-width: 900px) {
   .opened {
@@ -570,8 +587,6 @@ a.inline { color: var(--berry-deep); }
   .panel { width: min(760px, calc(100% - 28px)); padding-top: 32px; }
   .stage { height: 200px; }
   .stage.is-opening .balloon { transform: none; transition: none; }
-  .domain-table li { grid-template-columns: 1fr auto; }
-  .domain-table a { grid-column: 2; }
 }
 
 .parcel {
@@ -596,6 +611,8 @@ a.inline { color: var(--berry-deep); }
 .tone-gold { background: #c6a15b; color: #c6a15b; }
 .tone-cream { background: #f3eee4; color: #f3eee4; }
 .tone-forest { background: #1b3a2f; color: #1b3a2f; }
+.tone-copper { background: #a3482d; color: #a3482d; }
+.tone-ink { background: #1c241f; color: #1c241f; }
 .parcel .bow { background: transparent; }
 .float-balloon {
   position: absolute;
@@ -646,6 +663,8 @@ a.inline { color: var(--berry-deep); }
 .swatch-forest::before { background: #1b3a2f; }
 .swatch-berry::before { background: #8d3a45; }
 .swatch-gold::before { background: #e4c36a; }
+.swatch-copper::before { background: #a3482d; }
+.swatch-ink::before { background: #1c241f; }
 .swatch-small::before, .swatch-tall::before, .swatch-round::before, .swatch-long::before { background: var(--card); }
 .gift-card { margin-top: 20px; padding-top: 8px; border-top: 1px solid var(--line); }
 .code { font-family: ui-monospace, "Cascadia Code", monospace; letter-spacing: 0.04em; }
