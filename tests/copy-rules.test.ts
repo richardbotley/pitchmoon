@@ -74,7 +74,9 @@ describe("copy rules", () => {
   it("credits the footer exactly once per screen shell", () => {
     const shell = readFileSync(join(root, "src/shell.tsx"), "utf8")
     const missing = readFileSync(join(root, "public/404.html"), "utf8")
-    assert.match(shell, /Built by Richard Botley/)
-    assert.match(missing, /Built by Richard Botley/)
+    assert.match(shell, /Built by Richard/)
+    assert.match(missing, /Built by Richard/)
+    assert.doesNotMatch(shell, /Built by Richard Botley/)
+    assert.doesNotMatch(missing, /Built by Richard Botley/)
   })
 })

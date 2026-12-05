@@ -1,9 +1,10 @@
-import type { DomainCheck, GiftResponse, SiteFields, TemplateId } from "../types.ts"
+import type { DomainCheck, GiftResponse, SiteCopy, SiteFields, TemplateId } from "../types.ts"
 import { directionFor, hashText, starterArt } from "./art.ts"
 import { fieldsFromCopy } from "./copy.ts"
 import { starterChrome } from "./starter-fields.ts"
 import { deployUrlFor } from "./deploy.ts"
 import { domainCandidates } from "./domains.ts"
+import { loadExampleCopy, type ExampleCopy } from "./example-copy.ts"
 import { checkGiftLink, decryptSecret, encryptSecret, giftCardKey } from "./gift-card.ts"
 import { renderTemplate } from "./html.ts"
 import type { HeroImage } from "./images.ts"
@@ -65,8 +66,16 @@ export async function createGift(
 
   let record: GiftRecord
   try {
-    const result = await personaliser.personalise(base)
+    const [result, examples] = await Promise.all([
+      personaliser.personalise(base),
+      loadExampleCopy({
+        businessIdea: parsed.businessIdea,
+        templateId,
+        answers: parsed.answers,
+      }),
+    ])
     if (result.ok) {
+      const copy = withExamples(result.copy, examples)
       const [hero, availableDomains] = await Promise.all([
         options.loadHero?.({
           id,
@@ -76,7 +85,7 @@ export async function createGift(
           siteUrl: options.siteUrl,
         }) ?? Promise.resolve(null),
         lookupDomains(
-          { businessIdea: parsed.businessIdea, answers: parsed.answers, businessName: result.copy.businessName },
+          { businessIdea: parsed.businessIdea, answers: parsed.answers, businessName: copy.businessName },
           options,
         ),
       ])
@@ -94,14 +103,14 @@ export async function createGift(
         giftCard: card.card,
         status: "ready",
         source: result.source,
-        businessName: result.copy.businessName,
-        tagline: result.copy.tagline,
-        summary: result.copy.summary,
-        highlights: [result.copy.highlight1, result.copy.highlight2, result.copy.highlight3],
-        nameIdeas: result.copy.nameIdeas,
-        domainIdeas: result.copy.domainIdeas,
+        businessName: copy.businessName,
+        tagline: copy.tagline,
+        summary: copy.summary,
+        highlights: [copy.highlight1, copy.highlight2, copy.highlight3],
+        nameIdeas: copy.nameIdeas,
+        domainIdeas: copy.domainIdeas,
         availableDomains,
-        previewHtml: renderGiftPreview(templateId, fieldsFromCopy(result.copy), parsed.businessIdea, parsed.senderName, hero),
+        previewHtml: renderGiftPreview(templateId, fieldsFromCopy(copy), parsed.businessIdea, parsed.senderName, hero),
         claimedAt: null,
         failureReason: null,
       }
@@ -191,6 +200,19 @@ function fallbackRecord(
     previewHtml: renderGiftPreview(parsed.templateId, { ...defaults, recipientName: parsed.recipientName, note: parsed.note }, parsed.businessIdea),
     claimedAt: null,
     failureReason: message,
+  }
+}
+
+function withExamples(copy: SiteCopy, examples: ExampleCopy | null): SiteCopy {
+  if (!examples) return copy
+  return {
+    ...copy,
+    highlight1: examples.pieces[0].title,
+    highlight2: examples.pieces[1].title,
+    highlight3: examples.pieces[2].title,
+    body1: examples.pieces[0].body,
+    body2: examples.pieces[1].body,
+    body3: examples.pieces[2].body,
   }
 }
 

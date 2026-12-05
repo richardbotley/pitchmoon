@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, wide = false, create = false }: { children: ReactNode; wide?: boolean; create?: boolean }) {
   return (
     <>
       <header className="site-header">
@@ -8,12 +8,12 @@ export function Shell({ children }: { children: ReactNode }) {
           <Logo />
           <span>Pitchmoon</span>
         </a>
-        <p>A Christmas gift</p>
+        <p>A festive gift</p>
       </header>
-      <main>
-        <div className="panel">{children}</div>
+      <main className={create ? "create-main" : undefined}>
+        <div className={wide || create ? "panel panel-wide" : "panel"}>{children}</div>
       </main>
-      <footer className="site-footer">Built by Richard Botley</footer>
+      <footer className="site-footer">Built by Richard</footer>
     </>
   )
 }

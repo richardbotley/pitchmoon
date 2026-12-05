@@ -12,16 +12,13 @@ describe("starter templates", () => {
   it("fills every placeholder from the defaults", () => {
     for (const id of TEMPLATE_IDS) {
       const source = templateSources[id]
-      const keys = Object.keys(source.defaults)
-      for (const key of keys) {
-        assert.match(source.html, new RegExp(`\\{\\{${key}\\}\\}`), `${id} missing ${key}`)
-      }
       for (const match of source.html.matchAll(/\{\{(\w+)\}\}/g)) {
         assert.equal(match[1] in source.defaults, true, `${id} has unknown ${match[1]}`)
       }
       const rendered = renderTemplate(source.html, source.defaults)
       assert.doesNotMatch(rendered, /\{\{[a-zA-Z0-9]+\}\}/)
       assert.match(rendered, new RegExp(source.defaults.businessName))
+      assert.doesNotMatch(rendered, /A note with the gift/)
     }
   })
 
@@ -118,13 +115,17 @@ describe("starter templates", () => {
         assert.match(html, new RegExp(env.BUSINESS_NAME))
         assert.match(html, /Made as a gift on Pitch Moon/)
         assert.match(html, /data:image\/svg\+xml/)
-        assert.match(html, new RegExp(`For ${env.RECIPIENT_NAME}`))
+        assert.match(html, new RegExp(`A gift for ${env.RECIPIENT_NAME}`))
         const footer = html.slice(html.lastIndexOf("<footer"))
         assert.doesNotMatch(footer, new RegExp(env.NOTE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
-        assert.match(html, /A note with the gift/)
+        assert.doesNotMatch(html, /A note with the gift/)
+        assert.doesNotMatch(html, new RegExp(env.NOTE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
         if (id === "shop") {
           assert.match(html, /A gift for Ava, from Richard, made on Pitch Moon\./)
           assert.match(html, /Country loaves\. You can ask for this at Saturday Sourdough\./)
+        }
+        if (id === "blog") {
+          assert.match(html, /After the market\. A shorter piece beside the main essay\./)
         }
         arts.push(html.match(/data:image\/svg\+xml[^"]+/)?.[0])
       } finally {

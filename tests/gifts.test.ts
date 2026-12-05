@@ -108,8 +108,9 @@ describe("create, read, claim", () => {
     assert.equal(saved?.source, "stub")
     assert.match(saved?.previewHtml ?? "", /Saturday Sourdough/)
     assert.match(saved?.previewHtml ?? "", /Ava Laurent &lt;admin&gt;/)
-    assert.match(saved?.previewHtml ?? "", /&lt;script&gt;alert\(1\)&lt;\/script&gt;/)
+    assert.doesNotMatch(saved?.previewHtml ?? "", /A note with the gift/)
     assert.doesNotMatch(saved?.previewHtml ?? "", /<script>alert/)
+    assert.doesNotMatch(saved?.previewHtml ?? "", /<script>alert\(1\)<\/script>/)
 
     const loaded = await getGift(store, created.body.gift.id, options())
     assert.equal(loaded?.gift.businessName, "Saturday Sourdough")

@@ -13,6 +13,9 @@ export type SiteFields = {
   highlight1: string
   highlight2: string
   highlight3: string
+  body1?: string
+  body2?: string
+  body3?: string
   recipientName: string
   note: string
 }
