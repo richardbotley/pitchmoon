@@ -64,17 +64,23 @@ function CreatePage() {
   const [pending, setPending] = useState(false)
   const [done, setDone] = useState<GiftResponse | null>(null)
   const [copied, setCopied] = useState(false)
-  const [soundOn, setSoundOn] = useState(false)
+  const [soundOn, setSoundOn] = useState(true)
   const linkRef = useRef<HTMLInputElement>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const festiveSound = useRef<HTMLAudioElement | null>(null)
   const started = useRef(false)
+  const unlockBound = useRef(false)
   const prefetchCache = useRef<PrefetchCache | null>(null)
   const prefetchPromise = useRef<Promise<PrefetchCache | null> | null>(null)
   const prefetchAbort = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    setSoundOn(window.localStorage.getItem("pitchmoon-sound") === "on")
+    const saved = window.localStorage.getItem("pitchmoon-sound")
+    // First visit defaults to on; explicit "off" stays muted.
+    setSoundOn(saved !== "off")
+    if (saved !== "on" && saved !== "off") {
+      window.localStorage.setItem("pitchmoon-sound", "on")
+    }
   }, [])
 
   useEffect(() => {
@@ -82,11 +88,34 @@ function CreatePage() {
     if (!audio) return
     audio.loop = true
     audio.volume = 0.35
-    if (soundOn && step !== "send") {
-      void audio.play().catch(() => undefined)
-    } else {
+    if (!(soundOn && step !== "send")) {
       audio.pause()
       audio.currentTime = 0
+      return
+    }
+
+    let cancelled = false
+    const unlock = () => {
+      if (cancelled || !festiveSound.current) return
+      void festiveSound.current.play().then(() => {
+        unlockBound.current = true
+      }).catch(() => undefined)
+      window.removeEventListener("pointerdown", unlock)
+      window.removeEventListener("keydown", unlock)
+    }
+
+    void audio.play().then(() => {
+      unlockBound.current = true
+    }).catch(() => {
+      if (cancelled || unlockBound.current) return
+      window.addEventListener("pointerdown", unlock)
+      window.addEventListener("keydown", unlock)
+    })
+
+    return () => {
+      cancelled = true
+      window.removeEventListener("pointerdown", unlock)
+      window.removeEventListener("keydown", unlock)
     }
   }, [soundOn, step])
 

@@ -22,6 +22,19 @@ describe("starter templates", () => {
     }
   })
 
+  it("gives the blog starter a tall hero before the brand mast and nav", () => {
+    const source = templateSources.blog
+    const band = source.html.indexOf('class="band"')
+    const mast = source.html.indexOf('class="mast"')
+    const nav = source.html.indexOf('class="site-nav"')
+    assert.ok(band > 0 && mast > band && nav > mast)
+    assert.match(source.html, /height:\s*min\(48vw,\s*360px\)/)
+    assert.match(source.html, /object-position:\s*center/)
+    const rendered = renderTemplate(source.html, source.defaults)
+    assert.match(rendered, /class="band"/)
+    assert.match(rendered, new RegExp(source.defaults.businessName))
+  })
+
   it("builds a personalised shop page from environment values", () => {
     const dir = mkdtempSync(join(tmpdir(), "pitchmoon-shop-"))
     try {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { buildPrompt, parseExampleCopy } from "../src/server/example-copy.ts"
-import { fieldsFromCopy, stubCopy } from "../src/server/copy.ts"
+import { fieldsFromCopy, solidTitle, stubCopy } from "../src/server/copy.ts"
 import { starterChrome } from "../src/server/starter-fields.ts"
 import { renderTemplate } from "../src/server/html.ts"
 import { templateHtml } from "../src/server/templates.ts"
@@ -61,6 +61,12 @@ describe("example copy", () => {
     assert.match(html, /footer-note/)
     assert.doesNotMatch(html, /You can ask for this at/)
     assert.doesNotMatch(html, /A note with the gift/)
+  })
+
+  it("keeps stub titles when example titles are too thin", () => {
+    assert.equal(solidTitle("tips", "On starting before you are ready"), "On starting before you are ready")
+    assert.equal(solidTitle("nerds", "What to keep"), "What to keep")
+    assert.equal(solidTitle("Clay cups for tea", "Fallback"), "Clay cups for tea")
   })
 
   it("keeps the fallback sentence when bodies are missing", () => {

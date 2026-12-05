@@ -22,7 +22,7 @@ export function stubCopy(input: CopyInput): SiteCopy {
     businessName,
     tagline: taglineFor(input.templateId, businessName, idea),
     summary: clip(`${businessName} starts here. ${capitalise(sentence)}`, 320),
-    highlight1: clip(firstAnswer(input.answers) || words.slice(0, 3).join(" ") || focus, 80),
+    highlight1: clip(solidTitle(firstAnswer(input.answers), words.slice(0, 3).join(" ") || focus), 80),
     highlight2: secondLine(input.templateId),
     highlight3: thirdLine(input.templateId),
     footerNote: section.footerNote,
@@ -39,6 +39,13 @@ export function stubCopy(input: CopyInput): SiteCopy {
     nameIdeas: names.map((name) => clip(name, 40)),
     domainIdeas: domainsFor(names),
   }
+}
+
+/** Reject ultra-short titles like "tips" / "nerds" so post H1s stay real. */
+export function solidTitle(value: string | undefined, fallback: string, min = 12): string {
+  const clean = (value ?? "").replace(/\s+/g, " ").trim()
+  if (clean.length >= min) return clean
+  return fallback
 }
 
 export function fieldsFromCopy(copy: SiteCopy): SiteFields {

@@ -1,6 +1,6 @@
 import type { BuildPrimitives, DomainCheck, GiftResponse, SiteCopy, SiteFields, TemplateId } from "../types.ts"
 import { directionFor, hashText, starterArt } from "./art.ts"
-import { fieldsFromCopy } from "./copy.ts"
+import { fieldsFromCopy, solidTitle } from "./copy.ts"
 import { starterChrome } from "./starter-fields.ts"
 import { deployUrlFor } from "./deploy.ts"
 import { domainCandidates } from "./domains.ts"
@@ -366,9 +366,9 @@ function withExamples(copy: SiteCopy, examples: ExampleCopy | null): SiteCopy {
     contactCta: examples.contactCta || copy.contactCta,
     authorName: examples.authorName || copy.authorName,
     authorBio: examples.authorBio || copy.authorBio,
-    highlight1: examples.pieces[0].title,
-    highlight2: examples.pieces[1].title,
-    highlight3: examples.pieces[2].title,
+    highlight1: solidTitle(examples.pieces[0].title, copy.highlight1),
+    highlight2: solidTitle(examples.pieces[1].title, copy.highlight2),
+    highlight3: solidTitle(examples.pieces[2].title, copy.highlight3),
     body1: examples.pieces[0].body,
     body2: examples.pieces[1].body,
     body3: examples.pieces[2].body,
