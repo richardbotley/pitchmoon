@@ -39,6 +39,9 @@ export function fieldsFromCopy(copy: SiteCopy): SiteFields {
     highlight1: copy.highlight1,
     highlight2: copy.highlight2,
     highlight3: copy.highlight3,
+    body1: copy.body1,
+    body2: copy.body2,
+    body3: copy.body3,
     recipientName: copy.recipientName,
     note: copy.note,
   }

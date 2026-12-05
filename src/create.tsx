@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { createRoot } from "react-dom/client"
+import { LandingArt, Snow } from "./landing-art.tsx"
 import { ParcelScene } from "./parcel.tsx"
 import { Shell } from "./shell.tsx"
 import type { PackageChoice } from "./server/package.ts"
@@ -67,11 +68,25 @@ function CreatePage() {
   const [soundOn, setSoundOn] = useState(false)
   const linkRef = useRef<HTMLInputElement>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
+  const festiveSound = useRef<HTMLAudioElement | null>(null)
   const started = useRef(false)
 
   useEffect(() => {
     setSoundOn(window.localStorage.getItem("pitchmoon-sound") === "on")
   }, [])
+
+  useEffect(() => {
+    const audio = festiveSound.current
+    if (!audio) return
+    audio.loop = true
+    audio.volume = 0.35
+    if (soundOn && step !== "send") {
+      void audio.play().catch(() => undefined)
+    } else {
+      audio.pause()
+      audio.currentTime = 0
+    }
+  }, [soundOn, step])
 
   useEffect(() => {
     if (step !== "send" || started.current) return
@@ -208,169 +223,180 @@ function CreatePage() {
   }
 
   return (
-    <Shell>
+    <Shell wide create>
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
-      <div className="sound-row">
-        <button className="secondary" type="button" aria-pressed={soundOn} onClick={toggleSound}>
-          {soundOn ? "Sound on" : "Sound off"}
-        </button>
-      </div>
-      {error ? (
-        <p className="alert" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {step === "brief" ? (
-        <>
-          <p className="eyebrow">A Christmas gift</p>
-          <h1>Give a website</h1>
-          <p className="lede">Write their name, the idea, and a short note. A few questions come next, then you wrap the parcel.</p>
-          <form onSubmit={onBrief}>
-            <label className="field">
-              Their name
-              <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={80} required placeholder="Mai" />
-            </label>
-            <label className="field">
-              Your name <span className="hint">Optional. It appears on the ribbon.</span>
-              <input value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder="Richard" />
-            </label>
-            <label className="field">
-              The idea
-              <textarea value={businessIdea} onChange={(event) => setBusinessIdea(event.target.value)} rows={2} maxLength={600} required placeholder="A small plant shop with pots and cuttings" />
-            </label>
-            <label className="field">
-              A note
-              <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder="For the windowsill you keep talking about." />
-            </label>
-            <fieldset className="choices">
-              <legend>Starter</legend>
-              <div className="choice-row">
-                {CHOICES.map((choice) => (
-                  <label key={choice.id}>
-                    <input type="radio" name="template" value={choice.id} checked={template === choice.id} onChange={() => setTemplate(choice.id)} />
-                    {choice.label}
-                  </label>
-                ))}
+      <audio ref={festiveSound} src="/sounds/festive-loop.ogg" preload="none" loop />
+      <div className="create-scene">
+        <div className="create-sky" aria-hidden="true">
+          <LandingArt />
+        </div>
+        <Snow />
+        <div className="create-card">
+          <div className="sound-row">
+            <button className="secondary" type="button" aria-pressed={soundOn} onClick={toggleSound}>
+              {soundOn ? "Sound on" : "Sound off"}
+            </button>
+          </div>
+          {error ? (
+            <p className="alert" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {step === "brief" ? (
+            <>
+              <p className="eyebrow">A festive gift</p>
+              <h1>Help them begin</h1>
+              <p className="lede">Some people carry an idea for a long time. A small business. A hobby they love. This is a gentle push, and a page that shows the idea back to them.</p>
+              <p className="quiet">Write their name, the idea, and a short note. A few questions come next, then you wrap the parcel.</p>
+              <form onSubmit={onBrief}>
+                <label className="field">
+                  Their name
+                  <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={80} required placeholder="Mai" />
+                </label>
+                <label className="field">
+                  Your name <span className="hint">Optional. It appears on the ribbon.</span>
+                  <input value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder="Richard" />
+                </label>
+                <label className="field">
+                  The idea
+                  <textarea value={businessIdea} onChange={(event) => setBusinessIdea(event.target.value)} rows={2} maxLength={600} required placeholder="A small plant shop with pots and cuttings" />
+                </label>
+                <label className="field">
+                  A note
+                  <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder="For the windowsill you keep talking about." />
+                </label>
+                <fieldset className="choices">
+                  <legend>Starter</legend>
+                  <div className="choice-row">
+                    {CHOICES.map((choice) => (
+                      <label key={choice.id}>
+                        <input type="radio" name="template" value={choice.id} checked={template === choice.id} onChange={() => setTemplate(choice.id)} />
+                        {choice.label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="actions">
+                  <button className="primary" type="submit" disabled={pending}>
+                    {pending ? "Preparing questions" : "Continue"}
+                  </button>
+                </div>
+              </form>
+            </>
+          ) : null}
+          {step === "ask" ? (
+            <>
+              <p className="eyebrow">
+                Question {askIndex + 1} of {questions.length}
+              </p>
+              <h1 className="ask-heading">{questions[askIndex]}</h1>
+              <p className="quiet">Optional. Skip any of these.</p>
+              <label className="field">
+                Answer
+                <textarea
+                  className="ask-answer"
+                  value={answers[askIndex] ?? ""}
+                  onChange={(event) => {
+                    const next = [...answers]
+                    next[askIndex] = event.target.value
+                    setAnswers(next)
+                  }}
+                  rows={3}
+                  maxLength={240}
+                />
+              </label>
+              <div className="actions">
+                <button className="secondary" type="button" onClick={() => (askIndex === 0 ? setStep("brief") : setAskIndex(askIndex - 1))}>
+                  Back
+                </button>
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={() => {
+                    const next = [...answers]
+                    next[askIndex] = ""
+                    setAnswers(next)
+                    if (askIndex === questions.length - 1) nextAfterQuestions()
+                    else setAskIndex(askIndex + 1)
+                  }}
+                >
+                  Skip
+                </button>
+                <button className="primary" type="button" onClick={() => (askIndex === questions.length - 1 ? nextAfterQuestions() : setAskIndex(askIndex + 1))}>
+                  Next
+                </button>
               </div>
-            </fieldset>
-            <div className="actions">
-              <button className="primary" type="submit" disabled={pending}>
-                {pending ? "Preparing questions" : "Continue"}
-              </button>
-            </div>
-          </form>
-        </>
-      ) : null}
-      {step === "ask" ? (
-        <>
-          <p className="eyebrow">
-            Question {askIndex + 1} of {questions.length}
-          </p>
-          <h1>{questions[askIndex]}</h1>
-          <p className="quiet">Optional. Skip any of these.</p>
-          <label className="field">
-            Answer
-            <textarea
-              value={answers[askIndex] ?? ""}
-              onChange={(event) => {
-                const next = [...answers]
-                next[askIndex] = event.target.value
-                setAnswers(next)
-              }}
-              rows={2}
-              maxLength={240}
-            />
-          </label>
-          <div className="actions">
-            <button className="secondary" type="button" onClick={() => (askIndex === 0 ? setStep("brief") : setAskIndex(askIndex - 1))}>
-              Back
-            </button>
-            <button
-              className="secondary"
-              type="button"
-              onClick={() => {
-                const next = [...answers]
-                next[askIndex] = ""
-                setAnswers(next)
-                if (askIndex === questions.length - 1) nextAfterQuestions()
-                else setAskIndex(askIndex + 1)
-              }}
-            >
-              Skip
-            </button>
-            <button className="primary" type="button" onClick={() => (askIndex === questions.length - 1 ? nextAfterQuestions() : setAskIndex(askIndex + 1))}>
-              Next
-            </button>
-          </div>
-        </>
-      ) : null}
-      {step === "card" ? (
-        <>
-          <p className="eyebrow">Optional</p>
-          <h1>Add a gift card</h1>
-          <p className="lede">Paste a link or a code you already bought, to help with a domain or hosting. Pitch Moon does not process payments. Only the recipient sees this after they unwrap the gift.</p>
-          <label className="field">
-            Label
-            <input value={cardLabel} onChange={(event) => setCardLabel(event.target.value)} maxLength={80} placeholder="For the domain and hosting" />
-          </label>
-          <label className="field">
-            Link
-            <input value={cardLink} onChange={(event) => setCardLink(event.target.value)} maxLength={400} placeholder="https://" inputMode="url" />
-          </label>
-          <label className="field">
-            Code
-            <input value={cardCode} onChange={(event) => setCardCode(event.target.value)} maxLength={200} autoComplete="off" />
-          </label>
-          <div className="actions">
-            <button className="secondary" type="button" onClick={() => setStep("ask")}>
-              Back
-            </button>
-            <button
-              className="secondary"
-              type="button"
-              onClick={() => {
-                setCardLink("")
-                setCardCode("")
-                setCardLabel("")
-                setStep("package")
-              }}
-            >
-              Skip
-            </button>
-            <button className="primary" type="button" onClick={() => setStep("package")}>
-              Continue
-            </button>
-          </div>
-        </>
-      ) : null}
-      {step === "package" ? (
-        <>
-          <p className="eyebrow">The parcel</p>
-          <h1>Wrap it</h1>
-          <ParcelScene choice={pack} mode="still" />
-          <ChoiceRow legend="Paper" options={PAPERS} value={pack.paper} onChange={(paper) => setPack({ ...pack, paper })} />
-          <p className="quiet">Pattern and Printed are seeded papers, so two gifts rarely match.</p>
-          <ChoiceRow legend="Shape" options={SHAPES} value={pack.shape} onChange={(shape) => setPack({ ...pack, shape })} />
-          <ChoiceRow legend="Ribbon" options={COLOURS} value={pack.ribbon} onChange={(ribbon) => setPack({ ...pack, ribbon })} />
-          <ChoiceRow legend="Balloon" options={COLOURS} value={pack.balloon} onChange={(balloon) => setPack({ ...pack, balloon })} />
-          <div className="actions">
-            <button className="secondary" type="button" onClick={() => setStep(giftCards ? "card" : "ask")}>
-              Back
-            </button>
-            <button className="primary" type="button" onClick={() => setStep("send")}>
-              Create gift
-            </button>
-          </div>
-        </>
-      ) : null}
-      {step === "send" ? (
-        <>
-          <p className="eyebrow">Sending</p>
-          <h1>{window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "Sending the gift." : "Up to the moon"}</h1>
-          <ParcelScene choice={pack} mode="float" />
-          <p className="quiet">The link appears when the parcel has settled.</p>
-        </>
-      ) : null}
+            </>
+          ) : null}
+          {step === "card" ? (
+            <>
+              <p className="eyebrow">Optional</p>
+              <h1>Add a gift card</h1>
+              <p className="lede">Paste a link or a code you already bought, to help with a domain or hosting. Pitch Moon does not process payments. Only the recipient sees this after they unwrap the gift.</p>
+              <label className="field">
+                Label
+                <input value={cardLabel} onChange={(event) => setCardLabel(event.target.value)} maxLength={80} placeholder="For the domain and hosting" />
+              </label>
+              <label className="field">
+                Link
+                <input value={cardLink} onChange={(event) => setCardLink(event.target.value)} maxLength={400} placeholder="https://" inputMode="url" />
+              </label>
+              <label className="field">
+                Code
+                <input value={cardCode} onChange={(event) => setCardCode(event.target.value)} maxLength={200} autoComplete="off" />
+              </label>
+              <div className="actions">
+                <button className="secondary" type="button" onClick={() => setStep("ask")}>
+                  Back
+                </button>
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={() => {
+                    setCardLink("")
+                    setCardCode("")
+                    setCardLabel("")
+                    setStep("package")
+                  }}
+                >
+                  Skip
+                </button>
+                <button className="primary" type="button" onClick={() => setStep("package")}>
+                  Continue
+                </button>
+              </div>
+            </>
+          ) : null}
+          {step === "package" ? (
+            <>
+              <p className="eyebrow">The parcel</p>
+              <h1>Wrap it</h1>
+              <ParcelScene choice={pack} mode="still" />
+              <ChoiceRow legend="Paper" options={PAPERS} value={pack.paper} onChange={(paper) => setPack({ ...pack, paper })} />
+              <p className="quiet">Pattern and Printed are seeded papers, so two gifts rarely match.</p>
+              <ChoiceRow legend="Shape" options={SHAPES} value={pack.shape} onChange={(shape) => setPack({ ...pack, shape })} />
+              <ChoiceRow legend="Ribbon" options={COLOURS} value={pack.ribbon} onChange={(ribbon) => setPack({ ...pack, ribbon })} />
+              <ChoiceRow legend="Balloon" options={COLOURS} value={pack.balloon} onChange={(balloon) => setPack({ ...pack, balloon })} />
+              <div className="actions">
+                <button className="secondary" type="button" onClick={() => setStep(giftCards ? "card" : "ask")}>
+                  Back
+                </button>
+                <button className="primary" type="button" onClick={() => setStep("send")}>
+                  Create gift
+                </button>
+              </div>
+            </>
+          ) : null}
+          {step === "send" ? (
+            <>
+              <p className="eyebrow">Sending</p>
+              <h1>{window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "Sending the gift." : "Up to the moon"}</h1>
+              <ParcelScene choice={pack} mode="float" />
+              <p className="quiet">The link appears when the parcel has settled.</p>
+            </>
+          ) : null}
+        </div>
+      </div>
     </Shell>
   )
 }

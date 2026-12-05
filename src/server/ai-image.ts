@@ -24,7 +24,7 @@ async function generateGeminiImage(idea: string): Promise<string | null> {
   const client = new GoogleGenAI({})
   const response = await client.models.generateContent({
     model: "gemini-3.1-flash-lite-image",
-    contents: `A quiet Christmas illustration of a balloon rising toward a crescent moon, inspired by this idea: ${idea.slice(0, 180)}. Flat shapes, deep green, cream, berry, and gold. No text, no letters, no logos.`,
+    contents: `A quiet festive illustration of a balloon rising toward a crescent moon, inspired by this idea: ${idea.slice(0, 180)}. Flat shapes, deep green, cream, berry, and gold. No text, no letters, no logos.`,
   })
   const parts = response.candidates?.[0]?.content?.parts ?? []
   for (const part of parts) {

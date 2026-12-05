@@ -6,9 +6,9 @@ export function starterChrome(fields: SiteFields, templateId: TemplateId, seedTe
   const seed = hashText(seedText || fields.businessName)
   const name = fields.businessName || "This place"
   return {
-    body1: cardSentence(fields.highlight1, name, templateId),
-    body2: cardSentence(fields.highlight2, name, templateId),
-    body3: cardSentence(fields.highlight3, name, templateId),
+    body1: fields.body1?.trim() || cardSentence(fields.highlight1, name, templateId),
+    body2: fields.body2?.trim() || cardSentence(fields.highlight2, name, templateId),
+    body3: fields.body3?.trim() || cardSentence(fields.highlight3, name, templateId),
     ribbon: ribbonLine(fields.recipientName, sender),
     artSrc: artDataUri(starterArt(direction, seed)),
     hours: "",

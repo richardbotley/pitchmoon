@@ -99,8 +99,8 @@ function UnwrapPage() {
   }
 
   return (
-    <Shell>
-      <audio ref={unwrapSound} src="/sounds/unwrap.ogg" preload="none" />
+    <Shell wide={phase === "open"}>
+      <audio ref={unwrapSound} src="/sounds/moon-jingle.ogg" preload="none" />
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
       <div className="sound-row">
         <button className="secondary" type="button" aria-pressed={soundOn} onClick={toggleSound}>
@@ -118,11 +118,11 @@ function UnwrapPage() {
       ) : null}
       {gift ? (
         <>
-          <p className="eyebrow">For {gift.gift.recipientName}</p>
+          {phase !== "open" ? <p className="eyebrow">For {gift.gift.recipientName}</p> : null}
           {phase !== "open" ? (
             <>
               <h1>This is for you</h1>
-              <p className="lede">A Christmas gift is waiting.</p>
+              <p className="lede">A festive gift is waiting.</p>
               <ParcelScene choice={parsePackage(gift.gift.packageChoice, 1)} mode={phase === "opening" ? "float" : "still"} />
               <button className="primary" type="button" onClick={unwrap}>
                 Unwrap
@@ -148,66 +148,75 @@ function Opened({
 }) {
   const ready = gift.gift.status === "ready" && gift.gift.businessName
   const hero = heroSrc(gift)
+  const pack = parsePackage(gift.gift.packageChoice, 1)
   return (
-    <>
-      <img className="idea-art" alt="" src={hero.src} onError={(event) => { if (hero.fallback) event.currentTarget.src = hero.fallback }} />
-      {gift.gift.hero?.credit ? (
-        <p className="quiet">
-          {gift.gift.hero.creditHref ? (
-            <a href={gift.gift.hero.creditHref} target="_blank" rel="noopener noreferrer">
-              {gift.gift.hero.credit}
+    <div className="opened">
+      <aside className={`gift-tag paper-${pack.paper} ribbon-${pack.ribbon}`}>
+        <span className="gift-tag-string" aria-hidden="true" />
+        <span className="gift-tag-hole" aria-hidden="true" />
+        <p className="eyebrow">A note for you</p>
+        <p className="note">{gift.gift.note}</p>
+        {gift.gift.hasGiftCard ? <GiftCard id={gift.gift.id} label={gift.gift.giftCardLabel} /> : null}
+      </aside>
+      <div className="opened-site">
+        <img className="idea-art" alt="" src={hero.src} onError={(event) => { if (hero.fallback) event.currentTarget.src = hero.fallback }} />
+        {gift.gift.hero?.credit ? (
+          <p className="quiet">
+            {gift.gift.hero.creditHref ? (
+              <a href={gift.gift.hero.creditHref} target="_blank" rel="noopener noreferrer">
+                {gift.gift.hero.credit}
+              </a>
+            ) : (
+              gift.gift.hero.credit
+            )}
+          </p>
+        ) : null}
+        <h1>{ready ? gift.gift.businessName : "A starter page"}</h1>
+        {ready && gift.gift.tagline ? <p className="lede">{gift.gift.tagline}</p> : null}
+        {gift.gift.status === "fallback" ? (
+          <div className="fallback">
+            <p>The personalised page did not finish in time. The starter page is below, with a few names.</p>
+            <h2>Name ideas</h2>
+            <ul className="name-list">
+              {gift.gift.nameIdeas.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <h2>The page</h2>
+        <p className="quiet">A live preview, hosted on Netlify.</p>
+        <iframe className="frame" title="Preview of the site" src={`/preview/${gift.gift.id}`} />
+        <section className="domain-ideas">
+          <h2>Domain ideas</h2>
+          <p className="quiet">Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.</p>
+          {gift.gift.domains.length === 0 ? (
+            <p>No free names looked right for this idea. Try a different word when you buy.</p>
+          ) : (
+            <ul className="domain-table">
+              {gift.gift.domains.map((domain) => (
+                <li key={domain.host}>
+                  <span className="host">{domain.host}</span>
+                  <span className={`status status-${domain.status}`}>{labelFor(domain.status)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className="host-note">
+          <h2>Keep it</h2>
+          <p className="lede">Deploy the page into your own Netlify account and it becomes yours. Netlify hosts it for you, and when you want a domain you can buy one there and Netlify connects it.</p>
+          {gift.gift.deployUrl ? (
+            <a className="deploy" href={gift.gift.deployUrl} target="_blank" rel="noopener noreferrer" onClick={onClaim}>
+              <img src="https://www.netlify.com/img/deploy/button.svg" alt="Deploy to Netlify" width="146" height="32" />
             </a>
           ) : (
-            gift.gift.hero.credit
+            <p className="quiet">Deploying this page into your own account is not available from this host yet.</p>
           )}
-        </p>
-      ) : null}
-      <h1>{ready ? gift.gift.businessName : "A starter page"}</h1>
-      {ready && gift.gift.tagline ? <p className="lede">{gift.gift.tagline}</p> : null}
-      <p className="eyebrow">A note for you</p>
-      <p className="note">{gift.gift.note}</p>
-      {gift.gift.hasGiftCard ? <GiftCard id={gift.gift.id} label={gift.gift.giftCardLabel} /> : null}
-      {gift.gift.status === "fallback" ? (
-        <div className="fallback">
-          <p>The personalised page did not finish in time. The starter page is below, with a few names.</p>
-          <h2>Name ideas</h2>
-          <ul className="name-list">
-            {gift.gift.nameIdeas.map((name) => (
-              <li key={name}>{name}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      <h2>The page</h2>
-      <p className="quiet">A live preview, hosted on Netlify.</p>
-      <iframe className="frame" title="Preview of the site" src={`/preview/${gift.gift.id}`} />
-      <section className="host-note">
-        <h2>Keep it</h2>
-        <p className="lede">Deploy the page into your own Netlify account and it becomes yours. Netlify hosts it for you, and when you want a domain you can buy one there and Netlify connects it.</p>
-        {gift.gift.deployUrl ? (
-          <a className="deploy" href={gift.gift.deployUrl} target="_blank" rel="noopener noreferrer" onClick={onClaim}>
-            <img src="https://www.netlify.com/img/deploy/button.svg" alt="Deploy to Netlify" width="146" height="32" />
-          </a>
-        ) : (
-          <p className="quiet">Deploying this page into your own account is not available from this host yet.</p>
-        )}
-        {claimNote ? <p className="quiet">{claimNote}</p> : null}
-        <h3>Domain ideas</h3>
-        <p className="quiet">Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.</p>
-        {gift.gift.domains.length === 0 ? (
-          <p>No free names looked right for this idea. Try a different word when you buy.</p>
-        ) : (
-          <ul className="domain-table">
-            {gift.gift.domains.map((domain) => (
-              <li key={domain.host}>
-                <span className="host">{domain.host}</span>
-                <span className={`status status-${domain.status}`}>{labelFor(domain.status)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </>
+          {claimNote ? <p className="quiet">{claimNote}</p> : null}
+        </section>
+      </div>
+    </div>
   )
 }
 
