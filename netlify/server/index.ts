@@ -7,6 +7,7 @@ export default async function handler(req: Request, context: Context): Promise<R
     deployContext: context.deploy?.context,
     siteUrl: context.site?.url,
     origin: url.origin,
+    waitUntil: context.waitUntil?.bind(context),
   })
   if (handled) return handled
   // Locally the server receives every path. Production only sends the paths in config.

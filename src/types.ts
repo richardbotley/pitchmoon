@@ -4,7 +4,14 @@ export type TemplateId = (typeof TEMPLATE_IDS)[number]
 
 export type TemplateChoice = TemplateId | "auto"
 
-export type GiftStatus = "ready" | "fallback"
+export type GiftStatus = "building" | "ready" | "fallback"
+
+export type BuildPrimitives = {
+  agentRunner: boolean
+  exampleCopy: boolean
+  hero: boolean
+  domains: boolean
+}
 
 export type SiteFields = {
   businessName: string
@@ -59,6 +66,10 @@ export type GiftPublic = {
     paperSeed: number
   }
   hero: { kind: "gateway" | "unsplash" | "svg"; url: string; credit: string; creditHref: string } | null
+  buildStartedAt: string | null
+  buildFinishedAt: string | null
+  buildDurationMs: number | null
+  buildPrimitives: BuildPrimitives | null
 }
 
 export type GiftResponse = {

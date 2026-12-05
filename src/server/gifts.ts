@@ -1,4 +1,4 @@
-import type { DomainCheck, GiftResponse, SiteCopy, SiteFields, TemplateId } from "../types.ts"
+import type { BuildPrimitives, DomainCheck, GiftResponse, SiteCopy, SiteFields, TemplateId } from "../types.ts"
 import { directionFor, hashText, starterArt } from "./art.ts"
 import { fieldsFromCopy } from "./copy.ts"
 import { starterChrome } from "./starter-fields.ts"
@@ -10,6 +10,7 @@ import { renderTemplate } from "./html.ts"
 import type { HeroImage } from "./images.ts"
 import { localNames } from "./names.ts"
 import { parsePackage, type PackageChoice } from "./package.ts"
+import { readEnv } from "./env.ts"
 import type { Personaliser } from "./personalise.ts"
 import { isGiftId, type GiftRecord, type GiftStore } from "./store.ts"
 import { chooseTemplate, isTemplateId, templateDefaults, templateHtml } from "./templates.ts"
@@ -32,6 +33,7 @@ export type GiftOptions = {
   createId?: () => string
   checkDomains?: (hosts: string[]) => Promise<DomainCheck[]>
   loadHero?: (input: { id: string; idea: string; answers: string[]; templateId: TemplateId; siteUrl: string }) => Promise<HeroImage | null>
+  buildDeadlineMs?: number
 }
 
 export type CreateResult = { ok: true; body: GiftResponse } | { ok: false; status: number; error: string }
@@ -42,92 +44,240 @@ const LIMITS = {
   note: 400,
 }
 
-export async function createGift(
-  store: GiftStore,
-  personaliser: Personaliser,
-  input: CreateInput,
-  options: GiftOptions,
-): Promise<CreateResult> {
+export const BUILD_DEADLINE_MS = 5 * 60 * 1000
+
+export async function createGift(store: GiftStore, input: CreateInput, options: GiftOptions): Promise<CreateResult> {
   const parsed = parseInput(input)
   if (!parsed.ok) return parsed
 
-  const templateId = parsed.templateId
   const now = options.now ?? (() => new Date().toISOString())
   const id = options.createId?.() ?? crypto.randomUUID()
   const card = sealGiftCard(parsed.giftCard)
   if (!card.ok) return card
-  const base = {
+
+  const createdAt = now()
+  const defaults = templateDefaults(parsed.templateId)
+  const record: GiftRecord = {
+    id,
+    createdAt,
     recipientName: parsed.recipientName,
     businessIdea: parsed.businessIdea,
     note: parsed.note,
-    templateId,
+    templateId: parsed.templateId,
+    senderName: parsed.senderName,
     answers: parsed.answers,
-  }
-
-  let record: GiftRecord
-  try {
-    const [result, examples] = await Promise.all([
-      personaliser.personalise(base),
-      loadExampleCopy({
-        businessIdea: parsed.businessIdea,
-        templateId,
-        answers: parsed.answers,
-      }),
-    ])
-    if (result.ok) {
-      const copy = withExamples(result.copy, examples)
-      const [hero, availableDomains] = await Promise.all([
-        options.loadHero?.({
-          id,
-          idea: parsed.businessIdea,
-          answers: parsed.answers,
-          templateId,
-          siteUrl: options.siteUrl,
-        }) ?? Promise.resolve(null),
-        lookupDomains(
-          { businessIdea: parsed.businessIdea, answers: parsed.answers, businessName: copy.businessName },
-          options,
-        ),
-      ])
-      record = {
-        id,
-        createdAt: now(),
-        recipientName: parsed.recipientName,
-        businessIdea: parsed.businessIdea,
-        note: parsed.note,
-        templateId,
-        senderName: parsed.senderName,
-        answers: parsed.answers,
-        packageChoice: parsed.packageChoice,
-        hero,
-        giftCard: card.card,
-        status: "ready",
-        source: result.source,
-        businessName: copy.businessName,
-        tagline: copy.tagline,
-        summary: copy.summary,
-        highlights: [copy.highlight1, copy.highlight2, copy.highlight3],
-        nameIdeas: copy.nameIdeas,
-        domainIdeas: copy.domainIdeas,
-        availableDomains,
-        previewHtml: renderGiftPreview(templateId, fieldsFromCopy(copy), parsed.businessIdea, parsed.senderName, hero),
-        claimedAt: null,
-        failureReason: null,
-      }
-    } else {
-      console.error(`personalisation fallback: ${result.message}`)
-      record = fallbackRecord(id, now(), parsed, result.message, card.card)
-      record.availableDomains = await lookupDomains(record, options)
-    }
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Personalisation failed."
-    console.error(`personalisation fallback: ${message}`)
-    record = fallbackRecord(id, now(), parsed, message, card.card)
-    record.availableDomains = await lookupDomains(record, options)
+    packageChoice: parsed.packageChoice,
+    hero: null,
+    giftCard: card.card,
+    status: "building",
+    source: "stub",
+    businessName: null,
+    tagline: null,
+    summary: null,
+    highlights: [],
+    nameIdeas: [],
+    domainIdeas: domainCandidates(parsed.businessIdea, null),
+    availableDomains: [],
+    previewHtml: renderGiftPreview(
+      parsed.templateId,
+      { ...defaults, recipientName: parsed.recipientName, note: parsed.note },
+      parsed.businessIdea,
+      parsed.senderName,
+      null,
+    ),
+    claimedAt: null,
+    failureReason: null,
+    buildStartedAt: createdAt,
+    buildFinishedAt: null,
+    buildDurationMs: null,
+    buildPrimitives: null,
   }
 
   await store.put(record)
   return { ok: true, body: await toResponse(record, options) }
+}
+
+export async function buildGift(
+  store: GiftStore,
+  personaliser: Personaliser,
+  id: string,
+  options: GiftOptions,
+): Promise<GiftRecord | null> {
+  if (!isGiftId(id)) return null
+  const existing = await store.get(id)
+  if (!existing || existing.status !== "building") return existing
+
+  const now = options.now ?? (() => new Date().toISOString())
+  const startedAt = existing.buildStartedAt || existing.createdAt || now()
+  const deadlineMs = options.buildDeadlineMs ?? BUILD_DEADLINE_MS
+  const parsed: ParsedGift = {
+    recipientName: existing.recipientName,
+    businessIdea: existing.businessIdea,
+    note: existing.note,
+    templateId: existing.templateId,
+    senderName: existing.senderName ?? "",
+    answers: existing.answers ?? [],
+    packageChoice: parsePackage(existing.packageChoice, hashText(existing.id)),
+    giftCard: { label: "", link: "", code: "" },
+  }
+
+  const primitives: BuildPrimitives = {
+    agentRunner: false,
+    exampleCopy: false,
+    hero: false,
+    domains: false,
+  }
+
+  try {
+    const result = await raceDeadline(
+      personaliseAndEnrich(existing, parsed, personaliser, options, primitives),
+      deadlineMs,
+    )
+    if (!result.ok) {
+      console.error(`personalisation fallback: ${result.message}`)
+      const record = await finalizeFallback(existing, parsed, result.message, options, startedAt, now, primitives)
+      return putIfBuilding(store, id, record)
+    }
+    return putIfBuilding(store, id, result.record)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Personalisation failed."
+    console.error(`personalisation fallback: ${message}`)
+    const record = await finalizeFallback(existing, parsed, message, options, startedAt, now, primitives)
+    return putIfBuilding(store, id, record)
+  }
+}
+
+async function putIfBuilding(store: GiftStore, id: string, record: GiftRecord): Promise<GiftRecord | null> {
+  const latest = await store.get(id)
+  if (!latest || latest.status !== "building") return latest
+  await store.put(record)
+  return record
+}
+
+async function personaliseAndEnrich(
+  existing: GiftRecord,
+  parsed: ParsedGift,
+  personaliser: Personaliser,
+  options: GiftOptions,
+  primitives: BuildPrimitives,
+): Promise<{ ok: true; record: GiftRecord } | { ok: false; message: string }> {
+  const now = options.now ?? (() => new Date().toISOString())
+  const startedAt = existing.buildStartedAt || existing.createdAt || now()
+  const base = {
+    recipientName: parsed.recipientName,
+    businessIdea: parsed.businessIdea,
+    note: parsed.note,
+    templateId: parsed.templateId,
+    answers: parsed.answers,
+  }
+
+  if (readEnv("AGENT_RUNNERS_ENABLED") === "true") primitives.agentRunner = true
+
+  const [result, examples] = await Promise.all([
+    personaliser.personalise(base),
+    loadExampleCopy({
+      businessIdea: parsed.businessIdea,
+      templateId: parsed.templateId,
+      answers: parsed.answers,
+    }).then((value) => {
+      if (value) primitives.exampleCopy = true
+      return value
+    }),
+  ])
+
+  if (!result.ok) {
+    return { ok: false, message: result.message }
+  }
+  if (result.source === "agent") primitives.agentRunner = true
+
+  const copy = withExamples(result.copy, examples)
+  const [hero, availableDomains] = await Promise.all([
+    options.loadHero?.({
+      id: existing.id,
+      idea: parsed.businessIdea,
+      answers: parsed.answers,
+      templateId: parsed.templateId,
+      siteUrl: options.siteUrl,
+    }) ?? Promise.resolve(null),
+    lookupDomains(
+      { businessIdea: parsed.businessIdea, answers: parsed.answers, businessName: copy.businessName },
+      options,
+    ),
+  ])
+  if (hero) primitives.hero = true
+  if (availableDomains.length > 0 || options.checkDomains) primitives.domains = true
+
+  const finishedAt = now()
+  const record: GiftRecord = {
+    ...existing,
+    status: "ready",
+    source: result.source,
+    businessName: copy.businessName,
+    tagline: copy.tagline,
+    summary: copy.summary,
+    highlights: [copy.highlight1, copy.highlight2, copy.highlight3],
+    body1: copy.body1,
+    body2: copy.body2,
+    body3: copy.body3,
+    ctaLabel: copy.ctaLabel,
+    nameIdeas: copy.nameIdeas,
+    domainIdeas: copy.domainIdeas,
+    availableDomains,
+    hero,
+    previewHtml: renderGiftPreview(
+      parsed.templateId,
+      fieldsFromCopy(copy),
+      parsed.businessIdea,
+      parsed.senderName,
+      hero,
+    ),
+    failureReason: null,
+    buildStartedAt: startedAt,
+    buildFinishedAt: finishedAt,
+    buildDurationMs: Math.max(0, Date.parse(finishedAt) - Date.parse(startedAt)),
+    buildPrimitives: { ...primitives },
+  }
+  return { ok: true, record }
+}
+
+async function finalizeFallback(
+  existing: GiftRecord,
+  parsed: ParsedGift,
+  message: string,
+  options: GiftOptions,
+  startedAt: string,
+  now: () => string,
+  primitives: BuildPrimitives,
+): Promise<GiftRecord> {
+  const record = fallbackRecord(existing.id, existing.createdAt, parsed, message, existing.giftCard)
+  record.packageChoice = existing.packageChoice
+  record.answers = existing.answers
+  record.senderName = existing.senderName
+  record.availableDomains = await lookupDomains(record, options)
+  if (record.availableDomains.length > 0 || options.checkDomains) primitives.domains = true
+  const finishedAt = now()
+  record.buildStartedAt = startedAt
+  record.buildFinishedAt = finishedAt
+  record.buildDurationMs = Math.max(0, Date.parse(finishedAt) - Date.parse(startedAt))
+  record.buildPrimitives = { ...primitives }
+  return record
+}
+
+function raceDeadline<T>(promise: Promise<T>, deadlineMs: number): Promise<T | { ok: false; message: string }> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      resolve({ ok: false, message: `Personalisation timed out after ${Math.round(deadlineMs / 1000)} seconds.` })
+    }, deadlineMs)
+    promise
+      .then((value) => {
+        clearTimeout(timer)
+        resolve(value)
+      })
+      .catch((err) => {
+        clearTimeout(timer)
+        reject(err)
+      })
+  })
 }
 
 export async function getGift(store: GiftStore, id: string, options: GiftOptions): Promise<GiftResponse | null> {
@@ -258,6 +408,10 @@ async function toResponse(record: GiftRecord, options: GiftOptions): Promise<Gif
       giftCardLabel: record.giftCard?.deleted ? "" : record.giftCard?.label ?? "",
       packageChoice: publicPackage(record),
       hero: record.hero?.kind === "svg" ? null : record.hero ?? null,
+      buildStartedAt: record.buildStartedAt ?? null,
+      buildFinishedAt: record.buildFinishedAt ?? null,
+      buildDurationMs: record.buildDurationMs ?? null,
+      buildPrimitives: record.buildPrimitives ?? null,
     },
   }
 }

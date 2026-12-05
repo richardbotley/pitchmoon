@@ -1,4 +1,4 @@
-import type { GiftStatus, TemplateId } from "../types.ts"
+import type { BuildPrimitives, GiftStatus, TemplateId } from "../types.ts"
 
 export type PersonalisationSource = "stub" | "agent" | "fallback"
 
@@ -15,6 +15,10 @@ export type GiftRecord = {
   tagline: string | null
   summary: string | null
   highlights: string[]
+  body1?: string
+  body2?: string
+  body3?: string
+  ctaLabel?: string
   nameIdeas: string[]
   domainIdeas: string[]
   availableDomains?: string[]
@@ -32,6 +36,10 @@ export type GiftRecord = {
   }
   hero?: { kind: "gateway" | "unsplash" | "svg"; url: string; credit: string; creditHref: string } | null
   giftCard?: { label: string; linkCipher: string; codeCipher: string; deleted: boolean; reveals: number } | null
+  buildStartedAt?: string | null
+  buildFinishedAt?: string | null
+  buildDurationMs?: number | null
+  buildPrimitives?: BuildPrimitives | null
 }
 
 export interface GiftStore {
@@ -74,7 +82,7 @@ export function isGiftRecord(value: unknown): value is GiftRecord {
   return (
     typeof gift.id === "string" &&
     typeof gift.previewHtml === "string" &&
-    (gift.status === "ready" || gift.status === "fallback") &&
+    (gift.status === "building" || gift.status === "ready" || gift.status === "fallback") &&
     typeof gift.recipientName === "string" &&
     typeof gift.templateId === "string"
   )

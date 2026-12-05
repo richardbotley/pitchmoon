@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { afterEach, describe, it } from "node:test"
-import { createGift, deleteGiftCard, revealGiftCard } from "../src/server/gifts.ts"
+import { buildGift, createGift, deleteGiftCard, getGift, revealGiftCard } from "../src/server/gifts.ts"
 import { checkGiftLink } from "../src/server/gift-card.ts"
 import { resolveHero } from "../src/server/images.ts"
 import { questionBank } from "../src/server/questions.ts"
@@ -40,7 +40,7 @@ describe("round 4 questions, cards, and pictures", () => {
     remember()
     delete process.env.GIFT_CARD_ENCRYPTION_KEY
     const store = memoryStore()
-    const created = await createGift(store, createStubPersonaliser(), base({ giftCard: { code: "ABC-123" } }), options())
+    const created = await createGift(store, base({ giftCard: { code: "ABC-123" } }), options())
     assert.equal(created.ok, false)
     if (created.ok) return
     assert.equal(created.status, 400)
@@ -50,22 +50,27 @@ describe("round 4 questions, cards, and pictures", () => {
     remember()
     process.env.GIFT_CARD_ENCRYPTION_KEY = "unit-test-key-value"
     const store = memoryStore()
+    const giftOptions = options()
     const created = await createGift(
       store,
-      createStubPersonaliser(),
       base({
         senderName: "Richard",
         answers: ["Ferns"],
         giftCard: { label: "For the domain", link: "https://example.com/card", code: "FERN-42" },
       }),
-      options(),
+      giftOptions,
     )
     assert.equal(created.ok, true)
     if (!created.ok) return
-    assert.equal(created.body.gift.hasGiftCard, true)
-    assert.equal(created.body.gift.senderName, "Richard")
-    assert.match(created.body.gift.deployUrl ?? "", /SENDER_NAME=Richard/)
-    assert.doesNotMatch(JSON.stringify(created.body), /FERN-42/)
+    await buildGift(store, createStubPersonaliser(), created.body.gift.id, giftOptions)
+    const ready = await store.get(created.body.gift.id)
+    assert.equal(ready?.status, "ready")
+    const body = await getGift(store, created.body.gift.id, giftOptions)
+    assert.ok(body)
+    assert.equal(body.gift.hasGiftCard, true)
+    assert.equal(body.gift.senderName, "Richard")
+    assert.match(body.gift.deployUrl ?? "", /SENDER_NAME=Richard/)
+    assert.doesNotMatch(JSON.stringify(body), /FERN-42/)
     const savedGift = await store.get(created.body.gift.id)
     const stored = JSON.stringify(savedGift)
     assert.doesNotMatch(stored, /FERN-42/)

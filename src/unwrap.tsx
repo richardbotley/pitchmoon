@@ -41,17 +41,42 @@ function UnwrapPage() {
       return
     }
     let cancelled = false
-    fetch(`/api/gifts/${id}`)
-      .then(async (response) => {
+    let pollTimer: number | null = null
+
+    const load = async () => {
+      try {
+        const response = await fetch(`/api/gifts/${id}`)
         const body = (await response.json()) as GiftResponse & { error?: string }
         if (!response.ok) throw new Error(body.error || "This gift link does not match a saved gift.")
-        if (!cancelled) setGift(body)
-      })
-      .catch((err: unknown) => {
+        if (cancelled) return
+        setGift(body)
+        setError("")
+        if (body.gift.status === "building") {
+          const pollUntil = Date.now() + 5.5 * 60 * 1000
+          const poll = async () => {
+            if (cancelled || Date.now() > pollUntil) return
+            try {
+              const statusResponse = await fetch(`/api/gifts/${id}`)
+              const statusBody = (await statusResponse.json()) as GiftResponse & { error?: string }
+              if (!statusResponse.ok || cancelled) return
+              setGift(statusBody)
+              if (statusBody.gift.status === "ready" || statusBody.gift.status === "fallback") return
+            } catch {
+              // Keep polling through transient failures.
+            }
+            if (!cancelled) pollTimer = window.setTimeout(() => void poll(), 2000)
+          }
+          pollTimer = window.setTimeout(() => void poll(), 2000)
+        }
+      } catch (err: unknown) {
         if (!cancelled) setError(err instanceof Error ? err.message : "This gift link does not match a saved gift.")
-      })
+      }
+    }
+
+    void load()
     return () => {
       cancelled = true
+      if (pollTimer) window.clearTimeout(pollTimer)
     }
   }, [id])
 
@@ -144,9 +169,15 @@ function UnwrapPage() {
           {gift ? (
             <>
               <p className="eyebrow">For {gift.gift.recipientName}</p>
-              <h1>This is for you</h1>
-              <p className="lede">A festive gift is waiting.</p>
-              <p className="quiet">Watch the left sky. The parcel floats down from the moon.</p>
+              <h1>{gift.gift.status === "building" ? "Almost ready" : "This is for you"}</h1>
+              <p className="lede">
+                {gift.gift.status === "building" ? "Their page is still being prepared." : "A festive gift is waiting."}
+              </p>
+              {gift.gift.status === "building" ? (
+                <p className="quiet">You can wait a moment, or unwrap when you are ready. The preview updates when the page is ready.</p>
+              ) : (
+                <p className="quiet">Watch the left sky. The parcel floats down from the moon.</p>
+              )}
               <div className="actions">
                 <button className="primary" type="button" onClick={unwrap} disabled={phase === "opening"}>
                   {phase === "opening" ? "Opening" : "Unwrap"}
@@ -170,6 +201,7 @@ function Opened({
   onClaim: (event: MouseEvent<HTMLAnchorElement>) => void
 }) {
   const ready = gift.gift.status === "ready" && gift.gift.businessName
+  const building = gift.gift.status === "building"
   const pack = parsePackage(gift.gift.packageChoice, 1)
   return (
     <div className="opened">
@@ -181,8 +213,11 @@ function Opened({
         {gift.gift.hasGiftCard ? <GiftCard id={gift.gift.id} label={gift.gift.giftCardLabel} /> : null}
       </aside>
       <div className="opened-site">
-        <h1>{ready ? gift.gift.businessName : "A starter page"}</h1>
+        <h1>{ready ? gift.gift.businessName : building ? "Preparing their page" : "A starter page"}</h1>
         {ready && gift.gift.tagline ? <p className="lede">{gift.gift.tagline}</p> : null}
+        {building ? (
+          <p className="quiet">The personalised page is still filling in. This preview updates when it is ready.</p>
+        ) : null}
         {gift.gift.status === "fallback" ? (
           <div className="fallback">
             <p>The personalised page did not finish in time. The starter page is below, with a few names.</p>

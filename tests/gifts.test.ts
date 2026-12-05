@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileGiftStore, netlifyGiftStore } from "../src/server/blobs.ts"
 import { createPersonaliser } from "../src/server/personalise.ts"
-import { createGift, claimGift, getGift } from "../src/server/gifts.ts"
+import { buildGift, createGift, claimGift, getGift } from "../src/server/gifts.ts"
 import { localNames } from "../src/server/names.ts"
 import { chooseTemplate } from "../src/server/templates.ts"
 import { memoryStore } from "../src/server/store.ts"
@@ -13,6 +13,7 @@ import { deployUrlFor } from "../src/server/deploy.ts"
 import { resolveSiteUrl } from "../src/server/env.ts"
 import type { GiftRecord } from "../src/server/store.ts"
 import type { Personaliser } from "../src/server/personalise.ts"
+import type { CreateInput, GiftOptions } from "../src/server/gifts.ts"
 
 const idea = "A Saturday sourdough bakery for the neighbourhood"
 const note = "You keep talking about this. Here it is as a page."
@@ -43,7 +44,7 @@ afterEach(() => {
   restoreEnv()
 })
 
-function options(overrides: { siteUrl?: string; deployRepositoryUrl?: string | null; now?: () => string } = {}) {
+function options(overrides: { siteUrl?: string; deployRepositoryUrl?: string | null; now?: () => string; buildDeadlineMs?: number } = {}): GiftOptions {
   return {
     siteUrl: overrides.siteUrl ?? "https://gifts.example",
     deployRepositoryUrl:
@@ -51,7 +52,22 @@ function options(overrides: { siteUrl?: string; deployRepositoryUrl?: string | n
         ? "https://github.com/richardbotley/pitchmoon"
         : overrides.deployRepositoryUrl,
     now: overrides.now ?? (() => "2026-12-04T12:00:00.000Z"),
+    buildDeadlineMs: overrides.buildDeadlineMs,
   }
+}
+
+async function createAndBuild(
+  store: { get: (id: string) => Promise<GiftRecord | null>; put: (gift: GiftRecord) => Promise<void> },
+  personaliser: Personaliser,
+  input: CreateInput,
+  giftOptions: GiftOptions = options(),
+) {
+  const created = await createGift(store, input, giftOptions)
+  if (!created.ok) return created
+  await buildGift(store, personaliser, created.body.gift.id, giftOptions)
+  const body = await getGift(store, created.body.gift.id, giftOptions)
+  assert.ok(body)
+  return { ok: true as const, body }
 }
 
 describe("names and templates", () => {
@@ -71,6 +87,31 @@ describe("names and templates", () => {
 })
 
 describe("create, read, claim", () => {
+  it("returns a building gift without awaiting the personaliser", async () => {
+    saveEnv()
+    delete process.env.AGENT_RUNNERS_ENABLED
+    const store = memoryStore()
+    const created = await createGift(
+      store,
+      {
+        recipientName: "Ava",
+        businessIdea: idea,
+        note,
+        template: "shop",
+      },
+      options(),
+    )
+    assert.equal(created.ok, true)
+    if (!created.ok) return
+    assert.equal(created.body.gift.status, "building")
+    assert.equal(created.body.gift.businessName, null)
+    assert.match(created.body.url, /^https:\/\/gifts\.example\/g\/[0-9a-f-]{36}$/)
+    const saved = await store.get(created.body.gift.id)
+    assert.equal(saved?.status, "building")
+    assert.equal(saved?.source, "stub")
+    assert.equal(saved?.buildStartedAt, "2026-12-04T12:00:00.000Z")
+  })
+
   it("creates a ready gift with the stub and an escaped preview", async () => {
     saveEnv()
     delete process.env.AGENT_RUNNERS_ENABLED
@@ -82,7 +123,7 @@ describe("create, read, claim", () => {
       },
     })
     const store = memoryStore()
-    const created = await createGift(
+    const created = await createAndBuild(
       store,
       personaliser,
       {
@@ -123,7 +164,7 @@ describe("create, read, claim", () => {
 
   it("keeps an explicit starter when the idea suggests another", async () => {
     const store = memoryStore()
-    const created = await createGift(
+    const created = await createAndBuild(
       store,
       createPersonaliser(),
       { recipientName: "Ava", businessIdea: idea, note, template: "blog" },
@@ -142,7 +183,7 @@ describe("create, read, claim", () => {
         return { ok: false, reason: "timeout", message: "too slow" }
       },
     }
-    const created = await createGift(
+    const created = await createAndBuild(
       store,
       personaliser,
       { recipientName: "Ava", businessIdea: idea, note, template: "shop" },
@@ -163,6 +204,44 @@ describe("create, read, claim", () => {
     assert.equal(created.body.gift.deployUrl?.includes("#"), false)
   })
 
+  it("forces stub fallback when the build deadline elapses", async () => {
+    const store = memoryStore()
+    const personaliser: Personaliser = {
+      async personalise() {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        return {
+          ok: true,
+          source: "stub",
+          copy: {
+            businessName: "Too Late",
+            tagline: "Too late",
+            summary: "Too late",
+            highlight1: "a",
+            highlight2: "b",
+            highlight3: "c",
+            recipientName: "Ava",
+            note,
+            nameIdeas: ["Too Late"],
+            domainIdeas: ["toolate.com"],
+          },
+        }
+      },
+    }
+    const created = await createAndBuild(
+      store,
+      personaliser,
+      { recipientName: "Ava", businessIdea: idea, note, template: "shop" },
+      options({ buildDeadlineMs: 5 }),
+    )
+    assert.equal(created.ok, true)
+    if (!created.ok) return
+    assert.equal(created.body.gift.status, "fallback")
+    assert.equal(created.body.gift.businessName, null)
+    const saved = await store.get(created.body.gift.id)
+    assert.equal(saved?.source, "fallback")
+    assert.match(saved?.failureReason ?? "", /timed out/i)
+  })
+
   it("publishes only free names and reads them back without another lookup", async () => {
     const store = memoryStore()
     let calls = 0
@@ -171,7 +250,7 @@ describe("create, read, claim", () => {
         return { ok: false, reason: "timeout", message: "too slow" }
       },
     }
-    const created = await createGift(
+    const created = await createAndBuild(
       store,
       personaliser,
       { recipientName: "Ava", businessIdea: idea, note, template: "shop" },
@@ -208,7 +287,7 @@ describe("create, read, claim", () => {
         throw new Error("boom")
       },
     }
-    const created = await createGift(
+    const created = await createAndBuild(
       store,
       personaliser,
       { recipientName: "Ava", businessIdea: idea, note, template: "shop" },
@@ -221,10 +300,8 @@ describe("create, read, claim", () => {
 
   it("rejects a short idea and an unknown starter", async () => {
     const store = memoryStore()
-    const personaliser = createPersonaliser()
     const short = await createGift(
       store,
-      personaliser,
       { recipientName: "Ava", businessIdea: "Bakery", note, template: "shop" },
       options(),
     )
@@ -234,7 +311,6 @@ describe("create, read, claim", () => {
 
     const bad = await createGift(
       store,
-      personaliser,
       { recipientName: "Ava", businessIdea: idea, note, template: "forum" },
       options(),
     )
@@ -267,7 +343,7 @@ describe("deploy links and site url", () => {
     saveEnv()
     process.env.PITCHMOON_LOCAL_BLOBS = "1"
     const store = netlifyGiftStore("dev")
-    const created = await createGift(
+    const created = await createAndBuild(
       store,
       createPersonaliser(),
       { recipientName: "Ava", businessIdea: idea, note, template: "shop" },
@@ -286,7 +362,7 @@ describe("deploy links and site url", () => {
     const dir = mkdtempSync(join(tmpdir(), "pitchmoon-gifts-"))
     try {
       const store = fileGiftStore("dev", dir)
-      const created = await createGift(
+      const created = await createAndBuild(
         store,
         createPersonaliser(),
         { recipientName: "Ava", businessIdea: idea, note, template: "shop" },
