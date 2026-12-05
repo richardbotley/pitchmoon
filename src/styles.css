@@ -209,15 +209,13 @@ main { flex: 1; }
 .create-card .field { margin-top: 0; gap: 4px; min-width: 0; }
 .create-card .actions { margin-top: 10px; gap: 8px; }
 .create-card .name-row {
-  display: flex;
+  display: grid;
   gap: 10px;
   min-width: 0;
 }
 .create-card .name-row .field {
   margin-top: 0;
-  flex: 1 1 0;
   min-width: 0;
-  width: 0;
 }
 .create-card input[type="text"],
 .create-card input[type="url"],
@@ -292,6 +290,20 @@ main { flex: 1; }
     margin-top: 8px;
     justify-self: end;
     width: 100%;
+  }
+
+  .create-card .name-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .create-card .name-row .field {
+    overflow: hidden;
+  }
+
+  .create-card .name-row input {
+    display: block;
+    width: 100%;
+    min-width: 0;
   }
 }
 
