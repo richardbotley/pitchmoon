@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react"
 import { createRoot } from "react-dom/client"
 import { LandingScene, Snow } from "./landing-art.tsx"
 import { parsePackage } from "./server/package.ts"
@@ -227,9 +227,77 @@ function Opened({
             <p className="quiet">Deploying this page into your own account is not available from this host yet.</p>
           )}
           {claimNote ? <p className="quiet">{claimNote}</p> : null}
+          <GithubHelpForm giftId={gift.gift.id} />
         </section>
       </div>
     </div>
+  )
+}
+
+function GithubHelpForm({ giftId }: { giftId: string }) {
+  const [email, setEmail] = useState("")
+  const [status, setStatus] = useState<"idle" | "pending" | "ok" | "error">("idle")
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (status === "pending" || status === "ok") return
+    setStatus("pending")
+    const body = new URLSearchParams({
+      "form-name": "github-help",
+      "bot-field": "",
+      email: email.trim(),
+      giftId,
+    })
+    try {
+      const response = await fetch("/__forms.html", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString(),
+      })
+      setStatus(response.ok ? "ok" : "error")
+    } catch {
+      setStatus("error")
+    }
+  }
+
+  if (status === "ok") {
+    return (
+      <div className="github-help">
+        <p className="quiet">Thanks. We will email you with a short GitHub walkthrough.</p>
+      </div>
+    )
+  }
+
+  return (
+    <form className="github-help" name="github-help" onSubmit={onSubmit}>
+      <input type="hidden" name="form-name" value="github-help" />
+      <p className="github-help-lead">Need help setting up GitHub? Leave your email and we will guide you through it later.</p>
+      <p className="visually-hidden" aria-hidden="true">
+        <label>
+          Do not fill
+          <input name="bot-field" tabIndex={-1} autoComplete="off" />
+        </label>
+      </p>
+      <label className="field">
+        Email
+        <input
+          type="email"
+          name="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+          autoComplete="email"
+          placeholder="you@example.com"
+        />
+      </label>
+      <input type="hidden" name="giftId" value={giftId} />
+      <div className="actions">
+        <button className="secondary" type="submit" disabled={status === "pending"}>
+          {status === "pending" ? "Sending" : "Send me help"}
+        </button>
+      </div>
+      {status === "error" ? <p className="alert">The email could not be saved. Try again in a moment.</p> : null}
+    </form>
   )
 }
 
