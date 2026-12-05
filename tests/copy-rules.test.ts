@@ -46,6 +46,7 @@ describe("copy rules", () => {
       let text = readFileSync(join(root, relative), "utf8")
       text = text.replaceAll("https://www.netlify.com/img/deploy/button.svg", "")
       text = text.replaceAll("Deploy to Netlify", "")
+      text = text.replaceAll("/.netlify/images", "")
       text = text.replaceAll("Built on Netlify", "")
       text = text.replaceAll(
         "Netlify hosts this preview and publishes the page when you deploy it. After you claim the site, it lives in your account. You can buy a domain there when you want one.",

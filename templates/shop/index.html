@@ -90,6 +90,7 @@
         border: 1px solid rgba(107, 58, 31, 0.3);
       }
       .kicker { font-family: Outfit, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.72rem; margin: 0 0 8px; color: #8d3a45; }
+      .credit:has(a[href='']) { display: none; }
       .colophon {
         display: flex;
         gap: 10px;
@@ -142,6 +143,7 @@
     </main>
     <footer class="colophon">
       <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#24150e"/><circle cx="22" cy="10" r="5" fill="#f4e8d0"/><circle cx="24" cy="9" r="4" fill="#24150e"/><path d="M10 20c-3 0-4-4 0-5.4 4-1.4 4 5.4 0 5.4z" fill="#8d3a45"/></svg>
+      <p class="credit"><a href="{{creditHref}}">{{imageCredit}}</a></p>
       <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
     </footer>
     <script>

@@ -123,7 +123,7 @@ describe("starter templates", () => {
         assert.doesNotMatch(footer, new RegExp(env.NOTE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
         assert.match(html, /A note with the gift/)
         if (id === "shop") {
-          assert.match(html, /A gift from Richard, for Ava\./)
+          assert.match(html, /A gift for Ava, from Richard, made on Pitch Moon\./)
           assert.match(html, /Country loaves\. You can ask for this at Saturday Sourdough\./)
         }
         arts.push(html.match(/data:image\/svg\+xml[^"]+/)?.[0])

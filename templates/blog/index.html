@@ -32,6 +32,7 @@
       article.more-piece:has(h2:empty) { display: none; }
       h2 { font-size: 1.5rem; font-weight: 560; margin: 0 0 6px; }
       .dedication { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--rust); }
+      .credit:has(a[href='']) { display: none; }
       .colophon { display: flex; gap: 10px; align-items: center; padding: 24px 16px 40px; font-family: "IBM Plex Sans", sans-serif; }
       .mark { width: 22px; height: 22px; }
       @media (min-width: 720px) {
@@ -66,6 +67,7 @@
     </main>
     <footer class="colophon">
       <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#1c1915"/><circle cx="22" cy="10" r="5" fill="#fffdf8"/><circle cx="24" cy="9" r="4" fill="#1c1915"/><path d="M10 20c-3 0-4-4 0-5.4 4-1.4 4 5.4 0 5.4z" fill="#a3482d"/></svg>
+      <p class="credit"><a href="{{creditHref}}">{{imageCredit}}</a></p>
       <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
     </footer>
     <script>

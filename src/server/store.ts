@@ -20,6 +20,17 @@ export type GiftRecord = {
   previewHtml: string
   claimedAt: string | null
   failureReason: string | null
+  senderName?: string
+  answers?: string[]
+  packageChoice?: {
+    paper: string
+    shape: string
+    ribbon: string
+    balloon: string
+    paperSeed: number
+  }
+  hero?: { kind: "gateway" | "unsplash" | "svg"; url: string; credit: string; creditHref: string } | null
+  giftCard?: { label: string; linkCipher: string; codeCipher: string; deleted: boolean; reveals: number } | null
 }
 
 export interface GiftStore {

@@ -11,5 +11,7 @@
   "recipientName": "A friend",
   "note": "A first page for the launch.",
   "ribbon": "A gift for a friend, made on Pitch Moon.",
-  "artSrc": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 460'%3E%3Crect width='800' height='460' fill='%2314281F'/%3E%3C/svg%3E"
+  "artSrc": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 460'%3E%3Crect width='800' height='460' fill='%2314281F'/%3E%3C/svg%3E",
+  "imageCredit": "",
+  "creditHref": ""
 }

@@ -4,8 +4,11 @@ import { fieldsFromCopy } from "./copy.ts"
 import { starterChrome } from "./starter-fields.ts"
 import { deployUrlFor } from "./deploy.ts"
 import { domainCandidates, uncheckedDomain } from "./domains.ts"
+import { checkGiftLink, decryptSecret, encryptSecret, giftCardKey } from "./gift-card.ts"
 import { renderTemplate } from "./html.ts"
+import type { HeroImage } from "./images.ts"
 import { localNames } from "./names.ts"
+import { parsePackage, type PackageChoice } from "./package.ts"
 import type { Personaliser } from "./personalise.ts"
 import { isGiftId, type GiftRecord, type GiftStore } from "./store.ts"
 import { chooseTemplate, isTemplateId, templateDefaults, templateHtml } from "./templates.ts"
@@ -15,6 +18,10 @@ export type CreateInput = {
   businessIdea: unknown
   note: unknown
   template: unknown
+  senderName?: unknown
+  answers?: unknown
+  packageChoice?: unknown
+  giftCard?: unknown
 }
 
 export type GiftOptions = {
@@ -23,6 +30,7 @@ export type GiftOptions = {
   now?: () => string
   createId?: () => string
   checkDomains?: (hosts: string[]) => Promise<DomainCheck[]>
+  loadHero?: (input: { id: string; idea: string; answers: string[]; templateId: TemplateId; siteUrl: string }) => Promise<HeroImage | null>
 }
 
 export type CreateResult = { ok: true; body: GiftResponse } | { ok: false; status: number; error: string }
@@ -45,17 +53,27 @@ export async function createGift(
   const templateId = parsed.templateId
   const now = options.now ?? (() => new Date().toISOString())
   const id = options.createId?.() ?? crypto.randomUUID()
+  const card = sealGiftCard(parsed.giftCard)
+  if (!card.ok) return card
   const base = {
     recipientName: parsed.recipientName,
     businessIdea: parsed.businessIdea,
     note: parsed.note,
     templateId,
+    answers: parsed.answers,
   }
 
   let record: GiftRecord
   try {
     const result = await personaliser.personalise(base)
     if (result.ok) {
+      const hero = await options.loadHero?.({
+        id,
+        idea: parsed.businessIdea,
+        answers: parsed.answers,
+        templateId,
+        siteUrl: options.siteUrl,
+      }) ?? null
       record = {
         id,
         createdAt: now(),
@@ -63,6 +81,11 @@ export async function createGift(
         businessIdea: parsed.businessIdea,
         note: parsed.note,
         templateId,
+        senderName: parsed.senderName,
+        answers: parsed.answers,
+        packageChoice: parsed.packageChoice,
+        hero,
+        giftCard: card.card,
         status: "ready",
         source: result.source,
         businessName: result.copy.businessName,
@@ -71,18 +94,18 @@ export async function createGift(
         highlights: [result.copy.highlight1, result.copy.highlight2, result.copy.highlight3],
         nameIdeas: result.copy.nameIdeas,
         domainIdeas: result.copy.domainIdeas,
-        previewHtml: renderGiftPreview(templateId, fieldsFromCopy(result.copy), parsed.businessIdea),
+        previewHtml: renderGiftPreview(templateId, fieldsFromCopy(result.copy), parsed.businessIdea, parsed.senderName, hero),
         claimedAt: null,
         failureReason: null,
       }
     } else {
       console.error(`personalisation fallback: ${result.message}`)
-      record = fallbackRecord(id, now(), parsed, result.message)
+      record = fallbackRecord(id, now(), parsed, result.message, card.card)
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : "Personalisation failed."
     console.error(`personalisation fallback: ${message}`)
-    record = fallbackRecord(id, now(), parsed, message)
+    record = fallbackRecord(id, now(), parsed, message, card.card)
   }
 
   await store.put(record)
@@ -114,20 +137,25 @@ export async function previewHtml(store: GiftStore, id: string): Promise<string 
   return record.previewHtml
 }
 
-function renderGiftPreview(templateId: TemplateId, fields: SiteFields, seedText: string): string {
+function renderGiftPreview(templateId: TemplateId, fields: SiteFields, seedText: string, sender = "", hero: HeroImage | null = null): string {
   const defaults = templateDefaults(templateId)
+  const chrome = starterChrome(fields, templateId, seedText, sender)
   return renderTemplate(templateHtml(templateId), {
     ...defaults,
     ...fields,
-    ...starterChrome(fields, templateId, seedText),
+    ...chrome,
+    artSrc: hero?.url || chrome.artSrc,
+    imageCredit: hero?.credit ?? "",
+    creditHref: hero?.creditHref ?? "",
   })
 }
 
 function fallbackRecord(
   id: string,
   createdAt: string,
-  parsed: { recipientName: string; businessIdea: string; note: string; templateId: TemplateId },
+  parsed: ParsedGift,
   message: string,
+  giftCard: GiftRecord["giftCard"] = null,
 ): GiftRecord {
   const names = localNames(parsed.businessIdea)
   const defaults = templateDefaults(parsed.templateId)
@@ -138,6 +166,11 @@ function fallbackRecord(
     businessIdea: parsed.businessIdea,
     note: parsed.note,
     templateId: parsed.templateId,
+    senderName: parsed.senderName,
+    answers: parsed.answers,
+    packageChoice: parsed.packageChoice,
+    hero: null,
+    giftCard,
     status: "fallback",
     source: "fallback",
     businessName: null,
@@ -154,7 +187,7 @@ function fallbackRecord(
 
 async function toResponse(record: GiftRecord, options: GiftOptions): Promise<GiftResponse> {
   const siteUrl = options.siteUrl.replace(/\/+$/, "")
-  const hosts = domainCandidates(record.businessIdea, record.businessName)
+  const hosts = domainCandidates([record.businessIdea, ...(record.answers ?? [])].filter(Boolean).join(" "), record.businessName)
   const domains = options.checkDomains ? await options.checkDomains(hosts) : hosts.map(uncheckedDomain)
   return {
     url: `${siteUrl}/g/${record.id}`,
@@ -171,19 +204,34 @@ async function toResponse(record: GiftRecord, options: GiftOptions): Promise<Gif
       domains,
       artSvg: starterArt(directionFor(record.templateId, record.businessIdea), hashText(record.businessIdea)),
       claimedAt: record.claimedAt,
-      deployUrl: deployUrlFor(record, options.deployRepositoryUrl ?? undefined),
+      deployUrl: deployUrlFor(record, options.deployRepositoryUrl ?? undefined, siteUrl),
+      senderName: record.senderName ?? "",
+      hasGiftCard: Boolean(record.giftCard && !record.giftCard.deleted && (record.giftCard.codeCipher || record.giftCard.linkCipher)),
+      giftCardLabel: record.giftCard?.deleted ? "" : record.giftCard?.label ?? "",
+      packageChoice: publicPackage(record),
+      hero: record.hero?.kind === "svg" ? null : record.hero ?? null,
     },
   }
 }
 
-function parseInput(input: CreateInput):
-  | { ok: true; recipientName: string; businessIdea: string; note: string; templateId: TemplateId }
-  | { ok: false; status: number; error: string } {
+type ParsedGift = {
+  recipientName: string
+  businessIdea: string
+  note: string
+  templateId: TemplateId
+  senderName: string
+  answers: string[]
+  packageChoice: PackageChoice
+  giftCard: { label: string; link: string; code: string }
+}
+
+function parseInput(input: CreateInput): { ok: true } & ParsedGift | { ok: false; status: number; error: string } {
   const recipientName = cleanLine(input.recipientName)
   const businessIdea = cleanLine(input.businessIdea)
   const note = cleanNote(input.note)
+  const senderName = cleanLine(input.senderName)
   if (!recipientName) return { ok: false, status: 400, error: "Enter their name." }
-  if (recipientName.length > LIMITS.name) return { ok: false, status: 400, error: "That name is too long." }
+  if (recipientName.length > LIMITS.name || senderName.length > LIMITS.name) return { ok: false, status: 400, error: "That name is too long." }
   if (businessIdea.length < 8) return { ok: false, status: 400, error: "Describe the idea in a few words." }
   if (businessIdea.length > LIMITS.idea) return { ok: false, status: 400, error: "That idea is too long." }
   if (!note) return { ok: false, status: 400, error: "Add a short note." }
@@ -199,7 +247,105 @@ function parseInput(input: CreateInput):
     return { ok: false, status: 400, error: "Pick a starter." }
   }
 
-  return { ok: true, recipientName, businessIdea, note, templateId }
+  const answers = parseAnswers(input.answers)
+  if (!answers.ok) return answers
+  const giftCard = parseGiftCard(input.giftCard)
+  if (!giftCard.ok) return giftCard
+
+  return {
+    ok: true,
+    recipientName,
+    businessIdea,
+    note,
+    templateId,
+    senderName,
+    answers: answers.answers,
+    packageChoice: parsePackage(input.packageChoice, hashText(`${recipientName} ${businessIdea}`)),
+    giftCard: giftCard.card,
+  }
+}
+
+function parseAnswers(value: unknown): { ok: true; answers: string[] } | { ok: false; status: number; error: string } {
+  if (value === undefined || value === null) return { ok: true, answers: [] }
+  if (!Array.isArray(value)) return { ok: false, status: 400, error: "Answers should be a short list." }
+  if (value.length > 5) return { ok: false, status: 400, error: "That is too many answers." }
+  const answers = value.map((item) => cleanLine(item)).filter(Boolean)
+  if (answers.some((answer) => answer.length > 240)) return { ok: false, status: 400, error: "One of those answers is too long." }
+  return { ok: true, answers }
+}
+
+function parseGiftCard(value: unknown): { ok: true; card: ParsedGift["giftCard"] } | { ok: false; status: number; error: string } {
+  const empty = { label: "", link: "", code: "" }
+  if (value === undefined || value === null) return { ok: true, card: empty }
+  if (typeof value !== "object") return { ok: false, status: 400, error: "The gift card could not be read." }
+  const record = value as Record<string, unknown>
+  const label = cleanLine(record.label).slice(0, 80)
+  const link = cleanLine(record.link)
+  const code = cleanLine(record.code)
+  if (link.length > 400 || code.length > 200) return { ok: false, status: 400, error: "That gift card is too long." }
+  if (link) {
+    const checked = checkGiftLink(link)
+    if (!checked.ok) return { ok: false, status: 400, error: checked.error }
+  }
+  return { ok: true, card: { label, link, code } }
+}
+
+function sealGiftCard(card: ParsedGift["giftCard"]): { ok: true; card: GiftRecord["giftCard"] } | { ok: false; status: number; error: string } {
+  if (!card.link && !card.code) return { ok: true, card: null }
+  const key = giftCardKey()
+  if (!key) return { ok: false, status: 400, error: "Gift cards are turned off on this site." }
+  return {
+    ok: true,
+    card: {
+      label: card.label,
+      linkCipher: card.link ? encryptSecret(card.link, key) : "",
+      codeCipher: card.code ? encryptSecret(card.code, key) : "",
+      deleted: false,
+      reveals: 0,
+    },
+  }
+}
+
+export async function revealGiftCard(store: GiftStore, id: string): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; status: number; error: string }> {
+  if (!isGiftId(id)) return { ok: false, status: 404, error: "This gift link does not match a saved gift." }
+  const record = await store.get(id)
+  if (!record?.giftCard || record.giftCard.deleted) return { ok: false, status: 404, error: "There is no gift card on this gift." }
+  if (record.giftCard.reveals >= 12) return { ok: false, status: 429, error: "This gift card has been opened too many times." }
+  const key = giftCardKey()
+  if (!key) return { ok: false, status: 400, error: "Gift cards are turned off on this site." }
+  const link = record.giftCard.linkCipher ? decryptSecret(record.giftCard.linkCipher, key) : ""
+  const code = record.giftCard.codeCipher ? decryptSecret(record.giftCard.codeCipher, key) : ""
+  if (record.giftCard.linkCipher && link === null) return { ok: false, status: 400, error: "The gift card could not be opened." }
+  if (record.giftCard.codeCipher && code === null) return { ok: false, status: 400, error: "The gift card could not be opened." }
+  record.giftCard.reveals += 1
+  await store.put(record)
+  console.error(`gift card revealed ${record.id}`)
+  const checked = link ? checkGiftLink(link) : null
+  return {
+    ok: true,
+    body: {
+      label: record.giftCard.label,
+      link: link || "",
+      linkHost: checked && checked.ok ? checked.host : "",
+      linkTrusted: checked && checked.ok ? checked.trusted : false,
+      code: code || "",
+      warning: "Pitch Moon did not buy this card or check the balance. Check the sender and the site before you redeem. Treat the gift link like cash.",
+    },
+  }
+}
+
+export async function deleteGiftCard(store: GiftStore, id: string): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  if (!isGiftId(id)) return { ok: false, status: 404, error: "This gift link does not match a saved gift." }
+  const record = await store.get(id)
+  if (!record?.giftCard) return { ok: false, status: 404, error: "There is no gift card on this gift." }
+  record.giftCard = { label: "", linkCipher: "", codeCipher: "", deleted: true, reveals: record.giftCard.reveals }
+  await store.put(record)
+  console.error(`gift card deleted ${record.id}`)
+  return { ok: true }
+}
+
+function publicPackage(record: GiftRecord): PackageChoice {
+  return parsePackage(record.packageChoice, hashText(record.id || record.businessIdea))
 }
 
 function cleanLine(value: unknown): string {

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react"
 import { createRoot } from "react-dom/client"
+import { ParcelScene } from "./parcel.tsx"
+import { parsePackage } from "./server/package.ts"
 import { Shell } from "./shell.tsx"
 import type { GiftResponse } from "./types.ts"
 import "./styles.css"
@@ -73,12 +75,12 @@ function UnwrapPage() {
     const narrow = isNarrow()
     play(unwrapSound.current)
     if (reduce || narrow) {
-      setPhase("open")
+      window.setTimeout(() => setPhase("open"), 400)
       return
     }
     setPhase("opening")
     window.setTimeout(() => play(riseSound.current), 280)
-    window.setTimeout(() => setPhase("open"), 1100)
+    window.setTimeout(() => setPhase("open"), 3500)
   }
 
   async function onClaim(event: MouseEvent<HTMLAnchorElement>) {
@@ -124,18 +126,7 @@ function UnwrapPage() {
             <>
               <h1>This is for you</h1>
               <p className="lede">A Christmas gift is waiting.</p>
-              <div className={phase === "opening" ? "stage is-opening" : "stage"}>
-                <div className="moon" aria-hidden="true" />
-                <div className="balloon" aria-hidden="true" />
-                <div className="gift" aria-hidden="true">
-                  <span className="bow">
-                    <i />
-                    <i />
-                  </span>
-                  <span className="ribbon-v" />
-                  <span className="ribbon-h" />
-                </div>
-              </div>
+              <ParcelScene choice={parsePackage(gift.gift.packageChoice, 1)} mode={phase === "opening" ? "float" : "still"} />
               <button className="primary" type="button" onClick={unwrap}>
                 Unwrap
               </button>
@@ -159,14 +150,26 @@ function Opened({
   onClaim: (event: MouseEvent<HTMLAnchorElement>) => void
 }) {
   const ready = gift.gift.status === "ready" && gift.gift.businessName
-  const art = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(gift.gift.artSvg)}`
+  const hero = heroSrc(gift)
   return (
     <>
-      <img className="idea-art" alt="" src={art} />
+      <img className="idea-art" alt="" src={hero.src} onError={(event) => { if (hero.fallback) event.currentTarget.src = hero.fallback }} />
+      {gift.gift.hero?.credit ? (
+        <p className="quiet">
+          {gift.gift.hero.creditHref ? (
+            <a href={gift.gift.hero.creditHref} target="_blank" rel="noopener noreferrer">
+              {gift.gift.hero.credit}
+            </a>
+          ) : (
+            gift.gift.hero.credit
+          )}
+        </p>
+      ) : null}
       <h1>{ready ? gift.gift.businessName : "A starter page"}</h1>
       {ready && gift.gift.tagline ? <p className="lede">{gift.gift.tagline}</p> : null}
       <p className="eyebrow">A note for you</p>
       <p className="note">{gift.gift.note}</p>
+      {gift.gift.hasGiftCard ? <GiftCard id={gift.gift.id} label={gift.gift.giftCardLabel} /> : null}
       <h2>Domain ideas</h2>
       <p className="quiet">A live check says whether a name looks free. Unknown means the check did not answer.</p>
       <ul className="domain-table">
@@ -208,6 +211,72 @@ function Opened({
         <p>{EXPLAINER}</p>
       </section>
     </>
+  )
+}
+
+function heroSrc(gift: GiftResponse): { src: string; fallback: string } {
+  const hero = gift.gift.hero
+  const svg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(gift.gift.artSvg)}`
+  if (!hero?.url || hero.kind === "svg") return { src: svg, fallback: "" }
+  if (hero.kind === "unsplash") return { src: hero.url, fallback: svg }
+  const cdn = `/.netlify/images?url=${encodeURIComponent(hero.url)}&w=1200&fm=webp`
+  return { src: cdn, fallback: hero.url }
+}
+
+function GiftCard({ id, label }: { id: string; label: string }) {
+  const [open, setOpen] = useState<{ label: string; link: string; linkHost: string; linkTrusted: boolean; code: string; warning: string } | null>(null)
+  const [gone, setGone] = useState(false)
+  const [error, setError] = useState("")
+  if (gone) return <p className="quiet">The gift card was deleted from this gift.</p>
+  async function reveal() {
+    setError("")
+    const response = await fetch(`/api/gifts/${id}/card`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reveal" }) })
+    const body = (await response.json()) as { error?: string; label?: string; link?: string; linkHost?: string; linkTrusted?: boolean; code?: string; warning?: string }
+    if (!response.ok) {
+      setError(body.error || "The gift card could not be opened.")
+      return
+    }
+    setOpen({
+      label: body.label || label,
+      link: body.link || "",
+      linkHost: body.linkHost || "",
+      linkTrusted: Boolean(body.linkTrusted),
+      code: body.code || "",
+      warning: body.warning || "",
+    })
+  }
+  async function remove() {
+    await fetch(`/api/gifts/${id}/card`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "delete" }) })
+    setGone(true)
+    setOpen(null)
+  }
+  return (
+    <section className="gift-card">
+      <h2>Gift card</h2>
+      <p className="quiet">{label || "Included with this gift."} Pitch Moon did not buy this card or check the balance. Treat the gift link like cash.</p>
+      {!open ? (
+        <button className="secondary" type="button" onClick={() => void reveal()}>
+          Reveal
+        </button>
+      ) : (
+        <>
+          {open.warning ? <p>{open.warning}</p> : null}
+          {open.link ? (
+            <p>
+              <a href={open.link} target="_blank" rel="noopener noreferrer nofollow">
+                Open the link
+              </a>
+              {open.linkTrusted ? null : <span className="quiet"> Check this host before you open it: {open.linkHost}</span>}
+            </p>
+          ) : null}
+          {open.code ? <p className="code">{open.code}</p> : null}
+          <button className="secondary" type="button" onClick={() => void remove()}>
+            Delete after I copy it
+          </button>
+        </>
+      )}
+      {error ? <p className="alert">{error}</p> : null}
+    </section>
   )
 }
 

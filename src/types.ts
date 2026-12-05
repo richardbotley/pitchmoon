@@ -44,6 +44,17 @@ export type GiftPublic = {
   artSvg: string
   claimedAt: string | null
   deployUrl: string | null
+  senderName: string
+  hasGiftCard: boolean
+  giftCardLabel: string
+  packageChoice: {
+    paper: string
+    shape: string
+    ribbon: string
+    balloon: string
+    paperSeed: number
+  }
+  hero: { kind: "gateway" | "unsplash" | "svg"; url: string; credit: string; creditHref: string } | null
 }
 
 export type GiftResponse = {

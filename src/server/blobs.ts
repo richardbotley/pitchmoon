@@ -104,3 +104,55 @@ function cacheKey(key: string): string {
 function isMissingBlobsEnvironment(err: unknown): boolean {
   return err instanceof Error && err.name === "MissingBlobsEnvironmentError"
 }
+
+export type BinaryAsset = { bytes: Uint8Array; mime: string }
+
+export interface BinaryStore {
+  get(key: string): Promise<BinaryAsset | null>
+  put(key: string, bytes: Uint8Array, mime: string): Promise<void>
+}
+
+export function netlifyAssetStore(deployContext?: string | null): BinaryStore {
+  const context = deployContext || readEnv("CONTEXT") || "dev"
+  const storeName = `heroes-${context}`.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 64)
+  if (readEnv("PITCHMOON_LOCAL_BLOBS") === "1") return fileAssetStore(storeName)
+  try {
+    const store = getStore({ name: storeName, consistency: "strong" })
+    return {
+      async get(key) {
+        const value = (await store.get(assetKey(key), { type: "json" })) as { mime?: string; data?: string } | null
+        if (!value?.data || !value.mime) return null
+        return { bytes: Buffer.from(value.data, "base64"), mime: value.mime }
+      },
+      async put(key, bytes, mime) {
+        await store.setJSON(assetKey(key), { mime, data: Buffer.from(bytes).toString("base64") })
+      },
+    }
+  } catch (err) {
+    if (!isMissingBlobsEnvironment(err)) throw err
+    return fileAssetStore(storeName)
+  }
+}
+
+function fileAssetStore(storeName: string): BinaryStore {
+  const dir = join(process.cwd(), ".netlify", "blobs-local", storeName)
+  return {
+    async get(key) {
+      try {
+        const value = JSON.parse(readFileSync(join(dir, assetKey(key)), "utf8")) as { mime?: string; data?: string }
+        if (!value.data || !value.mime) return null
+        return { bytes: Buffer.from(value.data, "base64"), mime: value.mime }
+      } catch {
+        return null
+      }
+    },
+    async put(key, bytes, mime) {
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, assetKey(key)), JSON.stringify({ mime, data: Buffer.from(bytes).toString("base64") }))
+    },
+  }
+}
+
+function assetKey(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9._-]/g, "_").slice(0, 180)
+}

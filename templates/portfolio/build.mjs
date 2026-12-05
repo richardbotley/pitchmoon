@@ -25,7 +25,7 @@ function sentence(title, name) {
 
 function ribbon(recipient, sender) {
   const who = recipient.trim() || "you"
-  if (sender.trim()) return `A gift from ${sender.trim()}, for ${who}.`
+  if (sender.trim()) return `A gift for ${who}, from ${sender.trim()}, made on Pitch Moon.`
   return `A gift for ${who}, made on Pitch Moon.`
 }
 
@@ -62,7 +62,9 @@ const fields = {
   note: pick(process.env.NOTE, defaults.note),
   hours: personalised ? pick(process.env.HOURS, "") : pick(process.env.HOURS, defaults.hours),
   ribbon: ribbon(pick(process.env.RECIPIENT_NAME, defaults.recipientName), process.env.SENDER_NAME || ""),
-  artSrc: artDataUri(
+  imageCredit: pick(process.env.IMAGE_CREDIT, ""),
+  creditHref: pick(process.env.CREDIT_HREF, ""),
+  artSrc: pick(process.env.IMAGE_URL, "") || artDataUri(
     starterArt(
       process.env.DIRECTION || DIRECTION[STARTER],
       process.env.ART_SEED ? Number(process.env.ART_SEED) : hashText(`${name} ${pick(process.env.SUMMARY, defaults.summary)}`),

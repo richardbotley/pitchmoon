@@ -6,6 +6,7 @@ export type CopyInput = {
   businessIdea: string
   note: string
   templateId: TemplateId
+  answers?: string[]
 }
 
 export function stubCopy(input: CopyInput): SiteCopy {
@@ -20,7 +21,7 @@ export function stubCopy(input: CopyInput): SiteCopy {
     businessName,
     tagline: taglineFor(input.templateId, businessName, idea),
     summary: clip(`${businessName} starts here. ${capitalise(sentence)}`, 320),
-    highlight1: clip(words.slice(0, 3).join(" ") || focus, 80),
+    highlight1: clip(firstAnswer(input.answers) || words.slice(0, 3).join(" ") || focus, 80),
     highlight2: secondLine(input.templateId),
     highlight3: thirdLine(input.templateId),
     recipientName: clip(input.recipientName, 80),
@@ -63,6 +64,14 @@ function thirdLine(templateId: TemplateId): string {
   if (templateId === "portfolio") return "A way to get in touch"
   if (templateId === "waitlist") return "Nothing before then"
   return "One main essay"
+}
+
+function firstAnswer(answers: string[] | undefined): string {
+  for (const answer of answers ?? []) {
+    const clean = answer.replace(/\s+/g, " ").trim()
+    if (clean) return clean
+  }
+  return ""
 }
 
 function capitalise(value: string): string {
