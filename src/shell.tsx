@@ -5,7 +5,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <>
       <header className="site-header">
         <a className="wordmark" href="/">
-          <Star />
+          <Logo />
           <span>Pitchmoon</span>
         </a>
         <p>A Christmas gift</p>
@@ -18,10 +18,14 @@ export function Shell({ children }: { children: ReactNode }) {
   )
 }
 
-function Star() {
+function Logo() {
   return (
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-      <path fill="#c6a15b" d="M8 0 L9.2 6.2 L16 8 L9.2 9.8 L8 16 L6.8 9.8 L0 8 L6.8 6.2 Z" />
+    <svg className="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+      <circle cx="22" cy="9" r="6" fill="#f6f1e7" />
+      <circle cx="24.4" cy="8" r="5" fill="#14281f" />
+      <path d="M10 20c-3.4 0-4.4-4.6 0-6.1 4.4-1.5 4.4 6.1 0 6.1z" fill="#8d3a45" />
+      <path d="M8.6 20.2 L10 22.4 L11.4 20.2 Z" fill="#c6a15b" />
+      <path d="M10 22.4 C11.4 25.2 8 27.2 10.6 30" fill="none" stroke="#f6f1e7" strokeWidth="0.9" />
     </svg>
   )
 }

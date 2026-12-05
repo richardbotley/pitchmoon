@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { getStore } from "@netlify/blobs"
 import { readEnv } from "./env.ts"
+import type { TextCache } from "./rdap.ts"
 import { giftsStoreName, isGiftId, isGiftRecord, type GiftRecord, type GiftStore } from "./store.ts"
 
 let warnedAboutLocalStore = false
@@ -53,6 +54,51 @@ export function fileGiftStore(context: string, directory = join(process.cwd(), "
       writeFileSync(join(dir, `${gift.id}.json`), JSON.stringify(gift))
     },
   }
+}
+
+export function netlifyTextCache(name: string, deployContext?: string | null): TextCache {
+  const context = deployContext || readEnv("CONTEXT") || "dev"
+  const storeName = `${name}-${context}`.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 64)
+  if (readEnv("PITCHMOON_LOCAL_BLOBS") === "1") return fileTextCache(storeName)
+  try {
+    const store = getStore({ name: storeName, consistency: "strong" })
+    return {
+      async get(key) {
+        const value = (await store.get(cacheKey(key), { type: "json" })) as { value?: string; expiresAt?: number } | null
+        if (!value || typeof value.expiresAt !== "number" || value.expiresAt <= Date.now()) return null
+        return typeof value.value === "string" ? value.value : null
+      },
+      async set(key, value, ttlMs) {
+        await store.setJSON(cacheKey(key), { value, expiresAt: Date.now() + ttlMs })
+      },
+    }
+  } catch (err) {
+    if (!isMissingBlobsEnvironment(err)) throw err
+    return fileTextCache(storeName)
+  }
+}
+
+function fileTextCache(storeName: string): TextCache {
+  const dir = join(process.cwd(), ".netlify", "blobs-local", storeName)
+  return {
+    async get(key) {
+      try {
+        const value = JSON.parse(readFileSync(join(dir, cacheKey(key)), "utf8")) as { value?: string; expiresAt?: number }
+        if (typeof value.expiresAt !== "number" || value.expiresAt <= Date.now()) return null
+        return typeof value.value === "string" ? value.value : null
+      } catch {
+        return null
+      }
+    },
+    async set(key, value, ttlMs) {
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, cacheKey(key)), JSON.stringify({ value, expiresAt: Date.now() + ttlMs }))
+    },
+  }
+}
+
+function cacheKey(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9._-]/g, "_").slice(0, 180)
 }
 
 function isMissingBlobsEnvironment(err: unknown): boolean {

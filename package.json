@@ -4,18 +4,21 @@
   "type": "module",
   "description": "Give a one-page website as a Christmas gift.",
   "scripts": {
-    "dev": "node scripts/embed-templates.mjs && rm -rf dist && vite",
+    "dev": "bash scripts/dev.sh",
+    "dev:vite": "vite --port 5173 --strictPort",
     "build": "node scripts/embed-templates.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node scripts/embed-templates.mjs && node --experimental-strip-types --test tests/*.test.ts",
     "embed": "node scripts/embed-templates.mjs"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "@netlify/blobs": "11.1.12",
     "@netlify/functions": "6.1.2",
+    "@netlify/server": "^0.1.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -25,6 +28,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "netlify-cli": "^27.23.0",
     "typescript": "6.0.3",
     "vite": "8.4.1"
   }
