@@ -61,6 +61,7 @@ describe("copy rules", () => {
         "Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.",
         "",
       )
+      text = text.replaceAll("Netlify Server", "")
       text = text.replaceAll(
         "Netlify hosts this preview and publishes the page when you deploy it. After you claim the site, it lives in your account. You can buy a domain there when you want one.",
         "",

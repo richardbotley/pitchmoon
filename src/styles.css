@@ -542,6 +542,91 @@ a.inline { color: var(--berry-deep); }
     0 18px 36px rgba(16, 36, 28, 0.12);
 }
 
+.opened-kicker {
+  margin-bottom: 4px;
+}
+
+.made-for {
+  margin-top: 10px;
+}
+
+.how-made {
+  margin: 18px 0 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.how-made summary {
+  cursor: pointer;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 1.15rem;
+  list-style: none;
+}
+
+.how-made summary::-webkit-details-marker {
+  display: none;
+}
+
+.how-made summary::after {
+  content: " +";
+  color: var(--muted);
+}
+
+.how-made[open] summary::after {
+  content: " −";
+}
+
+.how-made ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.how-made li {
+  display: grid;
+  gap: 2px;
+}
+
+.how-made strong {
+  font-family: Outfit, "Avenir Next", sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.how-made span {
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .opened .gift-tag {
+    animation: tag-settle 700ms ease both;
+  }
+
+  .opened-site > .opened-kicker,
+  .opened-site > h1,
+  .opened-site > .lede {
+    animation: fade-rise 560ms ease both;
+  }
+
+  .opened-site > h1 { animation-delay: 80ms; }
+  .opened-site > .lede { animation-delay: 140ms; }
+  .preview-shell { animation: fade-rise 700ms ease both; animation-delay: 180ms; }
+}
+
+@keyframes tag-settle {
+  from { opacity: 0; transform: rotate(-2.5deg) translateY(10px); }
+  to { opacity: 1; transform: rotate(-2.5deg) translateY(0); }
+}
+
+@keyframes fade-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
 .frame {
   display: block;
   width: 100%;
@@ -775,7 +860,11 @@ a.inline { color: var(--berry-deep); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gift-tag { transform: none; }
+  .gift-tag { transform: none; animation: none; }
+  .opened-site > .opened-kicker,
+  .opened-site > h1,
+  .opened-site > .lede,
+  .preview-shell { animation: none; }
 }
 
 .site-footer {

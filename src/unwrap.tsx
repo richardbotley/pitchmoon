@@ -213,6 +213,7 @@ function Opened({
         {gift.gift.hasGiftCard ? <GiftCard id={gift.gift.id} label={gift.gift.giftCardLabel} /> : null}
       </aside>
       <div className="opened-site">
+        <p className="eyebrow opened-kicker">{ready ? "Unwrapped" : building ? "Almost ready" : "A starter"}</p>
         <h1>{ready ? gift.gift.businessName : building ? "Preparing their page" : "A starter page"}</h1>
         {ready && gift.gift.tagline ? <p className="lede">{gift.gift.tagline}</p> : null}
         {building ? (
@@ -234,6 +235,13 @@ function Opened({
         <div className="preview-shell">
           <iframe className="frame" title="Preview of the site" src={`/preview/${gift.gift.id}`} />
         </div>
+        {ready ? (
+          <p className="quiet made-for">
+            {gift.gift.businessName} was made for {gift.gift.recipientName}
+            {gift.gift.senderName ? `, from ${gift.gift.senderName}` : ""}.
+          </p>
+        ) : null}
+        <HowThisWasMade gift={gift.gift} />
         <section className="domain-ideas">
           <h2>Domain ideas</h2>
           <p className="quiet">Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.</p>
@@ -266,6 +274,60 @@ function Opened({
         </section>
       </div>
     </div>
+  )
+}
+
+function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
+  const building = gift.status === "building"
+  const primitives = gift.buildPrimitives
+  const duration =
+    typeof gift.buildDurationMs === "number" && gift.buildDurationMs > 0
+      ? gift.buildDurationMs < 1000
+        ? `${gift.buildDurationMs} ms`
+        : `${(gift.buildDurationMs / 1000).toFixed(gift.buildDurationMs < 10_000 ? 1 : 0)} s`
+      : null
+  const gateway = Boolean(primitives?.exampleCopy || gift.hero?.kind === "gateway")
+  return (
+    <details className="how-made">
+      <summary>How this was made</summary>
+      {building ? (
+        <p className="quiet">The background build is still running. This list fills in when the page is ready.</p>
+      ) : (
+        <ul>
+          <li>
+            <strong>Netlify Server</strong>
+            <span>Saved the gift and kept the build alive after the create response.</span>
+          </li>
+          <li>
+            <strong>Agent Runner</strong>
+            <span>{primitives?.agentRunner ? "Wrote the page copy in the background." : "Not used for this gift."}</span>
+          </li>
+          <li>
+            <strong>AI Gateway</strong>
+            <span>
+              {gateway
+                ? `Used for ${[
+                    primitives?.exampleCopy ? "example copy" : null,
+                    gift.hero?.kind === "gateway" ? "the hero image" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" and ")}.`
+                : "Not used for this gift."}
+            </span>
+          </li>
+          <li>
+            <strong>Blobs</strong>
+            <span>Stored the gift record{gift.hero ? " and image" : ""}.</span>
+          </li>
+          {duration ? (
+            <li>
+              <strong>Build time</strong>
+              <span>{duration}</span>
+            </li>
+          ) : null}
+        </ul>
+      )}
+    </details>
   )
 }
 

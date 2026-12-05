@@ -50,16 +50,23 @@
         font-weight: 560;
       }
       .cta:hover { background: #0a1812; }
+      .site-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 16px; font-size: 0.9rem; border-bottom: 1px solid rgba(28, 36, 31, 0.15); }
+      .site-nav a { text-decoration: none; color: var(--ink); }
+      .contact { margin: 8px 16px 8px; padding: 18px; border: 1px solid var(--ink); }
+      .contact h2 { font-family: "Instrument Serif", Georgia, serif; font-size: 1.8rem; font-weight: 400; margin: 0 0 8px; }
+      .contact p { margin: 0 0 14px; }
       .dedication { margin-top: 28px; padding-top: 12px; }
       .kicker { letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.72rem; margin: 0 0 8px; }
       .credit:has(a[href='']) { display: none; }
-      .colophon { display: flex; gap: 10px; align-items: center; padding: 28px 16px 40px; }
+      .colophon { display: grid; gap: 10px; padding: 28px 16px 40px; border-top: 1px solid rgba(28, 36, 31, 0.15); background: linear-gradient(180deg, transparent, rgba(16, 36, 28, 0.05)); }
+      .colophon-top { display: flex; gap: 10px; align-items: center; }
+      .footer-note { margin: 0; max-width: 34rem; }
       .mark { width: 22px; height: 22px; }
       @media (min-width: 860px) {
         .layout { grid-template-columns: 0.9fr 1.1fr; min-height: 100vh; }
         .panel { background: var(--pine); }
         .panel img { height: 100%; min-height: 100vh; object-fit: contain; object-position: center; }
-        .intro, .work { padding: 48px 6vw; }
+        .intro, .work, .site-nav, .colophon, .contact { padding-left: 6vw; padding-right: 6vw; }
       }
       @media (prefers-reduced-motion: reduce) {
         .ribbon, article h2 { transition: none; }
@@ -73,7 +80,12 @@
     <div class="layout">
       <div class="panel"><img src="{{artSrc}}" alt="" /></div>
       <div>
-        <section class="intro">
+        <nav class="site-nav" aria-label="Page">
+          <a href="#home">{{navHome}}</a>
+          <a href="#work">{{navMid}}</a>
+          <a href="#contact">{{navContact}}</a>
+        </nav>
+        <section class="intro" id="home">
           <h1>{{businessName}}</h1>
           <p class="tag">{{tagline}}</p>
           <p class="summary">{{summary}}</p>
@@ -85,10 +97,19 @@
           <article class="reveal"><p class="index">03</p><div><h2>{{highlight3}}</h2><p>{{body3}}</p></div></article>
         </section>
         <p style="padding: 0 16px 8px"><a class="cta" href="#work">{{ctaLabel}}</a></p>
+        <section class="contact reveal" id="contact">
+          <p class="kicker">Contact</p>
+          <h2>{{contactHeading}}</h2>
+          <p>{{contactBody}}</p>
+          <a class="cta" href="#contact">{{contactCta}}</a>
+        </section>
         <footer class="colophon">
-          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#10241c"/><circle cx="20" cy="15" r="11" fill="#f3eee4"/><circle cx="24.5" cy="12.5" r="9" fill="#10241c"/><ellipse cx="11" cy="12" rx="8" ry="9.5" fill="#8d3a45"/><ellipse cx="8.2" cy="8.8" rx="2.2" ry="3.2" fill="#f3eee4" opacity="0.35"/><path d="M8.4 20.8 L11 24.2 L13.6 20.8 Z" fill="#c6a15b"/><path d="M11 24.2 C13.4 27.4 9.2 29.6 12.2 32" fill="none" stroke="#f3eee4" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <div class="colophon-top">
+            <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#10241c"/><circle cx="20" cy="15" r="11" fill="#f3eee4"/><circle cx="24.5" cy="12.5" r="9" fill="#10241c"/><ellipse cx="11" cy="12" rx="8" ry="9.5" fill="#8d3a45"/><ellipse cx="8.2" cy="8.8" rx="2.2" ry="3.2" fill="#f3eee4" opacity="0.35"/><path d="M8.4 20.8 L11 24.2 L13.6 20.8 Z" fill="#c6a15b"/><path d="M11 24.2 C13.4 27.4 9.2 29.6 12.2 32" fill="none" stroke="#f3eee4" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <p class="footer-note">{{footerNote}}</p>
+          </div>
           <p class="credit"><a href="{{creditHref}}">{{imageCredit}}</a></p>
-      <p><a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
+          <p><a href="#contact">{{navContact}}</a> · <a href="https://pitchmoon-2883c1.netlify.app">Made as a gift on Pitch Moon</a></p>
         </footer>
       </div>
     </div>

@@ -16,6 +16,7 @@ export function stubCopy(input: CopyInput): SiteCopy {
   const focus = words.join(" ") || businessName
   const idea = clip(input.businessIdea, 280)
   const sentence = /[.!?]$/.test(idea) ? idea : `${idea}.`
+  const section = sectionDefaults(input.templateId, businessName, idea)
 
   return {
     businessName,
@@ -24,6 +25,15 @@ export function stubCopy(input: CopyInput): SiteCopy {
     highlight1: clip(firstAnswer(input.answers) || words.slice(0, 3).join(" ") || focus, 80),
     highlight2: secondLine(input.templateId),
     highlight3: thirdLine(input.templateId),
+    footerNote: section.footerNote,
+    contactHeading: section.contactHeading,
+    contactBody: section.contactBody,
+    contactCta: section.contactCta,
+    navHome: "Home",
+    navMid: section.navMid,
+    navContact: "Contact",
+    authorName: section.authorName,
+    authorBio: section.authorBio,
     recipientName: clip(input.recipientName, 80),
     note: clip(input.note.replace(/\s+/g, " ").trim(), 400),
     nameIdeas: names.map((name) => clip(name, 40)),
@@ -43,8 +53,63 @@ export function fieldsFromCopy(copy: SiteCopy): SiteFields {
     body2: copy.body2,
     body3: copy.body3,
     ctaLabel: copy.ctaLabel,
+    footerNote: copy.footerNote,
+    contactHeading: copy.contactHeading,
+    contactBody: copy.contactBody,
+    contactCta: copy.contactCta,
+    navHome: copy.navHome,
+    navMid: copy.navMid,
+    navContact: copy.navContact,
+    authorName: copy.authorName,
+    authorBio: copy.authorBio,
     recipientName: copy.recipientName,
     note: copy.note,
+  }
+}
+
+export function sectionDefaults(templateId: TemplateId, businessName: string, idea: string) {
+  const short = clip(idea, 120)
+  if (templateId === "shop") {
+    return {
+      navMid: "Products",
+      footerNote: clip(`${businessName} keeps a short list of goods for everyday use.`, 180),
+      contactHeading: "Visit or write",
+      contactBody: clip(`Ask about an order, a pickup, or a custom box. ${short}`, 220),
+      contactCta: "Say hello",
+      authorName: "",
+      authorBio: "",
+    }
+  }
+  if (templateId === "portfolio") {
+    return {
+      navMid: "Work",
+      footerNote: clip(`${businessName} shares recent work and a way to get in touch.`, 180),
+      contactHeading: "Start a project",
+      contactBody: clip(`Tell me what you need and when you need it. ${short}`, 220),
+      contactCta: "Get in touch",
+      authorName: "",
+      authorBio: "",
+    }
+  }
+  if (templateId === "waitlist") {
+    return {
+      navMid: "Join",
+      footerNote: clip(`${businessName} opens quietly. Leave a note and we will write back.`, 180),
+      contactHeading: "Questions before launch",
+      contactBody: clip(`Ask about timing, access, or what arrives first. ${short}`, 220),
+      contactCta: "Ask a question",
+      authorName: "",
+      authorBio: "",
+    }
+  }
+  return {
+    navMid: "Posts",
+    footerNote: clip(`${businessName} publishes short notes from the work in progress.`, 180),
+    contactHeading: "Write to the editor",
+    contactBody: clip(`Send a note, a tip, or a question about the next piece. ${short}`, 220),
+    contactCta: "Send a note",
+    authorName: clip(businessName, 60),
+    authorBio: clip(`The person behind ${businessName}. ${capitalise(short)}`, 220),
   }
 }
 
