@@ -48,6 +48,15 @@ describe("copy rules", () => {
       text = text.replaceAll("Deploy to Netlify", "")
       text = text.replaceAll("/.netlify/images", "")
       text = text.replaceAll("Built on Netlify", "")
+      text = text.replaceAll("A live preview, hosted on Netlify.", "")
+      text = text.replaceAll(
+        "Deploy the page into your own Netlify account and it becomes yours. Netlify hosts it for you, and when you want a domain you can buy one there and Netlify connects it.",
+        "",
+      )
+      text = text.replaceAll(
+        "Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.",
+        "",
+      )
       text = text.replaceAll(
         "Netlify hosts this preview and publishes the page when you deploy it. After you claim the site, it lives in your account. You can buy a domain there when you want one.",
         "",
