@@ -69,9 +69,13 @@ main { flex: 1; }
 .scene-shell {
   position: relative;
   min-height: 100vh;
-  background: #07120e;
+  background: #090d16;
   color: var(--ink);
   overflow: hidden;
+}
+
+.scene-shell:has(.create-page.is-below) {
+  overflow: visible;
 }
 
 .scene-chrome {
@@ -216,8 +220,202 @@ main { flex: 1; }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #07120e;
+  background: #090d16;
   z-index: 1;
+}
+
+.create-page.is-below {
+  position: relative;
+  z-index: 1;
+  color: #e8eef8;
+}
+
+.parallax-hero-shell {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #090d16;
+}
+
+.parallax-hero {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #090d16;
+}
+
+.parallax-layer {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  left: -8%;
+  top: -8%;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.parallax-layer.is-blur {
+  filter: blur(2px);
+}
+
+.parallax-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.parallax-star {
+  animation: star-twinkle 3.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% { opacity: 0.35; }
+  50% { opacity: 0.95; }
+}
+
+.parallax-river {
+  animation: river-gleam 10s ease-in-out infinite alternate;
+}
+
+@keyframes river-gleam {
+  from { opacity: 0.85; }
+  to { opacity: 1; }
+}
+
+.hero-copy {
+  position: absolute;
+  z-index: 8;
+  left: clamp(20px, 6vw, 72px);
+  top: clamp(72px, 16vh, 140px);
+  max-width: min(28rem, calc(100vw - 40px));
+  color: #eef3fb;
+  pointer-events: none;
+}
+
+.hero-copy > * {
+  pointer-events: auto;
+}
+
+.hero-brand {
+  margin: 0 0 10px;
+  font-family: Fraunces, "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-shadow: 0 2px 24px rgba(9, 13, 22, 0.55);
+}
+
+.hero-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #d7e2f4;
+}
+
+.hero-lede {
+  margin: 0 0 22px;
+  max-width: 26rem;
+  color: rgba(220, 230, 248, 0.82);
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.hero-cta {
+  pointer-events: auto;
+}
+
+.hero-switch,
+.layout-switch {
+  margin: 14px 0 0;
+  font-size: 0.88rem;
+  color: rgba(200, 214, 236, 0.75);
+}
+
+.layout-switch a {
+  color: #dce6f8;
+  text-underline-offset: 3px;
+}
+
+.create-below {
+  position: relative;
+  z-index: 2;
+  background: #090d16;
+  color: #e8eef8;
+  padding: 48px 20px 80px;
+}
+
+.create-panel {
+  width: min(32rem, 100%);
+  margin: 0 auto;
+  padding: 28px 22px 32px;
+  background: rgba(18, 28, 48, 0.92);
+  border: 1px solid rgba(180, 198, 228, 0.18);
+  border-radius: 12px;
+}
+
+.create-panel h1,
+.create-card h1 {
+  color: inherit;
+}
+
+.create-panel .quiet,
+.create-panel .lede,
+.create-panel .eyebrow,
+.create-panel legend,
+.create-panel .field {
+  color: inherit;
+}
+
+.create-panel .quiet,
+.create-panel .lede {
+  color: rgba(210, 222, 240, 0.78);
+}
+
+.create-panel .eyebrow {
+  color: #9eb6d8;
+}
+
+.create-panel input[type="text"],
+.create-panel input[type="url"],
+.create-panel textarea,
+.create-panel .link-row input {
+  background: rgba(9, 13, 22, 0.65);
+  border-color: rgba(180, 198, 228, 0.28);
+  color: #eef3fb;
+}
+
+.create-panel .choice-row label,
+.create-panel .thumb {
+  background: rgba(9, 13, 22, 0.45);
+  border-color: rgba(180, 198, 228, 0.22);
+  color: #e8eef8;
+}
+
+.parcel-preview {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 14px;
+}
+
+.parcel-preview .gift-art {
+  width: min(140px, 42vw);
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parallax-star,
+  .parallax-river {
+    animation: none;
+  }
+  .parallax-layer {
+    transform: none !important;
+  }
 }
 
 .create-card {
@@ -632,6 +830,24 @@ main { flex: 1; }
   }
   .snow {
     z-index: 2;
+  }
+  .hero-copy {
+    left: 18px;
+    right: 18px;
+    top: 68px;
+    max-width: none;
+  }
+  .hero-brand {
+    font-size: clamp(2.1rem, 10vw, 2.8rem);
+  }
+  .create-below {
+    padding: 36px 16px 96px;
+  }
+  .create-panel {
+    padding: 22px 16px 28px;
+  }
+  .parallax-layer.is-blur {
+    filter: blur(1.2px);
   }
 }
 

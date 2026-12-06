@@ -16,3 +16,8 @@
 [functions]
   node_bundler = "esbuild"
 
+[[redirects]]
+  from = "/overlay"
+  to = "/overlay.html"
+  status = 200
+
