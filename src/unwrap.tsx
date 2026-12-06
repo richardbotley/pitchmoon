@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react"
 import { createRoot } from "react-dom/client"
+import { AudioDock, readAudioPrefs, writeAudioPrefs } from "./audio-dock.tsx"
 import { LandingScene, Snow } from "./landing-art.tsx"
 import { parsePackage } from "./server/package.ts"
 import { Shell } from "./shell.tsx"
@@ -27,25 +28,36 @@ function UnwrapPage() {
   const [error, setError] = useState("")
   const [phase, setPhase] = useState<Phase>("wrapped")
   const [claimNote, setClaimNote] = useState("")
-  const [soundOn, setSoundOn] = useState(false)
+  const [musicOn, setMusicOn] = useState(true)
+  const [effectsOn, setEffectsOn] = useState(true)
+  const [volume, setVolume] = useState(0.7)
   const unwrapSound = useRef<HTMLAudioElement | null>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const musicSound = useRef<HTMLAudioElement | null>(null)
   const windSound = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
-    setSoundOn(window.localStorage.getItem("pitchmoon-sound") !== "off")
+    const prefs = readAudioPrefs()
+    setMusicOn(prefs.musicOn)
+    setEffectsOn(prefs.effectsOn)
+    setVolume(prefs.volume)
   }, [])
+
+  useEffect(() => {
+    writeAudioPrefs(musicOn, effectsOn, volume)
+  }, [musicOn, effectsOn, volume])
 
   useEffect(() => {
     const music = musicSound.current
     const wind = windSound.current
     if (!music || !wind) return
     music.loop = true
-    music.volume = 0.32
+    music.volume = 0.32 * volume
     wind.loop = true
-    wind.volume = 0.4
-    if (!soundOn || phase === "open") {
+    wind.volume = 0.4 * volume
+    if (unwrapSound.current) unwrapSound.current.volume = volume
+    if (riseSound.current) riseSound.current.volume = volume
+    if (!musicOn || phase === "open") {
       music.pause()
       wind.pause()
       return
@@ -56,7 +68,7 @@ function UnwrapPage() {
       music.pause()
       wind.pause()
     }
-  }, [soundOn, phase])
+  }, [musicOn, volume, phase])
 
   useEffect(() => {
     if (!id) {
@@ -103,14 +115,8 @@ function UnwrapPage() {
     }
   }, [id])
 
-  function toggleSound() {
-    const next = !soundOn
-    setSoundOn(next)
-    window.localStorage.setItem("pitchmoon-sound", next ? "on" : "off")
-  }
-
   function play(audio: HTMLAudioElement | null) {
-    if (!soundOn || !audio) return
+    if (!effectsOn || !audio) return
     audio.currentTime = 0
     void audio.play().catch(() => undefined)
   }
@@ -173,17 +179,21 @@ function UnwrapPage() {
             flight={flight}
             pack={pack}
             showParcel={(phase === "opening" || phase === "wrapped") && Boolean(pack)}
-            soundOn={soundOn}
+            soundOn={effectsOn}
+            volume={volume}
             tag={gift?.gift.recipientName ?? ""}
           />
         </div>
         <Snow />
+        <AudioDock
+          musicOn={musicOn}
+          effectsOn={effectsOn}
+          volume={volume}
+          onMusic={() => setMusicOn((value) => !value)}
+          onEffects={() => setEffectsOn((value) => !value)}
+          onVolume={setVolume}
+        />
         <div className="create-card">
-          <div className="sound-row">
-            <button className="secondary" type="button" aria-pressed={soundOn} onClick={toggleSound}>
-              {soundOn ? "Sound on" : "Sound off"}
-            </button>
-          </div>
           {!gift && !error ? <p className="quiet">Loading the gift.</p> : null}
           {error ? (
             <>
