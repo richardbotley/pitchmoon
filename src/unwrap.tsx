@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react"
 import { createRoot } from "react-dom/client"
 import { AudioDock, readAudioPrefs, writeAudioPrefs } from "./audio-dock.tsx"
-import { LandingScene } from "./landing-art.tsx"
+import { LandingScene, Snow } from "./landing-art.tsx"
 import { parsePackage } from "./server/package.ts"
 import { Shell } from "./shell.tsx"
 import type { GiftResponse } from "./types.ts"
@@ -167,6 +167,7 @@ function UnwrapPage() {
         <div className="create-sky">
           <LandingScene variant="receive" parallax="pointer" />
         </div>
+        <Snow />
         <AudioDock
           musicOn={musicOn}
           volume={volume}

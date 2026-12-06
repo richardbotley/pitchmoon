@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { createRoot } from "react-dom/client"
 import { AudioDock, readAudioPrefs, writeAudioPrefs } from "./audio-dock.tsx"
 import { BalloonSwatch, GiftArt, PaperSwatch, RibbonSwatch } from "./gift-art.tsx"
-import { LandingScene } from "./landing-art.tsx"
+import { LandingScene, Snow } from "./landing-art.tsx"
 import { Shell } from "./shell.tsx"
 import type { ColourId, PackageChoice, PaperId } from "./server/package.ts"
 import type { GiftResponse, TemplateChoice } from "./types.ts"
@@ -603,6 +603,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
           <div className="create-sky">
             <LandingScene variant="send" parallax="pointer" />
           </div>
+          <Snow />
           <div className="create-card">
             {formBody}
             <p className="layout-switch">
@@ -620,6 +621,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       <div className="create-page is-below">
         <section className="parallax-hero-shell" aria-label="Winter valley">
           <LandingScene variant="send" parallax="scroll+pointer" />
+          <Snow />
           <div className="hero-copy">
             <p className="hero-brand">Pitch Moon</p>
             <h1 className="hero-title">Gift a Dream</h1>

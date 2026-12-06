@@ -715,9 +715,16 @@ main { flex: 1; }
   width: 124%;
   height: 116%;
   overflow: hidden;
-  z-index: 6;
+  /* Above SVG scene layers; under create card / panel / chrome */
+  z-index: 3;
   --wind: 0;
   animation: wind-swing 9s ease-in-out infinite alternate;
+}
+
+.parallax-hero-shell .snow {
+  position: absolute;
+  inset: -8% -12%;
+  z-index: 3;
 }
 
 .flake {

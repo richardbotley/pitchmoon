@@ -30,11 +30,6 @@ const STARS: Array<{ cx: number; cy: number; r: number; delay: number }> = [
   { cx: 820, cy: 180, r: 0.8, delay: 1.9 },
 ]
 
-/** @deprecated Snow removed from Firewatch pass; kept so old imports do not break mid-edit. */
-export function Snow() {
-  return null
-}
-
 export function LandingArt(props: LandingSceneProps = {}) {
   return <LandingScene {...props} />
 }
@@ -257,33 +252,64 @@ export function LandingScene({
               d="M0 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 340 670 310 C730 280 790 330 860 370 C910 400 940 420 960 430 L960 640 L0 640 Z"
               fill={`url(#${uid}-valley)`}
             />
+            {/* River: mid-left → center → vanish into mountains under the moon (not into the disc). */}
             <path
               className="parallax-river"
-              d="M-40 360 C100 370 220 385 360 375 C480 365 540 345 600 305 C660 265 710 230 750 195"
+              d="M-48 352 C90 362 210 378 360 370 C460 364 520 355 580 330 C630 310 670 300 705 292"
               fill="none"
               stroke={`url(#${uid}-river)`}
-              strokeWidth="16"
+              strokeWidth="15"
               strokeLinecap="round"
             />
             <path
-              d="M-40 360 C100 370 220 385 360 375 C480 365 540 345 600 305 C660 265 710 230 750 195"
+              d="M-48 352 C90 362 210 378 360 370 C460 364 520 355 580 330 C630 310 670 300 705 292"
               fill="none"
               stroke="#f4f8ff"
-              strokeWidth="4"
+              strokeWidth="3.5"
               strokeLinecap="round"
-              opacity="0.45"
+              opacity="0.4"
             />
-            <TinyPine x={50} y={390} h={36} />
-            <TinyPine x={120} y={400} h={26} pale />
-            <TinyPine x={200} y={385} h={42} />
-            <TinyPine x={290} y={395} h={30} />
-            <TinyPine x={380} y={378} h={38} />
-            <TinyPine x={470} y={388} h={24} pale />
-            <TinyPine x={540} y={355} h={32} />
-            <TinyPine x={600} y={330} h={22} pale />
-            <TinyPine x={660} y={305} h={28} />
-            <TinyPine x={880} y={400} h={40} />
-            <TinyPine x={920} y={410} h={34} pale />
+            <path
+              d="M640 308 C670 300 690 296 705 292"
+              fill="none"
+              stroke="#f4f8ff"
+              strokeWidth="2"
+              strokeLinecap="round"
+              opacity="0.2"
+            />
+            {/* Far / mid pines after the river so solid fills hide the water. */}
+            <Pine x={20} y={378} h={22} pale />
+            <Pine x={48} y={392} h={34} />
+            <Pine x={78} y={400} h={20} pale />
+            <Pine x={110} y={386} h={40} />
+            <Pine x={145} y={402} h={26} pale />
+            <Pine x={175} y={378} h={48} />
+            <Pine x={210} y={395} h={30} />
+            <Pine x={240} y={408} h={18} pale />
+            <Pine x={268} y={382} h={44} />
+            <Pine x={300} y={398} h={28} pale />
+            <Pine x={330} y={372} h={50} />
+            <Pine x={358} y={390} h={24} />
+            <Pine x={390} y={368} h={38} pale />
+            <Pine x={420} y={385} h={32} />
+            <Pine x={450} y={400} h={20} pale />
+            <Pine x={475} y={360} h={42} />
+            <Pine x={505} y={378} h={26} />
+            <Pine x={530} y={348} h={36} pale />
+            <Pine x={555} y={365} h={22} />
+            <Pine x={580} y={338} h={30} />
+            <Pine x={605} y={352} h={18} pale />
+            <Pine x={630} y={325} h={28} />
+            <Pine x={655} y={340} h={20} pale />
+            <Pine x={678} y={318} h={24} />
+            <Pine x={850} y={405} h={36} />
+            <Pine x={880} y={418} h={28} pale />
+            <Pine x={910} y={400} h={44} />
+            <Pine x={935} y={415} h={30} />
+            <Pine x={70} y={420} h={16} pale />
+            <Pine x={190} y={418} h={14} pale />
+            <Pine x={340} y={415} h={16} pale />
+            <Pine x={500} y={405} h={15} pale />
           </g>
         </svg>
       </Layer>
@@ -312,6 +338,23 @@ export function LandingScene({
             />
             {/* Clear pale bank behind the fox so the silhouette reads */}
             <ellipse cx="210" cy="505" rx="95" ry="28" fill="#eef4fc" opacity="0.85" />
+            {/* Near pines on the ridge layer (above the river) for scale + occlusion. */}
+            <Pine x={35} y={535} h={110} />
+            <Pine x={85} y={545} h={78} />
+            <Pine x={125} y={530} h={95} />
+            <Pine x={320} y={525} h={88} />
+            <Pine x={370} y={540} h={72} />
+            <Pine x={415} y={518} h={102} />
+            <Pine x={470} y={538} h={68} />
+            <Pine x={545} y={548} h={82} />
+            <Pine x={600} y={535} h={74} />
+            <Pine x={780} y={555} h={90} />
+            <Pine x={830} y={540} h={108} />
+            <Pine x={880} y={550} h={80} />
+            <Pine x={55} y={560} h={58} pale />
+            <Pine x={350} y={555} h={52} pale />
+            <Pine x={520} y={560} h={48} pale />
+            <Pine x={860} y={565} h={62} pale />
             <FoxSilhouette />
           </g>
         </svg>
@@ -364,15 +407,89 @@ function Layer({
   )
 }
 
-function TinyPine({ x, y, h, pale = false }: { x: number; y: number; h: number; pale?: boolean }) {
+function Pine({ x, y, h, pale = false }: { x: number; y: number; h: number; pale?: boolean }) {
   const w = h * 0.55
+  const trunk = Math.max(2, h * 0.06)
   return (
-    <g opacity={pale ? 0.55 : 0.85}>
+    <g opacity={pale ? 0.5 : 0.9}>
+      <rect x={x - trunk / 2} y={y - h * 0.12} width={trunk} height={h * 0.14} fill={pale ? "#2a3a52" : "#121c30"} />
       <path
-        d={`M${x} ${y - h} L${x + w / 2} ${y - h * 0.35} L${x + w * 0.18} ${y - h * 0.35} L${x + w * 0.45} ${y} L${x - w * 0.45} ${y} L${x - w * 0.18} ${y - h * 0.35} L${x - w / 2} ${y - h * 0.35} Z`}
+        d={`M${x} ${y - h} L${x + w / 2} ${y - h * 0.38} L${x + w * 0.2} ${y - h * 0.38} L${x + w * 0.48} ${y - h * 0.08} L${x - w * 0.48} ${y - h * 0.08} L${x - w * 0.2} ${y - h * 0.38} L${x - w / 2} ${y - h * 0.38} Z`}
         fill={pale ? "#3a4d6a" : "#1c2a42"}
       />
+      <path
+        d={`M${x} ${y - h * 0.72} L${x + w * 0.38} ${y - h * 0.42} L${x - w * 0.38} ${y - h * 0.42} Z`}
+        fill={pale ? "#455870" : "#24344f"}
+        opacity="0.85"
+      />
     </g>
+  )
+}
+
+type Flake = {
+  left: number
+  delay: number
+  size: number
+  duration: number
+  depth: "far" | "mid" | "near"
+  sway: number
+}
+
+const FLAKES: Flake[] = Array.from({ length: 150 }, (_, index) => {
+  const seed = (index * 47) % 97
+  const depth: Flake["depth"] = index % 3 === 0 ? "near" : index % 2 === 0 ? "mid" : "far"
+  const size = depth === "near" ? 12 + (seed % 12) : depth === "mid" ? 4.5 + (seed % 5) : 1.4 + (seed % 4) * 0.4
+  return {
+    left: (index * 4.7) % 100,
+    delay: (seed % 40) * 0.3,
+    size,
+    duration: depth === "near" ? 7 + (seed % 5) : depth === "mid" ? 12 + (seed % 7) : 18 + (seed % 10),
+    depth,
+    sway: depth === "near" ? 1 : depth === "mid" ? 0.6 : 0.2,
+  }
+})
+
+export function Snow() {
+  useEffect(() => {
+    const root = document.documentElement
+    let cancelled = false
+    let sign = 1
+    let gust = 0
+    const tick = () => {
+      if (cancelled) return
+      gust = Math.max(0, gust - 0.04)
+      if (Math.random() < 0.012) gust = 0.55 + Math.random() * 0.45
+      const swing = Math.sin(Date.now() / 4200) * 0.85
+      const wind = (swing + sign * gust) * (Math.abs(swing) > 0.92 && Math.random() < 0.08 ? -1 : 1)
+      if (Math.abs(swing) > 0.98) sign = swing >= 0 ? 1 : -1
+      root.style.setProperty("--wind", wind.toFixed(3))
+      window.requestAnimationFrame(tick)
+    }
+    const frame = window.requestAnimationFrame(tick)
+    return () => {
+      cancelled = true
+      window.cancelAnimationFrame(frame)
+      root.style.removeProperty("--wind")
+    }
+  }, [])
+
+  return (
+    <div className="snow" aria-hidden="true">
+      {FLAKES.map((flake, index) => (
+        <span
+          key={index}
+          className={`flake is-${flake.depth}`}
+          style={{
+            left: `${flake.left}%`,
+            animationDelay: `${flake.delay}s`,
+            animationDuration: `${flake.duration}s`,
+            width: `${flake.size}px`,
+            height: `${flake.size}px`,
+            ["--sway" as string]: String(flake.sway),
+          }}
+        />
+      ))}
+    </div>
   )
 }
 
