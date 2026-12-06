@@ -241,10 +241,11 @@ export function LandingScene({
               <stop offset="0%" stopColor="#3d516e" />
               <stop offset="100%" stopColor="#8fa4c2" />
             </linearGradient>
-            <linearGradient id={`${uid}-river`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#9eb6d8" stopOpacity="0.35" />
-              <stop offset="45%" stopColor="#e8f0ff" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#b8cce8" stopOpacity="0.55" />
+            <linearGradient id={`${uid}-river`} x1="0" y1="0" x2="1" y2="0.15">
+              <stop offset="0%" stopColor="#6f86a8" stopOpacity="0.45" />
+              <stop offset="40%" stopColor="#a8bdd8" stopOpacity="0.7" />
+              <stop offset="75%" stopColor="#d0dceb" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="#8fa4c2" stopOpacity="0.25" />
             </linearGradient>
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
@@ -252,64 +253,81 @@ export function LandingScene({
               d="M0 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 340 670 310 C730 280 790 330 860 370 C910 400 940 420 960 430 L960 640 L0 640 Z"
               fill={`url(#${uid}-valley)`}
             />
-            {/* River: mid-left → center → vanish into mountains under the moon (not into the disc). */}
+            {/* Far bank pines (bases north of the river / toward the mountains). */}
+            <Pine x={30} y={332} h={20} pale />
+            <Pine x={70} y={340} h={28} pale />
+            <Pine x={115} y={328} h={24} pale />
+            <Pine x={160} y={345} h={32} pale />
+            <Pine x={210} y={335} h={22} pale />
+            <Pine x={255} y={348} h={30} pale />
+            <Pine x={305} y={338} h={26} pale />
+            <Pine x={355} y={350} h={20} pale />
+            <Pine x={410} y={342} h={28} pale />
+            <Pine x={460} y={330} h={22} pale />
+            <Pine x={515} y={318} h={26} pale />
+            <Pine x={565} y={308} h={18} pale />
+            <Pine x={615} y={298} h={22} pale />
+            <Pine x={660} y={288} h={16} pale />
+            <Pine x={880} y={355} h={24} pale />
+            <Pine x={920} y={365} h={30} pale />
+            {/* Natural meander on the valley floor → saddle under the moon. */}
             <path
               className="parallax-river"
-              d="M-48 352 C90 362 210 378 360 370 C460 364 520 355 580 330 C630 310 670 300 705 292"
+              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 675 305 712 298"
               fill="none"
               stroke={`url(#${uid}-river)`}
-              strokeWidth="15"
+              strokeWidth="18"
               strokeLinecap="round"
             />
             <path
-              d="M-48 352 C90 362 210 378 360 370 C460 364 520 355 580 330 C630 310 670 300 705 292"
+              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 675 305 712 298"
               fill="none"
-              stroke="#f4f8ff"
-              strokeWidth="3.5"
+              stroke="#c5d4e8"
+              strokeWidth="7"
               strokeLinecap="round"
-              opacity="0.4"
+              opacity="0.35"
             />
             <path
-              d="M640 308 C670 300 690 296 705 292"
+              d="M-40 362 C55 348 125 385 200 370 C275 356 325 392 405 376 C470 362 530 388 590 350 C635 322 668 308 700 302"
               fill="none"
-              stroke="#f4f8ff"
+              stroke="#eef4fc"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              opacity="0.28"
+            />
+            <path
+              d="M640 318 C675 308 695 302 712 298"
+              fill="none"
+              stroke="#d8e4f4"
               strokeWidth="2"
               strokeLinecap="round"
-              opacity="0.2"
+              opacity="0.15"
             />
-            {/* Far / mid pines after the river so solid fills hide the water. */}
-            <Pine x={20} y={378} h={22} pale />
-            <Pine x={48} y={392} h={34} />
-            <Pine x={78} y={400} h={20} pale />
-            <Pine x={110} y={386} h={40} />
-            <Pine x={145} y={402} h={26} pale />
-            <Pine x={175} y={378} h={48} />
-            <Pine x={210} y={395} h={30} />
-            <Pine x={240} y={408} h={18} pale />
-            <Pine x={268} y={382} h={44} />
-            <Pine x={300} y={398} h={28} pale />
-            <Pine x={330} y={372} h={50} />
-            <Pine x={358} y={390} h={24} />
-            <Pine x={390} y={368} h={38} pale />
-            <Pine x={420} y={385} h={32} />
-            <Pine x={450} y={400} h={20} pale />
-            <Pine x={475} y={360} h={42} />
-            <Pine x={505} y={378} h={26} />
-            <Pine x={530} y={348} h={36} pale />
-            <Pine x={555} y={365} h={22} />
-            <Pine x={580} y={338} h={30} />
-            <Pine x={605} y={352} h={18} pale />
-            <Pine x={630} y={325} h={28} />
-            <Pine x={655} y={340} h={20} pale />
-            <Pine x={678} y={318} h={24} />
-            <Pine x={850} y={405} h={36} />
-            <Pine x={880} y={418} h={28} pale />
-            <Pine x={910} y={400} h={44} />
-            <Pine x={935} y={415} h={30} />
-            <Pine x={70} y={420} h={16} pale />
-            <Pine x={190} y={418} h={14} pale />
-            <Pine x={340} y={415} h={16} pale />
-            <Pine x={500} y={405} h={15} pale />
+            {/* Near-bank / mid pines (bases south of the river; may obscure water). */}
+            <Pine x={25} y={400} h={34} />
+            <Pine x={55} y={418} h={26} />
+            <Pine x={95} y={405} h={42} />
+            <Pine x={140} y={422} h={28} />
+            <Pine x={180} y={408} h={48} />
+            <Pine x={225} y={425} h={22} />
+            <Pine x={265} y={412} h={38} />
+            <Pine x={310} y={428} h={30} />
+            <Pine x={350} y={405} h={44} />
+            <Pine x={395} y={420} h={26} />
+            <Pine x={440} y={410} h={36} />
+            <Pine x={485} y={425} h={24} />
+            <Pine x={525} y={400} h={32} />
+            <Pine x={565} y={385} h={28} />
+            <Pine x={605} y={370} h={22} />
+            <Pine x={645} y={355} h={26} />
+            <Pine x={680} y={340} h={18} />
+            <Pine x={845} y={415} h={40} />
+            <Pine x={885} y={428} h={32} />
+            <Pine x={925} y={412} h={46} />
+            <Pine x={80} y={435} h={16} />
+            <Pine x={250} y={438} h={18} />
+            <Pine x={420} y={432} h={15} />
+            <Pine x={560} y={408} h={16} />
           </g>
         </svg>
       </Layer>
@@ -321,6 +339,11 @@ export function LandingScene({
               <stop offset="0%" stopColor="#d8e4f4" />
               <stop offset="55%" stopColor="#b8c8e0" />
               <stop offset="100%" stopColor="#8fa0bc" />
+            </linearGradient>
+            <linearGradient id={`${uid}-rock`} x1="0" y1="0" x2="0.4" y2="1">
+              <stop offset="0%" stopColor="#6a7d96" />
+              <stop offset="55%" stopColor="#3e4f68" />
+              <stop offset="100%" stopColor="#243348" />
             </linearGradient>
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
@@ -336,25 +359,56 @@ export function LandingScene({
               strokeLinecap="round"
               opacity="0.55"
             />
+            {/* Bottom-left cliff outcrop / viewing ledge. */}
+            <path
+              d="M-30 640 L-20 520 C20 500 55 515 90 498 C130 480 155 505 175 520 C195 540 170 575 150 600 C130 625 80 640 40 640 Z"
+              fill={`url(#${uid}-rock)`}
+            />
+            <path
+              d="M-10 530 C30 512 70 522 105 508 C135 496 155 518 168 532"
+              fill="none"
+              stroke="#e8f0ff"
+              strokeWidth="3"
+              strokeLinecap="round"
+              opacity="0.4"
+            />
+            <path
+              d="M20 560 C55 548 85 565 110 555"
+              fill="none"
+              stroke="#9eb0c8"
+              strokeWidth="2"
+              strokeLinecap="round"
+              opacity="0.35"
+            />
+            <path
+              d="M5 600 C40 585 75 605 105 590"
+              fill="none"
+              stroke="#2a3a52"
+              strokeWidth="4"
+              strokeLinecap="round"
+              opacity="0.45"
+            />
+            <Rock x={48} y={575} w={36} h={22} />
+            <Rock x={95} y={555} w={28} h={16} />
+            <Rock x={18} y={610} w={42} h={18} />
             {/* Clear pale bank behind the fox so the silhouette reads */}
-            <ellipse cx="210" cy="505" rx="95" ry="28" fill="#eef4fc" opacity="0.85" />
-            {/* Near pines on the ridge layer (above the river) for scale + occlusion. */}
-            <Pine x={35} y={535} h={110} />
-            <Pine x={85} y={545} h={78} />
-            <Pine x={125} y={530} h={95} />
-            <Pine x={320} y={525} h={88} />
-            <Pine x={370} y={540} h={72} />
-            <Pine x={415} y={518} h={102} />
-            <Pine x={470} y={538} h={68} />
-            <Pine x={545} y={548} h={82} />
-            <Pine x={600} y={535} h={74} />
-            <Pine x={780} y={555} h={90} />
-            <Pine x={830} y={540} h={108} />
-            <Pine x={880} y={550} h={80} />
-            <Pine x={55} y={560} h={58} pale />
-            <Pine x={350} y={555} h={52} pale />
-            <Pine x={520} y={560} h={48} pale />
-            <Pine x={860} y={565} h={62} pale />
+            <ellipse cx="230" cy="508" rx={88} ry={26} fill="#eef4fc" opacity="0.85" />
+            {/* Ridge pines - bases on snow only, clear of the river corridor. */}
+            <Pine x={310} y={528} h={78} />
+            <Pine x={355} y={542} h={62} />
+            <Pine x={400} y={520} h={90} />
+            <Pine x={455} y={538} h={58} />
+            <Pine x={520} y={548} h={72} />
+            <Pine x={575} y={532} h={66} />
+            <Pine x={780} y={555} h={84} />
+            <Pine x={830} y={540} h={96} />
+            <Pine x={885} y={550} h={74} />
+            <Pine x={340} y={555} h={44} pale />
+            <Pine x={500} y={560} h={40} pale />
+            <Pine x={860} y={565} h={52} pale />
+            {/* Camera-near pines rooted on the outcrop. */}
+            <Pine x={42} y={595} h={155} />
+            <Pine x={108} y={575} h={128} />
             <FoxSilhouette />
           </g>
         </svg>
@@ -421,6 +475,22 @@ function Pine({ x, y, h, pale = false }: { x: number; y: number; h: number; pale
         d={`M${x} ${y - h * 0.72} L${x + w * 0.38} ${y - h * 0.42} L${x - w * 0.38} ${y - h * 0.42} Z`}
         fill={pale ? "#455870" : "#24344f"}
         opacity="0.85"
+      />
+    </g>
+  )
+}
+
+function Rock({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  return (
+    <g>
+      <ellipse cx={x} cy={y} rx={w / 2} ry={h / 2} fill="#3a4d66" />
+      <path
+        d={`M${x - w * 0.35} ${y - h * 0.15} C${x - w * 0.1} ${y - h * 0.45} ${x + w * 0.2} ${y - h * 0.35} ${x + w * 0.4} ${y - h * 0.05}`}
+        fill="none"
+        stroke="#d8e4f4"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.35"
       />
     </g>
   )
@@ -496,7 +566,7 @@ export function Snow() {
 function FoxSilhouette() {
   // Upright alert fox facing slightly right (toward river / moon on send).
   return (
-    <g className="parallax-fox" transform="translate(168 430)">
+    <g className="parallax-fox" transform="translate(188 432)">
       <ellipse cx="42" cy="78" rx="28" ry="10" fill="#dfe8f6" opacity="0.5" />
       <path
         d="M28 72 C18 58 16 40 24 28 C28 22 34 20 40 24 C46 18 54 18 58 26 C66 30 70 42 66 56 C62 68 52 76 40 78 C34 78 30 76 28 72 Z"
