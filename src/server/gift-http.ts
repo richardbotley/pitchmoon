@@ -67,6 +67,33 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
       return new Response(html, { status: 200, headers: PREVIEW_HEADERS })
     }
 
+    if (path === "/api/spirits" && (req.method === "GET" || req.method === "POST")) {
+      const cache = netlifyTextCache("spirits", httpContext.deployContext)
+      const day = new Date().toISOString().slice(0, 10)
+      const raw = await cache.get("night")
+      let count = 0
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw) as { day?: string; count?: number }
+          if (parsed.day === day && typeof parsed.count === "number") count = parsed.count
+        } catch {
+          count = 0
+        }
+      }
+      if (req.method === "POST") {
+        let add = 1
+        try {
+          const body = JSON.parse(await req.text()) as { n?: unknown }
+          if (typeof body.n === "number" && body.n > 0) add = Math.min(4, Math.floor(body.n))
+        } catch {
+          add = 1
+        }
+        count += add
+        await cache.set("night", JSON.stringify({ day, count }), 48 * 60 * 60 * 1000)
+      }
+      return json({ count })
+    }
+
     const store = netlifyGiftStore(httpContext.deployContext)
     if (req.method === "GET" && path === "/api/gifts/options") {
       return json({

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState } from "react"
 import { GiftArtInline } from "./gift-art.tsx"
 import type { PackageChoice } from "./server/package.ts"
 
@@ -26,8 +26,14 @@ export function LandingScene({
   tag = "",
 }: LandingSceneProps) {
   const [boost, setBoost] = useState(0)
+  const [drift, setDrift] = useState(0)
+  const [joined, setJoined] = useState<number[]>([])
   const liftSound = useRef<HTMLAudioElement | null>(null)
   const releaseSound = useRef<HTMLAudioElement | null>(null)
+  const spriteSound = useRef<HTMLAudioElement | null>(null)
+  const foxSound = useRef<HTMLAudioElement | null>(null)
+  const moonSound = useRef<HTMLAudioElement | null>(null)
+  const starSound = useRef<HTMLAudioElement | null>(null)
   const released = useRef(false)
   const uid = variant === "receive" ? "recv" : "send"
   const flightClass =
@@ -48,10 +54,34 @@ export function LandingScene({
   useEffect(() => {
     if (!climbing || boost <= 0) return
     const timer = window.setInterval(() => {
-      setBoost((value) => Math.max(0, value - 8))
-    }, 120)
+      setBoost((value) => Math.max(0, value - 6))
+    }, 140)
     return () => window.clearInterval(timer)
   }, [climbing, boost])
+
+  useEffect(() => {
+    if (!climbing) return
+    const join = window.setInterval(() => {
+      setJoined((current) => {
+        if (current.length >= 4) return current
+        const next = current.length
+        play(spriteSound.current)
+        void fetch("/api/spirits", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ n: 1 }),
+        }).catch(() => undefined)
+        return [...current, next]
+      })
+    }, 8000)
+    const gust = window.setInterval(() => {
+      setDrift((value) => Math.max(-70, Math.min(70, value + (Math.random() > 0.5 ? 28 : -28))))
+    }, 9000)
+    return () => {
+      window.clearInterval(join)
+      window.clearInterval(gust)
+    }
+  }, [climbing])
 
   function play(audio: HTMLAudioElement | null) {
     if (!soundOn || !audio) return
@@ -61,14 +91,40 @@ export function LandingScene({
 
   function liftBalloon() {
     if (!climbing) return
-    setBoost((value) => Math.min(120, value + 36))
+    setDrift((value) => value * 0.35)
+    setBoost((value) => Math.min(48, value + 10))
     play(liftSound.current)
+  }
+
+  function onSky(event: { currentTarget: HTMLButtonElement; clientX: number; clientY: number }) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const x = (event.clientX - rect.left) / rect.width
+    const y = (event.clientY - rect.top) / rect.height
+    const moon = variant === "receive" ? x < 0.32 && y < 0.45 : x > 0.62 && y < 0.45
+    const fox = variant === "receive" ? x > 0.6 && y > 0.55 : x < 0.4 && y > 0.55
+    if (moon) {
+      play(moonSound.current)
+      return
+    }
+    if (fox) {
+      play(foxSound.current)
+      return
+    }
+    if (y < 0.2 && (x < 0.18 || x > 0.9)) {
+      play(starSound.current)
+      return
+    }
+    liftBalloon()
   }
 
   return (
     <div className={`landing-scene ${variant === "receive" ? "is-receive" : ""}`}>
-      <audio ref={liftSound} src="/sounds/rise.ogg" preload="none" />
-      <audio ref={releaseSound} src="/sounds/unwrap.ogg" preload="none" />
+      <audio ref={liftSound} src="/sounds/ease.mp3" preload="none" />
+      <audio ref={releaseSound} src="/sounds/release.mp3" preload="none" />
+      <audio ref={spriteSound} src="/sounds/sprite.mp3" preload="none" />
+      <audio ref={foxSound} src="/sounds/fox.mp3" preload="none" />
+      <audio ref={moonSound} src="/sounds/moon.mp3" preload="none" />
+      <audio ref={starSound} src="/sounds/star.mp3" preload="none" />
       <svg
         className="landing-art"
         viewBox="0 0 960 640"
@@ -162,10 +218,20 @@ export function LandingScene({
           </g>
         ) : null}
 
+        <g className="spirit-lights">
+          {[0, 1, 2, 3].map((index) =>
+            joined.includes(index) ? null : (
+              <circle key={index} cx={430 + index * 70} cy={340 - index * 55} r="5" fill="#f6f1e7" opacity="0.85" />
+            ),
+          )}
+        </g>
         {showParcel && pack && flight !== "idle" ? (
           <g className={`landing-flight ${flightClass}`}>
-            <g style={{ transform: climbing ? `translate(0px, ${-boost}px)` : undefined } as CSSProperties}>
+            <g style={{ transform: `translate(${drift}px, ${climbing ? -boost : 0}px)` }}>
               <GiftArtInline choice={pack} tag={tag} x={300} y={250} />
+              {joined.map((index) => (
+                <circle key={index} cx={360 + index * 14} cy={300} r="3.5" fill="#f6f1e7" />
+              ))}
             </g>
           </g>
         ) : null}
@@ -174,7 +240,7 @@ export function LandingScene({
         className="sky-hit"
         type="button"
         aria-label={climbing ? "Lift the balloon" : "Winter sky"}
-        onClick={liftBalloon}
+        onClick={onSky}
         disabled={!climbing}
       />
     </div>
@@ -222,18 +288,20 @@ type Flake = {
   size: number
   duration: number
   drift: number
-  soft: boolean
+  depth: "far" | "mid" | "near"
 }
 
-const FLAKES: Flake[] = Array.from({ length: 64 }, (_, index) => {
+const FLAKES: Flake[] = Array.from({ length: 90 }, (_, index) => {
   const seed = (index * 47) % 97
+  const depth: Flake["depth"] = index % 11 === 0 ? "near" : index % 3 === 0 ? "mid" : "far"
+  const size = depth === "near" ? 10 + (seed % 8) : depth === "mid" ? 4 + (seed % 3) : 1.4 + (seed % 4) * 0.35
   return {
-    left: (index * 7.3) % 100,
-    delay: (seed % 30) * 0.35,
-    size: index % 9 === 0 ? 3.2 + (seed % 5) * 0.4 : 1.1 + (seed % 7) * 0.15,
-    duration: 14 + (seed % 18),
-    drift: -40 + (seed % 80),
-    soft: index % 5 === 0,
+    left: (index * 6.1) % 100,
+    delay: (seed % 30) * 0.4,
+    size,
+    duration: depth === "near" ? 9 + (seed % 6) : depth === "mid" ? 14 + (seed % 8) : 20 + (seed % 12),
+    drift: -50 + (seed % 100),
+    depth,
   }
 })
 
@@ -243,7 +311,7 @@ export function Snow() {
       {FLAKES.map((flake, index) => (
         <span
           key={index}
-          className={`flake ${flake.soft ? "is-soft" : ""}`}
+          className={`flake is-${flake.depth}`}
           style={{
             left: `${flake.left}%`,
             animationDelay: `${flake.delay}s`,

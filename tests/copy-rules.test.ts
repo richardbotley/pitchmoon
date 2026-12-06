@@ -63,6 +63,15 @@ describe("copy rules", () => {
       )
       text = text.replaceAll("Netlify Server", "")
       text = text.replaceAll(
+        "Names, notes, and the idea are stored in Netlify Blobs so the gift link can open. An email is saved only if someone asks for GitHub help, and it is used to send that guidance. A gift card link or code, if added, stays hidden until the recipient unwraps it. Nothing is sold.",
+        "",
+      )
+      text = text.replaceAll(
+        "Netlify is the platform that hosts this gift. The pieces below are what built the page.",
+        "",
+      )
+      text = text.replaceAll("Netlify Server kept that count.", "")
+      text = text.replaceAll(
         "Netlify hosts this preview and publishes the page when you deploy it. After you claim the site, it lives in your account. You can buy a domain there when you want one.",
         "",
       )

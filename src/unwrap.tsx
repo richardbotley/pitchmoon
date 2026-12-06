@@ -30,10 +30,33 @@ function UnwrapPage() {
   const [soundOn, setSoundOn] = useState(false)
   const unwrapSound = useRef<HTMLAudioElement | null>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
+  const musicSound = useRef<HTMLAudioElement | null>(null)
+  const windSound = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
-    setSoundOn(window.localStorage.getItem("pitchmoon-sound") === "on")
+    setSoundOn(window.localStorage.getItem("pitchmoon-sound") !== "off")
   }, [])
+
+  useEffect(() => {
+    const music = musicSound.current
+    const wind = windSound.current
+    if (!music || !wind) return
+    music.loop = true
+    music.volume = 0.32
+    wind.loop = true
+    wind.volume = 0.4
+    if (!soundOn || phase === "open") {
+      music.pause()
+      wind.pause()
+      return
+    }
+    void music.play().catch(() => undefined)
+    void wind.play().catch(() => undefined)
+    return () => {
+      music.pause()
+      wind.pause()
+    }
+  }, [soundOn, phase])
 
   useEffect(() => {
     if (!id) {
@@ -141,6 +164,8 @@ function UnwrapPage() {
     <Shell wide create>
       <audio ref={unwrapSound} src="/sounds/moon-jingle.ogg" preload="none" />
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
+      <audio ref={musicSound} src="/sounds/moonlit-tinsel.mp3" preload="none" loop />
+      <audio ref={windSound} src="/sounds/wind.mp3" preload="none" loop />
       <div className="create-scene">
         <div className="create-sky">
           <LandingScene
@@ -214,6 +239,7 @@ function Opened({
         <p className="note">{gift.gift.note}</p>
         {gift.gift.hasGiftCard ? <GiftCard id={gift.gift.id} label={gift.gift.giftCardLabel} /> : null}
       </aside>
+      <HowThisWasMade gift={gift.gift} />
       <div className="opened-site">
         <p className="eyebrow opened-kicker">{ready ? "Unwrapped" : building ? "Almost ready" : "A starter"}</p>
         <h1>{ready ? gift.gift.businessName : building ? "Preparing their page" : "A starter page"}</h1>
@@ -243,7 +269,6 @@ function Opened({
             {gift.gift.senderName ? `, from ${gift.gift.senderName}` : ""}.
           </p>
         ) : null}
-        <HowThisWasMade gift={gift.gift} />
         <section className="domain-ideas">
           <h2>Domain ideas</h2>
           <p className="quiet">Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.</p>
@@ -280,6 +305,19 @@ function Opened({
 }
 
 function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
+  const [spirits, setSpirits] = useState<number | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    void fetch("/api/spirits")
+      .then((response) => response.json())
+      .then((body: { count?: number }) => {
+        if (!cancelled && typeof body.count === "number") setSpirits(body.count)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const building = gift.status === "building"
   const primitives = gift.buildPrimitives
   const duration =
@@ -292,6 +330,10 @@ function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
   return (
     <details className="how-made">
       <summary>How this was made</summary>
+      <p className="quiet">Netlify is the platform that hosts this gift. The pieces below are what built the page.</p>
+      {typeof spirits === "number" && spirits > 0 ? (
+        <p className="quiet">{spirits} spirit lights have ridden with gifts today. Netlify Server kept that count.</p>
+      ) : null}
       {building ? (
         <p className="quiet">The background build is still running. This list fills in when the page is ready.</p>
       ) : (
