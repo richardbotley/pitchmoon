@@ -67,6 +67,10 @@ describe("copy rules", () => {
         "",
       )
       text = text.replaceAll(
+        "Names and notes stay in Netlify Blobs for the gift link. An email is saved only for GitHub help. A gift card stays hidden until unwrap. Nothing is sold.",
+        "",
+      )
+      text = text.replaceAll(
         "Netlify is the platform that hosts this gift. The pieces below are what built the page.",
         "",
       )
@@ -88,9 +92,10 @@ describe("copy rules", () => {
   it("credits the footer exactly once per screen shell", () => {
     const shell = readFileSync(join(root, "src/shell.tsx"), "utf8")
     const missing = readFileSync(join(root, "public/404.html"), "utf8")
-    assert.match(shell, /Built by Richard/)
+    assert.match(shell, /Made by Richard/)
     assert.match(missing, /Built by Richard/)
-    assert.doesNotMatch(shell, /Built by Richard Botley/)
+    assert.equal((shell.match(/Made by Richard/g) ?? []).length, 1)
+    assert.doesNotMatch(shell, /Made by Richard Botley/)
     assert.doesNotMatch(missing, /Built by Richard Botley/)
   })
 })

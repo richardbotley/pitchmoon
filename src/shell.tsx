@@ -19,11 +19,13 @@ export function Shell({
             <Logo />
             <span>Pitch Moon</span>
           </a>
+        </div>
+        <div className="about-corner">
           <button className="about-toggle" type="button" aria-expanded={aboutOpen} onClick={() => setAboutOpen((open) => !open)}>
             About
           </button>
+          {aboutOpen ? <AboutNote /> : null}
         </div>
-        {aboutOpen ? <AboutNote /> : null}
         <main className="scene-main">{children}</main>
       </div>
     )
@@ -36,15 +38,16 @@ export function Shell({
           <Logo />
           <span>Pitch Moon</span>
         </a>
+      </header>
+      <div className="about-corner about-corner-ink">
         <button className="about-toggle about-toggle-ink" type="button" aria-expanded={aboutOpen} onClick={() => setAboutOpen((open) => !open)}>
           About
         </button>
-      </header>
-      {aboutOpen ? <AboutNote /> : null}
+        {aboutOpen ? <AboutNote /> : null}
+      </div>
       <main>
         <div className={wide ? "panel panel-wide" : "panel"}>{children}</div>
       </main>
-      <p className="corner-credit">Built by Richard</p>
     </>
   )
 }
@@ -53,10 +56,9 @@ function AboutNote() {
   return (
     <div className="about-note" role="note">
       <p>A winter gift that turns an idea into a live site.</p>
-      <p>
-        Names, notes, and the idea are stored in Netlify Blobs so the gift link can open. An email is saved only if someone asks for GitHub help, and it is used to send that guidance. A gift card link or code, if added, stays hidden until the recipient unwraps it. Nothing is sold.
-      </p>
-      <p>Music and sound effects were made with ElevenLabs.</p>
+      <p>Names and notes stay in Netlify Blobs for the gift link. An email is saved only for GitHub help. A gift card stays hidden until unwrap. Nothing is sold.</p>
+      <p>Music and sounds by ElevenLabs.</p>
+      <p className="about-credit">Made by Richard</p>
     </div>
   )
 }

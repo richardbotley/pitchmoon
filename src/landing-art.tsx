@@ -10,8 +10,35 @@ type LandingSceneProps = {
   pack?: PackageChoice | null
   showParcel?: boolean
   soundOn?: boolean
+  volume?: number
   tag?: string
 }
+
+/** Moon disc in normalized scene coords (fraction of width / height). */
+const MOON = {
+  send: { x: 760 / 960, y: 150 / 640, r: 108 / 960 },
+  receive: { x: 200 / 960, y: 150 / 640, r: 108 / 960 },
+} as const
+
+/** Drawn stars: hit radius about 2% of width. */
+const STARS: Array<{ cx: number; cy: number; r: number }> = [
+  { cx: 70, cy: 80, r: 1.4 },
+  { cx: 140, cy: 140, r: 1 },
+  { cx: 220, cy: 60, r: 1.2 },
+  { cx: 300, cy: 120, r: 0.9 },
+  { cx: 380, cy: 40, r: 1.3 },
+  { cx: 460, cy: 100, r: 0.8 },
+  { cx: 520, cy: 70, r: 1.1 },
+  { cx: 90, cy: 200, r: 0.9 },
+  { cx: 250, cy: 180, r: 1 },
+  { cx: 880, cy: 90, r: 1.2 },
+  { cx: 840, cy: 150, r: 0.9 },
+  { cx: 910, cy: 200, r: 1.1 },
+  { cx: 600, cy: 50, r: 0.8 },
+  { cx: 680, cy: 110, r: 1 },
+]
+
+const STAR_HIT = 0.02
 
 export function LandingArt(props: LandingSceneProps = {}) {
   return <LandingScene {...props} />
@@ -23,11 +50,13 @@ export function LandingScene({
   pack = null,
   showParcel = false,
   soundOn = true,
+  volume = 0.7,
   tag = "",
 }: LandingSceneProps) {
   const [boost, setBoost] = useState(0)
   const [drift, setDrift] = useState(0)
   const [joined, setJoined] = useState<number[]>([])
+  const [windSign, setWindSign] = useState(1)
   const liftSound = useRef<HTMLAudioElement | null>(null)
   const releaseSound = useRef<HTMLAudioElement | null>(null)
   const spriteSound = useRef<HTMLAudioElement | null>(null)
@@ -36,6 +65,7 @@ export function LandingScene({
   const starSound = useRef<HTMLAudioElement | null>(null)
   const released = useRef(false)
   const uid = variant === "receive" ? "recv" : "send"
+  const moon = MOON[variant]
   const flightClass =
     flight === "rising" ? "is-rising" : flight === "descending" ? "is-descending" : flight === "settled" ? "is-settled" : "is-idle"
   const climbing = flight === "rising"
@@ -75,16 +105,37 @@ export function LandingScene({
       })
     }, 8000)
     const gust = window.setInterval(() => {
-      setDrift((value) => Math.max(-70, Math.min(70, value + (Math.random() > 0.5 ? 28 : -28))))
+      setDrift((value) => Math.max(-70, Math.min(70, value + windSign * 28)))
     }, 9000)
     return () => {
       window.clearInterval(join)
       window.clearInterval(gust)
     }
-  }, [climbing])
+  }, [climbing, windSign])
+
+  useEffect(() => {
+    const root = document.documentElement
+    const readWind = () => {
+      const raw = getComputedStyle(root).getPropertyValue("--wind").trim()
+      const parsed = Number.parseFloat(raw)
+      if (Number.isFinite(parsed) && parsed !== 0) {
+        setWindSign(parsed < 0 ? -1 : 1)
+      }
+    }
+    readWind()
+    const timer = window.setInterval(readWind, 2000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    for (const audio of [liftSound, releaseSound, spriteSound, foxSound, moonSound, starSound]) {
+      if (audio.current) audio.current.volume = volume
+    }
+  }, [volume])
 
   function play(audio: HTMLAudioElement | null) {
     if (!soundOn || !audio) return
+    audio.volume = volume
     audio.currentTime = 0
     void audio.play().catch(() => undefined)
   }
@@ -96,26 +147,52 @@ export function LandingScene({
     play(liftSound.current)
   }
 
+  function hitMoon(x: number, y: number) {
+    const dx = x - moon.x
+    const dy = (y - moon.y) * (640 / 960)
+    return dx * dx + dy * dy <= moon.r * moon.r
+  }
+
+  function hitStar(x: number, y: number) {
+    const hitR2 = STAR_HIT * STAR_HIT
+    for (const star of STARS) {
+      const sx = star.cx / 960
+      const sy = star.cy / 640
+      const dx = x - sx
+      const dy = (y - sy) * (640 / 960)
+      if (dx * dx + dy * dy <= hitR2) return true
+    }
+    return false
+  }
+
+  function hitFox(x: number, y: number) {
+    // Large upright fox sits in the foreground lower third.
+    if (variant === "receive") {
+      return x > 0.58 && x < 0.95 && y > 0.48 && y < 0.95
+    }
+    return x > 0.05 && x < 0.42 && y > 0.48 && y < 0.95
+  }
+
   function onSky(event: { currentTarget: HTMLButtonElement; clientX: number; clientY: number }) {
     const rect = event.currentTarget.getBoundingClientRect()
     const x = (event.clientX - rect.left) / rect.width
     const y = (event.clientY - rect.top) / rect.height
-    const moon = variant === "receive" ? x < 0.32 && y < 0.45 : x > 0.62 && y < 0.45
-    const fox = variant === "receive" ? x > 0.6 && y > 0.55 : x < 0.4 && y > 0.55
-    if (moon) {
+    if (hitMoon(x, y)) {
       play(moonSound.current)
       return
     }
-    if (fox) {
+    if (hitFox(x, y)) {
       play(foxSound.current)
       return
     }
-    if (y < 0.2 && (x < 0.18 || x > 0.9)) {
+    if (hitStar(x, y)) {
       play(starSound.current)
       return
     }
     liftBalloon()
   }
+
+  const moonCx = variant === "receive" ? 200 : 760
 
   return (
     <div className={`landing-scene ${variant === "receive" ? "is-receive" : ""}`}>
@@ -137,7 +214,7 @@ export function LandingScene({
         }
       >
         <defs>
-          <radialGradient id={`${uid}-sky`} cx="78%" cy="22%" r="70%">
+          <radialGradient id={`${uid}-sky`} cx={`${(moonCx / 960) * 100}%`} cy="22%" r="70%">
             <stop offset="0%" stopColor="#2a4a3a" />
             <stop offset="45%" stopColor="#132820" />
             <stop offset="100%" stopColor="#07120e" />
@@ -156,49 +233,79 @@ export function LandingScene({
             <stop offset="0%" stopColor="#1b3a2f" />
             <stop offset="100%" stopColor="#0a1612" />
           </linearGradient>
+          <linearGradient id={`${uid}-lake`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#9eb8a8" stopOpacity="0.55" />
+            <stop offset="55%" stopColor="#2a4a3a" stopOpacity="0.7" />
+            <stop offset="100%" stopColor="#0f221b" stopOpacity="0.85" />
+          </linearGradient>
+          <linearGradient id={`${uid}-lake-shine`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#f6f1e7" stopOpacity="0" />
+            <stop offset="45%" stopColor="#f6f1e7" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#f6f1e7" stopOpacity="0" />
+          </linearGradient>
         </defs>
 
         <rect width="960" height="640" fill={`url(#${uid}-sky)`} />
         <g className="landing-stars" opacity="0.7">
-          <circle cx="70" cy="80" r="1.4" fill="#f6f1e7" />
-          <circle cx="140" cy="140" r="1" fill="#f6f1e7" />
-          <circle cx="220" cy="60" r="1.2" fill="#f6f1e7" />
-          <circle cx="300" cy="120" r="0.9" fill="#f6f1e7" />
-          <circle cx="380" cy="40" r="1.3" fill="#f6f1e7" />
-          <circle cx="460" cy="100" r="0.8" fill="#f6f1e7" />
-          <circle cx="520" cy="70" r="1.1" fill="#f6f1e7" />
-          <circle cx="90" cy="200" r="0.9" fill="#f6f1e7" />
-          <circle cx="250" cy="180" r="1" fill="#f6f1e7" />
-          <circle cx="880" cy="280" r="1.1" fill="#f6f1e7" />
-          <circle cx="820" cy="320" r="0.8" fill="#f6f1e7" />
+          {STARS.map((star, index) => (
+            <circle key={index} cx={star.cx} cy={star.cy} r={star.r} fill="#f6f1e7" />
+          ))}
         </g>
 
-        <g className="landing-moon">
-          <circle cx="760" cy="150" r="190" fill={`url(#${uid}-moon-glow)`} />
-          <circle cx="760" cy="150" r="108" fill="#f6f1e7" />
-          <circle cx="792" cy="120" r="28" fill="#e8dcc8" opacity="0.35" />
-          <circle cx="720" cy="170" r="16" fill="#e8dcc8" opacity="0.22" />
-          <circle cx="748" cy="190" r="10" fill="#e8dcc8" opacity="0.18" />
+        <g className="landing-moon" style={{ transformOrigin: `${moonCx}px 150px` }}>
+          <circle cx={moonCx} cy="150" r="190" fill={`url(#${uid}-moon-glow)`} />
+          <circle cx={moonCx} cy="150" r="108" fill="#f6f1e7" />
+          <circle cx={moonCx + 32} cy="120" r="28" fill="#e8dcc8" opacity="0.35" />
+          <circle cx={moonCx - 40} cy="170" r="16" fill="#e8dcc8" opacity="0.22" />
+          <circle cx={moonCx - 12} cy="190" r="10" fill="#e8dcc8" opacity="0.18" />
         </g>
 
         <g className="landing-mountains">
           <path
             className="mountain mountain-far"
-            d="M0 390 L120 280 L210 340 L320 240 L430 320 L540 250 L650 310 L760 230 L860 300 L960 250 L960 640 L0 640 Z"
-            fill="#0f221b"
-            opacity="0.85"
+            d="M0 250 L80 120 L140 200 L220 70 L300 180 L380 90 L460 160 L540 50 L620 150 L700 40 L780 140 L860 80 L960 130 L960 640 L0 640 Z"
+            fill="#0c1c16"
+            opacity="0.9"
           />
           <path
             className="mountain mountain-mid"
-            d="M0 430 L90 340 L180 400 L290 310 L400 390 L520 320 L620 380 L740 300 L860 370 L960 330 L960 640 L0 640 Z"
-            fill="#163028"
+            d="M0 320 L100 200 L180 280 L280 150 L380 260 L480 170 L580 250 L700 140 L820 240 L960 180 L960 640 L0 640 Z"
+            fill="#132820"
           />
           <path
             className="mountain mountain-near"
-            d="M0 500 C160 440 280 520 420 470 C560 420 700 510 960 450 L960 640 L0 640 Z"
+            d="M0 430 C120 360 220 420 340 380 C460 340 560 420 700 370 C820 330 900 390 960 360 L960 640 L0 640 Z"
             fill={`url(#${uid}-ridge)`}
           />
         </g>
+
+        <g className="landing-trees" opacity="0.92">
+          <Tree x={70} y={410} h={58} />
+          <Tree x={130} y={422} h={42} />
+          <Tree x={210} y={405} h={64} />
+          <Tree x={300} y={418} h={48} />
+          <Tree x={390} y={400} h={70} />
+          <Tree x={470} y={420} h={44} />
+          <Tree x={560} y={408} h={62} />
+          <Tree x={650} y={424} h={40} />
+          <Tree x={740} y={402} h={68} />
+          <Tree x={820} y={416} h={50} />
+          <Tree x={900} y={410} h={56} />
+          <Tree x={180} y={430} h={34} pale />
+          <Tree x={520} y={432} h={30} pale />
+          <Tree x={780} y={428} h={36} pale />
+        </g>
+
+        <ellipse className="landing-lake" cx="480" cy="478" rx="210" ry="22" fill={`url(#${uid}-lake)`} />
+        <ellipse cx="480" cy="474" rx="150" ry="8" fill={`url(#${uid}-lake-shine)`} />
+        <path
+          d="M280 478 C360 470 420 486 480 476 C540 466 600 484 680 476"
+          fill="none"
+          stroke="#f6f1e7"
+          strokeOpacity="0.16"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
 
         <rect className="landing-mist" y="360" width="960" height="180" fill={`url(#${uid}-mist)`} />
         <path
@@ -241,43 +348,68 @@ export function LandingScene({
         type="button"
         aria-label={climbing ? "Lift the balloon" : "Winter sky"}
         onClick={onSky}
-        disabled={!climbing}
       />
     </div>
   )
 }
 
+function Tree({ x, y, h, pale = false }: { x: number; y: number; h: number; pale?: boolean }) {
+  const w = h * 0.55
+  const trunk = h * 0.18
+  return (
+    <g transform={`translate(${x} ${y})`} opacity={pale ? 0.55 : 0.85}>
+      <path d={`M0 ${-h} L${w * 0.55} ${-h * 0.45} L${w * 0.22} ${-h * 0.45} L${w * 0.7} 0 L${-w * 0.7} 0 L${-w * 0.22} ${-h * 0.45} L${-w * 0.55} ${-h * 0.45} Z`} fill={pale ? "#1b3a2f" : "#10241c"} />
+      <rect x={-trunk * 0.35} y={-2} width={trunk * 0.7} height={trunk} fill="#0a1612" />
+    </g>
+  )
+}
+
 function Fox({ variant, released }: { variant: "send" | "receive"; released: boolean }) {
   const mirror = variant === "receive"
+  // Large upright fox in the foreground, body standing, not a low blob.
   return (
     <g
       className={`landing-fox ${released ? "is-released" : ""}`}
-      transform={mirror ? "translate(700 430) scale(-1 1)" : "translate(220 430)"}
+      transform={mirror ? "translate(820 360) scale(-1.55 1.55)" : "translate(140 360) scale(1.55)"}
     >
-      <ellipse cx="70" cy="72" rx="62" ry="28" fill="#f3eee4" />
-      <ellipse cx="28" cy="48" rx="30" ry="24" fill="#f3eee4" />
-      <path d="M8 36 L2 8 L22 30 Z" fill="#f3eee4" />
-      <path d="M34 34 L44 6 L52 34 Z" fill="#f3eee4" />
-      <path d="M8 36 L8 20 L18 32" fill="#c6a15b" opacity="0.45" />
-      <path d="M34 34 L42 16 L48 32" fill="#c6a15b" opacity="0.45" />
-      <ellipse cx="18" cy="46" rx="3.2" ry="3.6" fill="#10241c" />
-      <path d="M4 52 C-4 54 -4 60 4 58" fill="none" stroke="#8d3a45" strokeWidth="2" strokeLinecap="round" />
-      <ellipse cx="48" cy="90" rx="12" ry="8" fill="#e8dcc8" />
-      <ellipse cx="88" cy="90" rx="12" ry="8" fill="#e8dcc8" />
+      {/* hind legs */}
+      <ellipse cx="38" cy="118" rx="10" ry="16" fill="#e8dcc8" />
+      <ellipse cx="62" cy="118" rx="10" ry="16" fill="#e8dcc8" />
+      {/* body upright */}
+      <ellipse cx="52" cy="78" rx="34" ry="42" fill="#f3eee4" />
+      <ellipse cx="48" cy="70" rx="18" ry="28" fill="#c6a15b" opacity="0.28" />
+      {/* chest white */}
+      <ellipse cx="42" cy="82" rx="12" ry="20" fill="#fff8ee" opacity="0.75" />
+      {/* front legs */}
+      <ellipse cx="28" cy="112" rx="8" ry="18" fill="#e8dcc8" />
+      <ellipse cx="48" cy="114" rx="8" ry="16" fill="#e8dcc8" />
+      {/* head */}
+      <ellipse cx="48" cy="28" rx="26" ry="24" fill="#f3eee4" />
+      <path d="M28 18 L18 -8 L40 14 Z" fill="#f3eee4" />
+      <path d="M58 16 L72 -10 L66 18 Z" fill="#f3eee4" />
+      <path d="M28 18 L24 0 L36 14" fill="#c6a15b" opacity="0.5" />
+      <path d="M58 16 L68 -2 L64 16" fill="#c6a15b" opacity="0.5" />
+      {/* muzzle */}
+      <ellipse cx="36" cy="36" rx="12" ry="9" fill="#fff8ee" />
+      <ellipse cx="32" cy="30" rx="3" ry="3.4" fill="#10241c" />
+      <path d="M22 38 C16 40 16 46 24 44" fill="none" stroke="#8d3a45" strokeWidth="2" strokeLinecap="round" />
+      {/* scarf / held ribbon remnant */}
+      {!released ? (
+        <path d="M70 48 C100 28 130 18 160 8" fill="none" stroke="#f3eee4" strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
+      ) : null}
+      {/* tiny gift held when idle */}
+      <g transform="translate(72 40)">
+        <rect x="0" y="8" width="12" height="16" rx="2" fill="#c6a15b" stroke="#1c241f" strokeWidth="1.2" />
+        <path d="M-2 8 H14 L10 0 H2 Z" fill="#8d3a45" stroke="#1c241f" strokeWidth="1.2" strokeLinejoin="round" />
+        <circle cx="6" cy="15" r="2.2" fill="#f6f1e7" opacity="0.7" />
+      </g>
+      {/* tail */}
       <path
         className="fox-tail"
-        d="M120 70 C150 40 168 70 138 88 C128 94 122 86 120 70 Z"
+        d="M78 90 C118 70 138 108 102 118 C90 122 82 108 78 90 Z"
         fill="#f3eee4"
       />
-      <path d="M128 62 C146 48 156 68 136 78" fill="#c6a15b" opacity="0.4" />
-      {!released ? (
-        <path d="M100 40 C130 20 160 10 190 0" fill="none" stroke="#f3eee4" strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
-      ) : null}
-      <g transform="translate(96 18)">
-        <rect x="0" y="8" width="10" height="14" rx="2" fill="#c6a15b" stroke="#1c241f" strokeWidth="1.2" />
-        <path d="M-2 8 H12 L8 0 H2 Z" fill="#8d3a45" stroke="#1c241f" strokeWidth="1.2" strokeLinejoin="round" />
-        <circle cx="5" cy="14" r="2" fill="#f6f1e7" opacity="0.7" />
-      </g>
+      <path d="M88 88 C112 78 124 102 98 108" fill="#c6a15b" opacity="0.4" />
     </g>
   )
 }
@@ -287,25 +419,50 @@ type Flake = {
   delay: number
   size: number
   duration: number
-  drift: number
   depth: "far" | "mid" | "near"
+  sway: number
 }
 
-const FLAKES: Flake[] = Array.from({ length: 90 }, (_, index) => {
+const FLAKES: Flake[] = Array.from({ length: 110 }, (_, index) => {
   const seed = (index * 47) % 97
-  const depth: Flake["depth"] = index % 11 === 0 ? "near" : index % 3 === 0 ? "mid" : "far"
-  const size = depth === "near" ? 10 + (seed % 8) : depth === "mid" ? 4 + (seed % 3) : 1.4 + (seed % 4) * 0.35
+  // More near flakes than before.
+  const depth: Flake["depth"] = index % 5 === 0 ? "near" : index % 3 === 0 ? "mid" : "far"
+  const size = depth === "near" ? 11 + (seed % 10) : depth === "mid" ? 4 + (seed % 4) : 1.3 + (seed % 4) * 0.35
   return {
-    left: (index * 6.1) % 100,
-    delay: (seed % 30) * 0.4,
+    left: (index * 5.3) % 100,
+    delay: (seed % 36) * 0.35,
     size,
-    duration: depth === "near" ? 9 + (seed % 6) : depth === "mid" ? 14 + (seed % 8) : 20 + (seed % 12),
-    drift: -50 + (seed % 100),
+    duration: depth === "near" ? 8 + (seed % 5) : depth === "mid" ? 13 + (seed % 7) : 19 + (seed % 11),
     depth,
+    sway: depth === "near" ? 1 : depth === "mid" ? 0.55 : 0.18,
   }
 })
 
 export function Snow() {
+  useEffect(() => {
+    const root = document.documentElement
+    let cancelled = false
+    let sign = 1
+    let gust = 0
+    const tick = () => {
+      if (cancelled) return
+      // Slow swing with occasional gust spikes.
+      gust = Math.max(0, gust - 0.04)
+      if (Math.random() < 0.012) gust = 0.55 + Math.random() * 0.45
+      const swing = Math.sin(Date.now() / 4200) * 0.85
+      const wind = (swing + sign * gust) * (Math.abs(swing) > 0.92 && Math.random() < 0.08 ? -1 : 1)
+      if (Math.abs(swing) > 0.98) sign = swing >= 0 ? 1 : -1
+      root.style.setProperty("--wind", wind.toFixed(3))
+      window.requestAnimationFrame(tick)
+    }
+    const frame = window.requestAnimationFrame(tick)
+    return () => {
+      cancelled = true
+      window.cancelAnimationFrame(frame)
+      root.style.removeProperty("--wind")
+    }
+  }, [])
+
   return (
     <div className="snow" aria-hidden="true">
       {FLAKES.map((flake, index) => (
@@ -318,7 +475,7 @@ export function Snow() {
             animationDuration: `${flake.duration}s`,
             width: `${flake.size}px`,
             height: `${flake.size}px`,
-            ["--drift" as string]: `${flake.drift}px`,
+            ["--sway" as string]: String(flake.sway),
           }}
         />
       ))}

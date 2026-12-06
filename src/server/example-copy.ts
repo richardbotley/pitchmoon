@@ -37,24 +37,34 @@ export async function loadExampleCopy(input: ExampleInput): Promise<ExampleCopy 
     const { GoogleGenAI } = await import("@google/genai")
     const client = new GoogleGenAI({})
     const prompt = buildPrompt(input)
+    let timedOut = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        timedOut = true
+        console.error(`Example copy timed out after ${TIMEOUT_MS}ms.`)
+        resolve(null)
+      }, TIMEOUT_MS)
+    })
     const result = await Promise.race([
       client.models.generateContent({
         model: MODEL,
         contents: prompt,
       }),
-      delay(TIMEOUT_MS).then(() => {
-        console.error(`Example copy timed out after ${TIMEOUT_MS}ms.`)
-        return null
-      }),
+      timeout,
     ])
-    if (!result) return null
+    if (timer) clearTimeout(timer)
+    if (!result) {
+      if (!timedOut) console.error("Example copy returned empty.")
+      return null
+    }
     const text = String(result.text ?? "").trim()
     const parsed = parseExampleCopy(text)
     if (!parsed) {
       console.error("Example copy parse failed.")
       return null
     }
-    console.error("Example copy ready.")
+    console.log("Example copy ready.")
     return parsed
   } catch (err) {
     console.error("Example copy failed.", err instanceof Error ? err.message : "error")
@@ -157,8 +167,4 @@ function clip(value: string, max: number): string {
   const clean = value.replace(/\s+/g, " ").trim()
   if (clean.length <= max) return clean
   return `${clean.slice(0, max - 1).trimEnd()}.`
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }

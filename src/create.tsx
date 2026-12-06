@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { createRoot } from "react-dom/client"
+import { AudioDock, readAudioPrefs, writeAudioPrefs } from "./audio-dock.tsx"
 import { BalloonSwatch, PaperSwatch, RibbonSwatch } from "./gift-art.tsx"
 import { LandingScene, Snow } from "./landing-art.tsx"
 import { Shell } from "./shell.tsx"
@@ -67,7 +68,9 @@ function CreatePage() {
   const [done, setDone] = useState<GiftResponse | null>(null)
   const [agentRunners, setAgentRunners] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [musicOn, setMusicOn] = useState(true)
+  const [effectsOn, setEffectsOn] = useState(true)
+  const [volume, setVolume] = useState(0.7)
   const linkRef = useRef<HTMLInputElement>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const festiveSound = useRef<HTMLAudioElement | null>(null)
@@ -79,25 +82,28 @@ function CreatePage() {
   const prefetchAbort = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("pitchmoon-sound")
-    // First visit defaults to on; explicit "off" stays muted.
-    setSoundOn(saved !== "off")
-    if (saved !== "on" && saved !== "off") {
-      window.localStorage.setItem("pitchmoon-sound", "on")
-    }
+    const prefs = readAudioPrefs()
+    setMusicOn(prefs.musicOn)
+    setEffectsOn(prefs.effectsOn)
+    setVolume(prefs.volume)
   }, [])
+
+  useEffect(() => {
+    writeAudioPrefs(musicOn, effectsOn, volume)
+  }, [musicOn, effectsOn, volume])
 
   useEffect(() => {
     const music = festiveSound.current
     const wind = windSound.current
     if (!music) return
     music.loop = true
-    music.volume = 0.32
+    music.volume = 0.32 * volume
     if (wind) {
       wind.loop = true
-      wind.volume = 0.4
+      wind.volume = 0.4 * volume
     }
-    if (!soundOn) {
+    if (riseSound.current) riseSound.current.volume = volume
+    if (!musicOn) {
       music.pause()
       wind?.pause()
       return
@@ -130,7 +136,7 @@ function CreatePage() {
       music.pause()
       wind?.pause()
     }
-  }, [soundOn])
+  }, [musicOn, volume])
 
   useEffect(() => {
     if (step !== "brief") return
@@ -184,7 +190,7 @@ function CreatePage() {
     started.current = true
     const began = Date.now()
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (soundOn && riseSound.current) {
+    if (effectsOn && riseSound.current) {
       riseSound.current.currentTime = 0
       void riseSound.current.play().catch(() => undefined)
     }
@@ -247,7 +253,7 @@ function CreatePage() {
       cancelled = true
       if (pollTimer) window.clearTimeout(pollTimer)
     }
-  }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, soundOn, template])
+  }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, effectsOn, template])
 
   async function loadQuestions(): Promise<PrefetchCache | null> {
     const idea = businessIdea.trim()
@@ -320,12 +326,6 @@ function CreatePage() {
     setStep(giftCards ? "card" : "package")
   }
 
-  function toggleSound() {
-    const next = !soundOn
-    setSoundOn(next)
-    window.localStorage.setItem("pitchmoon-sound", next ? "on" : "off")
-  }
-
   async function copyLink() {
     if (!done) return
     try {
@@ -350,15 +350,18 @@ function CreatePage() {
       <audio ref={windSound} src="/sounds/wind.mp3" preload="none" loop />
       <div className="create-scene">
         <div className="create-sky">
-          <LandingScene variant="send" flight={flight} pack={pack} showParcel={showParcel} soundOn={soundOn} tag={recipientName} />
+          <LandingScene variant="send" flight={flight} pack={pack} showParcel={showParcel} soundOn={effectsOn} volume={volume} tag={recipientName} />
         </div>
         <Snow />
+        <AudioDock
+          musicOn={musicOn}
+          effectsOn={effectsOn}
+          volume={volume}
+          onMusic={() => setMusicOn((value) => !value)}
+          onEffects={() => setEffectsOn((value) => !value)}
+          onVolume={setVolume}
+        />
         <div className="create-card">
-          <div className="sound-row">
-            <button className="secondary" type="button" aria-pressed={soundOn} onClick={toggleSound}>
-              {soundOn ? "Sound on" : "Sound off"}
-            </button>
-          </div>
           {error ? (
             <p className="alert" role="alert">
               {error}
