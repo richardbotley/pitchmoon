@@ -69,7 +69,10 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
 
     const store = netlifyGiftStore(httpContext.deployContext)
     if (req.method === "GET" && path === "/api/gifts/options") {
-      return json({ giftCards: giftCardsEnabled() })
+      return json({
+        giftCards: giftCardsEnabled(),
+        agentRunners: readEnv("AGENT_RUNNERS_ENABLED") === "true",
+      })
     }
     if (req.method === "POST" && path === "/api/gifts/questions") {
       const text = await req.text()
