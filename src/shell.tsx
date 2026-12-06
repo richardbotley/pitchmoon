@@ -1,19 +1,51 @@
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
-export function Shell({ children, wide = false, create = false }: { children: ReactNode; wide?: boolean; create?: boolean }) {
+export function Shell({
+  children,
+  wide = false,
+  create = false,
+}: {
+  children: ReactNode
+  wide?: boolean
+  create?: boolean
+}) {
+  const [aboutOpen, setAboutOpen] = useState(false)
+
+  if (create) {
+    return (
+      <div className="scene-shell">
+        <div className="scene-chrome">
+          <a className="wordmark scene-wordmark" href="/">
+            <Logo />
+            <span>Pitch Moon</span>
+          </a>
+          <button className="about-toggle" type="button" aria-expanded={aboutOpen} onClick={() => setAboutOpen((open) => !open)}>
+            About
+          </button>
+        </div>
+        {aboutOpen ? (
+          <p className="about-note" role="note">
+            A winter gift that turns an idea into a live site.
+          </p>
+        ) : null}
+        <main className="scene-main">{children}</main>
+      </div>
+    )
+  }
+
   return (
     <>
-      <header className="site-header">
+      <header className="site-header is-compact">
         <a className="wordmark" href="/">
           <Logo />
           <span>Pitch Moon</span>
         </a>
-        <p>A festive gift</p>
+        <p>A winter gift</p>
       </header>
-      <main className={create ? "create-main" : undefined}>
-        <div className={wide || create ? "panel panel-wide" : "panel"}>{children}</div>
+      <main>
+        <div className={wide ? "panel panel-wide" : "panel"}>{children}</div>
       </main>
-      <footer className="site-footer">Built by Richard</footer>
+      <p className="corner-credit">Built by Richard</p>
     </>
   )
 }

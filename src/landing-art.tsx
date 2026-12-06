@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { GiftArtInline } from "./gift-art.tsx"
 import type { PackageChoice } from "./server/package.ts"
 
@@ -25,38 +25,33 @@ export function LandingScene({
   soundOn = true,
   tag = "",
 }: LandingSceneProps) {
-  const [mad, setMad] = useState(false)
-  const clicks = useRef(0)
-  const windowStart = useRef(0)
-  const coolTimer = useRef<number | null>(null)
-  const squeak = useRef<HTMLAudioElement | null>(null)
-  const madSound = useRef<HTMLAudioElement | null>(null)
-
+  const [boost, setBoost] = useState(0)
+  const liftSound = useRef<HTMLAudioElement | null>(null)
+  const releaseSound = useRef<HTMLAudioElement | null>(null)
+  const released = useRef(false)
   const uid = variant === "receive" ? "recv" : "send"
   const flightClass =
-    flight === "rising" ? "is-rising" : flight === "descending" ? "is-descending" : flight === "settled" ? "is-settled" : ""
+    flight === "rising" ? "is-rising" : flight === "descending" ? "is-descending" : flight === "settled" ? "is-settled" : "is-idle"
+  const climbing = flight === "rising"
 
-  function pokeHare() {
-    if (flight === "rising" || flight === "descending") return
-    const now = Date.now()
-    if (now - windowStart.current > 5000) {
-      clicks.current = 0
-      windowStart.current = now
+  useEffect(() => {
+    if (flight === "rising" && !released.current) {
+      released.current = true
+      play(releaseSound.current)
     }
-    clicks.current += 1
-    if (clicks.current >= 5) {
-      setMad(true)
-      play(madSound.current)
-      if (coolTimer.current) window.clearTimeout(coolTimer.current)
-      coolTimer.current = window.setTimeout(() => {
-        setMad(false)
-        clicks.current = 0
-        windowStart.current = Date.now()
-      }, 2400)
-      return
+    if (flight === "idle") {
+      released.current = false
+      setBoost(0)
     }
-    play(squeak.current)
-  }
+  }, [flight])
+
+  useEffect(() => {
+    if (!climbing || boost <= 0) return
+    const timer = window.setInterval(() => {
+      setBoost((value) => Math.max(0, value - 8))
+    }, 120)
+    return () => window.clearInterval(timer)
+  }, [climbing, boost])
 
   function play(audio: HTMLAudioElement | null) {
     if (!soundOn || !audio) return
@@ -64,182 +59,200 @@ export function LandingScene({
     void audio.play().catch(() => undefined)
   }
 
+  function liftBalloon() {
+    if (!climbing) return
+    setBoost((value) => Math.min(120, value + 36))
+    play(liftSound.current)
+  }
+
   return (
     <div className={`landing-scene ${variant === "receive" ? "is-receive" : ""}`}>
-      <audio ref={squeak} src="/sounds/squeak.ogg" preload="none" />
-      <audio ref={madSound} src="/sounds/squeak-mad.ogg" preload="none" />
+      <audio ref={liftSound} src="/sounds/rise.ogg" preload="none" />
+      <audio ref={releaseSound} src="/sounds/unwrap.ogg" preload="none" />
       <svg
-        className={`landing-art ${mad ? "is-mad" : ""}`}
+        className="landing-art"
         viewBox="0 0 960 640"
+        preserveAspectRatio="xMidYMid slice"
         role="img"
-        aria-label={variant === "receive" ? "A rabbit waits as a gift floats down from the moon" : "A hare lets a balloon rise toward the moon"}
+        aria-label={
+          variant === "receive"
+            ? "A fox waits as a gift floats down from a large moon"
+            : "A fox holds a gift balloon under a large winter moon"
+        }
       >
         <defs>
-          <radialGradient id={`${uid}-sky-glow`} cx="72%" cy="18%" r="48%">
-            <stop offset="0%" stopColor="#f6f1e7" stopOpacity="0.35" />
-            <stop offset="55%" stopColor="#1b3a2f" stopOpacity="0.15" />
+          <radialGradient id={`${uid}-sky`} cx="78%" cy="22%" r="70%">
+            <stop offset="0%" stopColor="#2a4a3a" />
+            <stop offset="45%" stopColor="#132820" />
+            <stop offset="100%" stopColor="#07120e" />
+          </radialGradient>
+          <radialGradient id={`${uid}-moon-glow`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#f6f1e7" stopOpacity="0.55" />
+            <stop offset="40%" stopColor="#c6a15b" stopOpacity="0.18" />
             <stop offset="100%" stopColor="#10241c" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id={`${uid}-ground`} x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${uid}-mist`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f3eee4" stopOpacity="0" />
+            <stop offset="50%" stopColor="#f3eee4" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#f3eee4" stopOpacity="0.04" />
+          </linearGradient>
+          <linearGradient id={`${uid}-ridge`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#1b3a2f" />
-            <stop offset="100%" stopColor="#10241c" />
+            <stop offset="100%" stopColor="#0a1612" />
           </linearGradient>
         </defs>
-        <rect width="960" height="640" fill="#10241c" />
-        <rect width="960" height="640" fill={`url(#${uid}-sky-glow)`} />
-        <circle cx="120" cy="90" r="2.2" fill="#f6f1e7" opacity="0.55" />
-        <circle cx="210" cy="140" r="1.6" fill="#f6f1e7" opacity="0.4" />
-        <circle cx="300" cy="70" r="1.8" fill="#f6f1e7" opacity="0.45" />
-        <circle cx="420" cy="120" r="1.4" fill="#f6f1e7" opacity="0.35" />
-        <circle cx="540" cy="55" r="2" fill="#f6f1e7" opacity="0.5" />
-        <circle cx="650" cy="160" r="1.5" fill="#f6f1e7" opacity="0.35" />
-        <circle cx="780" cy="95" r="1.7" fill="#f6f1e7" opacity="0.45" />
-        <circle cx="860" cy="150" r="1.3" fill="#f6f1e7" opacity="0.3" />
-        <g className="landing-moon">
-          <circle cx="720" cy="140" r="54" fill="#f6f1e7" />
-          <circle cx="742" cy="126" r="46" fill="#10241c" />
-        </g>
-        <path d="M0 470 C180 430 320 500 480 460 C640 420 780 500 960 450 L960 640 L0 640 Z" fill={`url(#${uid}-ground)`} />
-        <path d="M40 500 C120 470 180 520 260 495" fill="none" stroke="#3f4f32" strokeWidth="8" strokeLinecap="round" />
-        <path d="M700 510 C780 480 840 530 920 505" fill="none" stroke="#3f4f32" strokeWidth="8" strokeLinecap="round" />
 
-        {variant === "send" || showParcel ? (
-          <g className={`landing-flight ${flightClass}`}>
-            {showParcel && pack ? (
-              <GiftArtInline choice={pack} tag={tag} x={328} y={142} />
-            ) : (
-              <g className="landing-balloon">
-                <ellipse cx="430" cy="210" rx="34" ry="44" fill="#8d3a45" stroke="#1c241f" strokeWidth="1.5" />
-                <path d="M416 250 L430 262 L444 250" fill="#8d3a45" stroke="#1c241f" strokeWidth="1.5" strokeLinejoin="round" />
-                <path d="M430 262 C438 310 360 360 348 392" fill="none" stroke="#1c241f" strokeWidth="1.5" strokeLinecap="round" />
-              </g>
-            )}
+        <rect width="960" height="640" fill={`url(#${uid}-sky)`} />
+        <g className="landing-stars" opacity="0.7">
+          <circle cx="70" cy="80" r="1.4" fill="#f6f1e7" />
+          <circle cx="140" cy="140" r="1" fill="#f6f1e7" />
+          <circle cx="220" cy="60" r="1.2" fill="#f6f1e7" />
+          <circle cx="300" cy="120" r="0.9" fill="#f6f1e7" />
+          <circle cx="380" cy="40" r="1.3" fill="#f6f1e7" />
+          <circle cx="460" cy="100" r="0.8" fill="#f6f1e7" />
+          <circle cx="520" cy="70" r="1.1" fill="#f6f1e7" />
+          <circle cx="90" cy="200" r="0.9" fill="#f6f1e7" />
+          <circle cx="250" cy="180" r="1" fill="#f6f1e7" />
+          <circle cx="880" cy="280" r="1.1" fill="#f6f1e7" />
+          <circle cx="820" cy="320" r="0.8" fill="#f6f1e7" />
+        </g>
+
+        <g className="landing-moon">
+          <circle cx="760" cy="150" r="190" fill={`url(#${uid}-moon-glow)`} />
+          <circle cx="760" cy="150" r="108" fill="#f6f1e7" />
+          <circle cx="792" cy="120" r="28" fill="#e8dcc8" opacity="0.35" />
+          <circle cx="720" cy="170" r="16" fill="#e8dcc8" opacity="0.22" />
+          <circle cx="748" cy="190" r="10" fill="#e8dcc8" opacity="0.18" />
+        </g>
+
+        <g className="landing-mountains">
+          <path
+            className="mountain mountain-far"
+            d="M0 390 L120 280 L210 340 L320 240 L430 320 L540 250 L650 310 L760 230 L860 300 L960 250 L960 640 L0 640 Z"
+            fill="#0f221b"
+            opacity="0.85"
+          />
+          <path
+            className="mountain mountain-mid"
+            d="M0 430 L90 340 L180 400 L290 310 L400 390 L520 320 L620 380 L740 300 L860 370 L960 330 L960 640 L0 640 Z"
+            fill="#163028"
+          />
+          <path
+            className="mountain mountain-near"
+            d="M0 500 C160 440 280 520 420 470 C560 420 700 510 960 450 L960 640 L0 640 Z"
+            fill={`url(#${uid}-ridge)`}
+          />
+        </g>
+
+        <rect className="landing-mist" y="360" width="960" height="180" fill={`url(#${uid}-mist)`} />
+        <path
+          d="M40 505 C180 485 280 520 420 498 C560 476 700 520 920 490"
+          fill="none"
+          stroke="#f3eee4"
+          strokeOpacity="0.18"
+          strokeWidth="10"
+          strokeLinecap="round"
+        />
+
+        <Fox variant={variant} released={flight !== "idle"} />
+
+        {showParcel && pack && flight === "idle" ? (
+          <g className="landing-flight is-held">
+            <GiftArtInline choice={pack} tag={tag} x={250} y={280} />
           </g>
         ) : null}
 
-        {variant === "receive" ? <ReceiveHare mad={mad} /> : <SendHare mad={mad} />}
+        {showParcel && pack && flight !== "idle" ? (
+          <g className={`landing-flight ${flightClass}`}>
+            <g style={{ transform: climbing ? `translate(0px, ${-boost}px)` : undefined } as CSSProperties}>
+              <GiftArtInline choice={pack} tag={tag} x={300} y={250} />
+            </g>
+          </g>
+        ) : null}
       </svg>
-      <button className="hare-hit" type="button" aria-label="Hare" onClick={pokeHare} />
+      <button
+        className="sky-hit"
+        type="button"
+        aria-label={climbing ? "Lift the balloon" : "Winter sky"}
+        onClick={liftBalloon}
+        disabled={!climbing}
+      />
     </div>
   )
 }
 
-function SendHare({ mad }: { mad: boolean }) {
+function Fox({ variant, released }: { variant: "send" | "receive"; released: boolean }) {
+  const mirror = variant === "receive"
   return (
-    <g className={`landing-hare ${mad ? "is-mad" : ""}`}>
-      <ellipse cx="300" cy="470" rx="78" ry="42" fill="#f3eee4" />
-      <ellipse cx="250" cy="430" rx="42" ry="36" fill="#f3eee4" />
-      <path d="M228 390 C220 330 236 300 248 350" fill="#f3eee4" />
-      <path d="M258 390 C268 325 290 305 278 352" fill="#f3eee4" />
-      <path d="M228 390 C224 350 236 330 244 360" fill="#e4c36a" opacity="0.55" />
-      <path d="M258 390 C262 345 278 325 274 360" fill="#e4c36a" opacity="0.55" />
-      <ellipse className="hare-eye" cx="236" cy="426" rx="4" ry="4.5" fill={mad ? "#8d3a45" : "#10241c"} />
-      <path d="M214 432 C206 434 206 440 214 438" fill="none" stroke="#8d3a45" strokeWidth="2" strokeLinecap="round" />
-      <path d="M340 450 C360 430 390 410 348 392" fill="none" stroke="#f3eee4" strokeWidth="14" strokeLinecap="round" />
-      <ellipse cx="348" cy="392" rx="10" ry="8" fill="#f3eee4" />
-      <ellipse cx="270" cy="500" rx="16" ry="10" fill="#e8dcc8" />
-      <ellipse cx="330" cy="502" rx="16" ry="10" fill="#e8dcc8" />
-    </g>
-  )
-}
-
-function ReceiveHare({ mad }: { mad: boolean }) {
-  return (
-    <g className={`landing-hare landing-hare-receive ${mad ? "is-mad" : ""}`}>
-      <ellipse cx="640" cy="500" rx="70" ry="38" fill="#e8dcc8" />
-      <ellipse cx="690" cy="455" rx="38" ry="34" fill="#e8dcc8" />
-      <path d="M708 420 C720 365 740 350 728 400" fill="#e8dcc8" />
-      <path d="M678 418 C670 360 650 348 662 398" fill="#e8dcc8" />
-      <path d="M708 420 C716 380 732 365 722 400" fill="#c6a15b" opacity="0.45" />
-      <path d="M678 418 C674 372 658 358 666 398" fill="#c6a15b" opacity="0.45" />
-      <ellipse className="hare-eye" cx="702" cy="450" rx="4" ry="4.5" fill={mad ? "#8d3a45" : "#10241c"} />
-      <path d="M720 456 C730 458 730 464 720 462" fill="none" stroke="#8d3a45" strokeWidth="2" strokeLinecap="round" />
-      <ellipse cx="610" cy="520" rx="15" ry="10" fill="#f3eee4" />
-      <ellipse cx="660" cy="524" rx="15" ry="10" fill="#f3eee4" />
-      <path d="M560 470 C540 455 520 445 548 430" fill="none" stroke="#e8dcc8" strokeWidth="12" strokeLinecap="round" />
-    </g>
-  )
-}
-
-const FLAKES: Array<[number, number, number, number]> = [
-  [3, 0.2, 0.9, 19],
-  [7, 4.1, 1.2, 23],
-  [11, 8.4, 0.7, 17],
-  [15, 1.6, 1.4, 26],
-  [19, 12.2, 0.85, 21],
-  [23, 5.5, 1.1, 28],
-  [27, 15.8, 0.75, 18],
-  [31, 2.9, 1.3, 24],
-  [35, 9.7, 0.95, 20],
-  [39, 18.1, 1.15, 27],
-  [43, 0.8, 0.8, 16],
-  [47, 11.4, 1.35, 25],
-  [51, 6.2, 0.7, 22],
-  [55, 14.6, 1.05, 19],
-  [59, 3.3, 1.25, 29],
-  [63, 10.9, 0.9, 17],
-  [67, 19.4, 0.75, 23],
-  [71, 1.1, 1.2, 21],
-  [75, 7.8, 0.85, 26],
-  [79, 13.5, 1.1, 18],
-  [83, 4.7, 0.95, 24],
-  [87, 16.2, 1.3, 20],
-  [91, 2.4, 0.7, 27],
-  [95, 9.1, 1.15, 22],
-  [5, 21.5, 0.8, 25],
-  [13, 17.3, 1.05, 19],
-  [21, 22.8, 0.9, 28],
-  [29, 0.5, 1.4, 16],
-  [37, 20.6, 0.75, 23],
-  [45, 8.9, 1.2, 21],
-  [53, 23.1, 0.85, 27],
-  [61, 5.2, 1.1, 18],
-  [69, 12.7, 0.95, 24],
-  [77, 1.9, 1.25, 20],
-  [85, 18.8, 0.7, 26],
-  [93, 6.6, 1.05, 22],
-  [9, 24.4, 1.15, 17],
-  [25, 11.8, 0.8, 29],
-  [41, 3.7, 1.3, 19],
-  [57, 15.1, 0.9, 25],
-  [73, 22.2, 1.2, 21],
-  [89, 0.3, 0.75, 28],
-]
-
-function SnowflakeMark() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round">
-        <path d="M8 1.2 V14.8" />
-        <path d="M1.2 8 H14.8" />
-        <path d="M2.8 2.8 L13.2 13.2" />
-        <path d="M13.2 2.8 L2.8 13.2" />
-        <path d="M8 3.4 L6.4 2.2 M8 3.4 L9.6 2.2" />
-        <path d="M8 12.6 L6.4 13.8 M8 12.6 L9.6 13.8" />
-        <path d="M3.4 8 L2.2 6.4 M3.4 8 L2.2 9.6" />
-        <path d="M12.6 8 L13.8 6.4 M12.6 8 L13.8 9.6" />
+    <g
+      className={`landing-fox ${released ? "is-released" : ""}`}
+      transform={mirror ? "translate(700 430) scale(-1 1)" : "translate(220 430)"}
+    >
+      <ellipse cx="70" cy="72" rx="62" ry="28" fill="#f3eee4" />
+      <ellipse cx="28" cy="48" rx="30" ry="24" fill="#f3eee4" />
+      <path d="M8 36 L2 8 L22 30 Z" fill="#f3eee4" />
+      <path d="M34 34 L44 6 L52 34 Z" fill="#f3eee4" />
+      <path d="M8 36 L8 20 L18 32" fill="#c6a15b" opacity="0.45" />
+      <path d="M34 34 L42 16 L48 32" fill="#c6a15b" opacity="0.45" />
+      <ellipse cx="18" cy="46" rx="3.2" ry="3.6" fill="#10241c" />
+      <path d="M4 52 C-4 54 -4 60 4 58" fill="none" stroke="#8d3a45" strokeWidth="2" strokeLinecap="round" />
+      <ellipse cx="48" cy="90" rx="12" ry="8" fill="#e8dcc8" />
+      <ellipse cx="88" cy="90" rx="12" ry="8" fill="#e8dcc8" />
+      <path
+        className="fox-tail"
+        d="M120 70 C150 40 168 70 138 88 C128 94 122 86 120 70 Z"
+        fill="#f3eee4"
+      />
+      <path d="M128 62 C146 48 156 68 136 78" fill="#c6a15b" opacity="0.4" />
+      {!released ? (
+        <path d="M100 40 C130 20 160 10 190 0" fill="none" stroke="#f3eee4" strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
+      ) : null}
+      <g transform="translate(96 18)">
+        <rect x="0" y="8" width="10" height="14" rx="2" fill="#c6a15b" stroke="#1c241f" strokeWidth="1.2" />
+        <path d="M-2 8 H12 L8 0 H2 Z" fill="#8d3a45" stroke="#1c241f" strokeWidth="1.2" strokeLinejoin="round" />
+        <circle cx="5" cy="14" r="2" fill="#f6f1e7" opacity="0.7" />
       </g>
-    </svg>
+    </g>
   )
 }
+
+type Flake = {
+  left: number
+  delay: number
+  size: number
+  duration: number
+  drift: number
+  soft: boolean
+}
+
+const FLAKES: Flake[] = Array.from({ length: 64 }, (_, index) => {
+  const seed = (index * 47) % 97
+  return {
+    left: (index * 7.3) % 100,
+    delay: (seed % 30) * 0.35,
+    size: index % 9 === 0 ? 3.2 + (seed % 5) * 0.4 : 1.1 + (seed % 7) * 0.15,
+    duration: 14 + (seed % 18),
+    drift: -40 + (seed % 80),
+    soft: index % 5 === 0,
+  }
+})
 
 export function Snow() {
   return (
     <div className="snow" aria-hidden="true">
-      {FLAKES.map(([left, delay, size, duration], index) => (
+      {FLAKES.map((flake, index) => (
         <span
           key={index}
-          className="flake"
+          className={`flake ${flake.soft ? "is-soft" : ""}`}
           style={{
-            left: `${left}%`,
-            animationDelay: `${delay}s`,
-            animationDuration: `${duration}s`,
-            width: `${size * 7}px`,
-            height: `${size * 7}px`,
+            left: `${flake.left}%`,
+            animationDelay: `${flake.delay}s`,
+            animationDuration: `${flake.duration}s`,
+            width: `${flake.size}px`,
+            height: `${flake.size}px`,
+            ["--drift" as string]: `${flake.drift}px`,
           }}
-        >
-          <SnowflakeMark />
-        </span>
+        />
       ))}
     </div>
   )
