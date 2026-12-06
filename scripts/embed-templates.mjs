@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs"
 
-const ids = ["shop", "portfolio", "waitlist", "blog"]
+const ids = ["shop", "portfolio", "business", "blog"]
 const templates = {}
 
 for (const id of ids) {

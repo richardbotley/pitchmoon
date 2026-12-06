@@ -11,7 +11,7 @@ import "./styles.css"
 const CHOICES: Array<{ id: TemplateChoice; label: string }> = [
   { id: "shop", label: "Shop" },
   { id: "portfolio", label: "Portfolio" },
-  { id: "waitlist", label: "Waitlist" },
+  { id: "business", label: "Business" },
   { id: "blog", label: "Blog" },
 ]
 
@@ -434,8 +434,8 @@ function CreatePage() {
           {!done && step === "brief" ? (
             <>
               <p className="eyebrow">A festive gift</p>
-              <h1>Help them begin</h1>
-              <p className="lede">A gentle push toward a small business or hobby they love, with a page that shows the idea back to them.</p>
+              <h1>Gift a Dream</h1>
+              <p className="lede">Give a gentle push toward a small business or hobby they love, with a website and support to follow their dreams this festive season.</p>
               <form onSubmit={onBrief}>
                 <div className="name-row">
                   <label className="field">

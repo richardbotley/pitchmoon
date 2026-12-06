@@ -30,7 +30,7 @@ export function starterChrome(fields: SiteFields, templateId: TemplateId, seedTe
 function defaultCta(templateId: TemplateId): string {
   if (templateId === "shop") return "Browse the goods"
   if (templateId === "portfolio") return "See the work"
-  if (templateId === "waitlist") return "Join the list"
+  if (templateId === "business") return "Get in touch"
   return "Read more"
 }
 
@@ -44,7 +44,7 @@ export function cardSentence(title: string, name: string, templateId: TemplateId
   if (/[.!?]$/.test(text) && text.length > 48) return text
   if (templateId === "shop") return `${text}. You can ask for this at ${name}.`
   if (templateId === "portfolio") return `${text}. A piece from the work of ${name}.`
-  if (templateId === "waitlist") return `${text}. ${name} will send word when this opens.`
+  if (templateId === "business") return `${text}. Ask ${name} how to begin.`
   return `${text}. A shorter piece beside the main essay.`
 }
 

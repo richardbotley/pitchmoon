@@ -98,13 +98,13 @@ export function sectionDefaults(templateId: TemplateId, businessName: string, id
       authorBio: "",
     }
   }
-  if (templateId === "waitlist") {
+  if (templateId === "business") {
     return {
-      navMid: "Join",
-      footerNote: clip(`${businessName} opens quietly. Leave a note and we will write back.`, 180),
-      contactHeading: "Questions before launch",
-      contactBody: clip(`Ask about timing, access, or what arrives first. ${short}`, 220),
-      contactCta: "Ask a question",
+      navMid: "Services",
+      footerNote: clip(`${businessName} is open for the right kind of work. Leave a note and we will write back.`, 180),
+      contactHeading: "Say hello",
+      contactBody: clip(`Ask about the work, timing, or how to begin. ${short}`, 220),
+      contactCta: "Get in touch",
       authorName: "",
       authorBio: "",
     }
@@ -124,21 +124,21 @@ function taglineFor(templateId: TemplateId, name: string, idea: string): string 
   const short = clip(idea, 72)
   if (templateId === "shop") return clip(`${name}. ${short}`, 100)
   if (templateId === "portfolio") return clip(`Work by ${name}. ${short}`, 100)
-  if (templateId === "waitlist") return clip(`${name} is on the way. ${short}`, 100)
+  if (templateId === "business") return clip(`${name}. ${short}`, 100)
   return clip(`Notes from ${name}. ${short}`, 100)
 }
 
 function secondLine(templateId: TemplateId): string {
   if (templateId === "shop") return "Packed by hand"
   if (templateId === "portfolio") return "Recent work"
-  if (templateId === "waitlist") return "A note at launch"
+  if (templateId === "business") return "Clear next steps"
   return "Shorter pieces beside it"
 }
 
 function thirdLine(templateId: TemplateId): string {
   if (templateId === "shop") return "A short list of goods"
   if (templateId === "portfolio") return "A way to get in touch"
-  if (templateId === "waitlist") return "Nothing before then"
+  if (templateId === "business") return "A way to get in touch"
   return "One main essay"
 }
 

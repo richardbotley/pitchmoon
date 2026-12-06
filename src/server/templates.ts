@@ -5,7 +5,7 @@ import { TEMPLATE_IDS } from "../types.ts"
 const RULES: Array<[RegExp, TemplateId]> = [
   [/\b(shop|store|sell|bakery|ceramic|candle|pottery|jewellery|jewelry|clothes|tea|coffee|loaf|loaves)\b/i, "shop"],
   [/\b(blog|newsletter|essay|journal|writing|stories|magazine|poems|poetry)\b/i, "blog"],
-  [/\b(waitlist|waiting list|coming soon|launch|beta|sign ?up)\b/i, "waitlist"],
+  [/\b(service|services|consultant|coaching|agency|clinic|practice|trades?)\b/i, "business"],
   [/\b(portfolio|photographer|designer|studio|freelance|architect|illustration|painter)\b/i, "portfolio"],
 ]
 

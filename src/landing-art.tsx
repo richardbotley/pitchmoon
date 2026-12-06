@@ -246,9 +246,9 @@ export function LandingScene({
             <stop offset="100%" stopColor="#10241c" stopOpacity="0" />
           </radialGradient>
           <radialGradient id={`${uid}-spirit`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fff8ee" stopOpacity="1" />
-            <stop offset="55%" stopColor="#f6f1e7" stopOpacity="0.75" />
-            <stop offset="100%" stopColor="#c6a15b" stopOpacity="0" />
+            <stop offset="0%" stopColor="#e8f4ff" stopOpacity="1" />
+            <stop offset="45%" stopColor="#7eb6e8" stopOpacity="0.7" />
+            <stop offset="100%" stopColor="#2a5a7a" stopOpacity="0" />
           </radialGradient>
           <linearGradient id={`${uid}-mist`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#f3eee4" stopOpacity="0" />
@@ -259,23 +259,77 @@ export function LandingScene({
             <stop offset="0%" stopColor="#1b3a2f" />
             <stop offset="100%" stopColor="#0a1612" />
           </linearGradient>
-          <linearGradient id={`${uid}-lake`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#9eb8a8" stopOpacity="0.55" />
-            <stop offset="55%" stopColor="#2a4a3a" stopOpacity="0.7" />
-            <stop offset="100%" stopColor="#0f221b" stopOpacity="0.85" />
+          <linearGradient id={`${uid}-river`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#b7d4c8" stopOpacity="0.65" />
+            <stop offset="55%" stopColor="#3a6a58" stopOpacity="0.75" />
+            <stop offset="100%" stopColor="#10241c" stopOpacity="0.9" />
           </linearGradient>
-          <linearGradient id={`${uid}-lake-shine`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#f6f1e7" stopOpacity="0" />
-            <stop offset="45%" stopColor="#f6f1e7" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#f6f1e7" stopOpacity="0" />
+          <linearGradient id={`${uid}-aurora-a`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#3ecf9a" stopOpacity="0" />
+            <stop offset="35%" stopColor="#3ecf9a" stopOpacity="0.22" />
+            <stop offset="70%" stopColor="#6ec8e8" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#6ec8e8" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={`${uid}-aurora-b`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#7eb6e8" stopOpacity="0" />
+            <stop offset="40%" stopColor="#5ad4a2" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#5ad4a2" stopOpacity="0" />
           </linearGradient>
         </defs>
 
         <rect width="960" height="640" fill={`url(#${uid}-sky)`} />
+
+        <g
+          className="landing-aurora"
+          transform={variant === "receive" ? "translate(960 0) scale(-1 1)" : undefined}
+          opacity="0.9"
+        >
+          <path
+            d="M-40 40 C120 120 220 20 360 90 C480 150 520 40 620 100 C700 145 760 70 820 110"
+            fill="none"
+            stroke={`url(#${uid}-aurora-a)`}
+            strokeWidth="48"
+            strokeLinecap="round"
+          />
+          <path
+            d="M20 90 C160 20 260 130 400 60 C520 10 600 120 720 55 C800 15 880 95 980 50"
+            fill="none"
+            stroke={`url(#${uid}-aurora-b)`}
+            strokeWidth="34"
+            strokeLinecap="round"
+          />
+          <path
+            d="M60 130 C180 70 280 160 420 100 C540 50 640 150 780 90"
+            fill="none"
+            stroke="#7eb6e8"
+            strokeOpacity="0.12"
+            strokeWidth="22"
+            strokeLinecap="round"
+          />
+        </g>
+
         <g className="landing-stars" opacity="0.7">
           {STARS.map((star, index) => (
             <circle key={index} cx={star.cx} cy={star.cy} r={star.r} fill="#f6f1e7" />
           ))}
+        </g>
+
+        {/* Far/mid peaks opposite the moon; valley saddle under the moon. */}
+        <g
+          className="landing-mountains"
+          transform={variant === "receive" ? "translate(960 0) scale(-1 1)" : undefined}
+        >
+          <path
+            className="mountain mountain-far"
+            d="M0 220 L70 40 L130 160 L200 20 L280 140 L350 55 L430 150 L500 90 L580 200 L660 260 L740 300 L820 310 L900 295 L960 280 L960 640 L0 640 Z"
+            fill="#0c1c16"
+            opacity="0.9"
+          />
+          <path
+            className="mountain mountain-mid"
+            d="M0 300 L90 110 L160 230 L240 80 L330 210 L410 120 L500 230 L590 280 L680 320 L780 345 L880 330 L960 320 L960 640 L0 640 Z"
+            fill="#132820"
+          />
         </g>
 
         <g className="landing-moon" style={{ transformOrigin: `${moonCx}px 150px` }}>
@@ -287,52 +341,43 @@ export function LandingScene({
           <circle cx={moonCx - 14} cy="196" r="11" fill="#e8dcc8" opacity="0.22" />
         </g>
 
-        <g className="landing-mountains">
-          <path
-            className="mountain mountain-far"
-            d="M0 250 L80 120 L140 200 L220 70 L300 180 L380 90 L460 160 L540 50 L620 150 L700 40 L780 140 L860 80 L960 130 L960 640 L0 640 Z"
-            fill="#0c1c16"
-            opacity="0.9"
-          />
-          <path
-            className="mountain mountain-mid"
-            d="M0 320 L100 200 L180 280 L280 150 L380 260 L480 170 L580 250 L700 140 L820 240 L960 180 L960 640 L0 640 Z"
-            fill="#132820"
-          />
+        <g transform={variant === "receive" ? "translate(960 0) scale(-1 1)" : undefined}>
           <path
             className="mountain mountain-near"
-            d="M0 430 C120 360 220 420 340 380 C460 340 560 420 700 370 C820 330 900 390 960 360 L960 640 L0 640 Z"
+            d="M0 430 C90 360 170 410 260 390 C360 365 450 420 560 400 C660 382 720 430 780 455 C860 480 920 450 960 440 L960 640 L0 640 Z"
             fill={`url(#${uid}-ridge)`}
           />
+          <path
+            className="landing-river"
+            d="M720 310 C700 360 690 400 705 440 C720 475 760 500 790 530"
+            fill="none"
+            stroke={`url(#${uid}-river)`}
+            strokeWidth="18"
+            strokeLinecap="round"
+          />
+          <path
+            d="M720 310 C700 360 690 400 705 440 C720 475 760 500 790 530"
+            fill="none"
+            stroke="#e8f4ff"
+            strokeOpacity="0.28"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <g className="landing-trees" opacity="0.92">
+            <Tree x={70} y={405} h={62} />
+            <Tree x={140} y={418} h={44} />
+            <Tree x={230} y={400} h={70} />
+            <Tree x={340} y={415} h={48} />
+            <Tree x={450} y={408} h={56} />
+            <Tree x={560} y={430} h={36} />
+            <Tree x={640} y={445} h={30} pale />
+            <Tree x={760} y={455} h={34} pale />
+            <Tree x={820} y={448} h={40} />
+            <Tree x={900} y={430} h={52} />
+            <Tree x={180} y={432} h={28} pale />
+            <Tree x={500} y={438} h={26} pale />
+          </g>
         </g>
-
-        <g className="landing-trees" opacity="0.92">
-          <Tree x={70} y={410} h={58} />
-          <Tree x={130} y={422} h={42} />
-          <Tree x={210} y={405} h={64} />
-          <Tree x={300} y={418} h={48} />
-          <Tree x={390} y={400} h={70} />
-          <Tree x={470} y={420} h={44} />
-          <Tree x={560} y={408} h={62} />
-          <Tree x={650} y={424} h={40} />
-          <Tree x={740} y={402} h={68} />
-          <Tree x={820} y={416} h={50} />
-          <Tree x={900} y={410} h={56} />
-          <Tree x={180} y={430} h={34} pale />
-          <Tree x={520} y={432} h={30} pale />
-          <Tree x={780} y={428} h={36} pale />
-        </g>
-
-        <ellipse className="landing-lake" cx="480" cy="478" rx="210" ry="22" fill={`url(#${uid}-lake)`} />
-        <ellipse cx="480" cy="474" rx="150" ry="8" fill={`url(#${uid}-lake-shine)`} />
-        <path
-          d="M280 478 C360 470 420 486 480 476 C540 466 600 484 680 476"
-          fill="none"
-          stroke="#f6f1e7"
-          strokeOpacity="0.16"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
 
         <rect className="landing-mist" y="360" width="960" height="180" fill={`url(#${uid}-mist)`} />
         <path
@@ -355,10 +400,16 @@ export function LandingScene({
         <g className="spirit-lights">
           {SPIRIT_SPOTS.map((spot, index) => {
             const collected = joined.includes(index)
+            const s = collected ? 7 : 11
             return (
               <g key={index} className={`spirit-spot ${collected ? "is-joined" : "is-waiting"}`}>
-                <circle cx={spot.cx} cy={spot.cy} r={collected ? 10 : 14} fill={`url(#${uid}-spirit)`} opacity={collected ? 0.35 : 0.95} />
-                <circle cx={spot.cx} cy={spot.cy} r={collected ? 3 : 5} fill="#fff8ee" opacity={collected ? 0.45 : 1} />
+                <circle cx={spot.cx} cy={spot.cy} r={collected ? 16 : 20} fill={`url(#${uid}-spirit)`} opacity={collected ? 0.3 : 0.85} />
+                <path
+                  d={`M${spot.cx} ${spot.cy - s} L${spot.cx + s * 0.55} ${spot.cy} L${spot.cx} ${spot.cy + s} L${spot.cx - s * 0.55} ${spot.cy} Z`}
+                  fill="#e8f4ff"
+                  opacity={collected ? 0.4 : 0.95}
+                />
+                <circle cx={spot.cx} cy={spot.cy} r={collected ? 2 : 3} fill="#f5fbff" />
               </g>
             )
           })}
@@ -367,12 +418,17 @@ export function LandingScene({
           <g className={`landing-flight ${flightClass}`}>
             <g style={{ transform: `translate(${drift}px, ${climbing ? -boost : 0}px)` }}>
               <GiftArtInline choice={pack} tag={tag} x={300} y={250} />
-              {joined.map((index) => (
-                <g key={index} className="spirit-rider">
-                  <circle cx={348 + index * 18} cy={292} r="12" fill={`url(#${uid}-spirit)`} opacity="0.9" />
-                  <circle cx={348 + index * 18} cy={292} r="4.5" fill="#fff8ee" />
-                </g>
-              ))}
+              {joined.map((index) => {
+                const cx = 348 + index * 18
+                const cy = 292
+                return (
+                  <g key={index} className="spirit-rider">
+                    <circle cx={cx} cy={cy} r="14" fill={`url(#${uid}-spirit)`} opacity="0.9" />
+                    <path d={`M${cx} ${cy - 7} L${cx + 4} ${cy} L${cx} ${cy + 7} L${cx - 4} ${cy} Z`} fill="#e8f4ff" />
+                    <circle cx={cx} cy={cy} r="2.2" fill="#f5fbff" />
+                  </g>
+                )
+              })}
             </g>
           </g>
         ) : null}
@@ -400,50 +456,41 @@ function Tree({ x, y, h, pale = false }: { x: number; y: number; h: number; pale
 
 function Fox({ variant, released }: { variant: "send" | "receive"; released: boolean }) {
   const mirror = variant === "receive"
-  // Large upright fox in the foreground, body standing, not a low blob.
+  // Pointed path silhouette: upright fox, not stacked circles.
   return (
     <g
       className={`landing-fox ${released ? "is-released" : ""}`}
-      transform={mirror ? "translate(820 360) scale(-1.55 1.55)" : "translate(140 360) scale(1.55)"}
+      transform={mirror ? "translate(820 355) scale(-1.6 1.6)" : "translate(130 355) scale(1.6)"}
     >
-      {/* hind legs */}
-      <ellipse cx="38" cy="118" rx="10" ry="16" fill="#e8dcc8" />
-      <ellipse cx="62" cy="118" rx="10" ry="16" fill="#e8dcc8" />
-      {/* body upright */}
-      <ellipse cx="52" cy="78" rx="34" ry="42" fill="#f3eee4" />
-      <ellipse cx="48" cy="70" rx="18" ry="28" fill="#c6a15b" opacity="0.28" />
-      {/* chest white */}
-      <ellipse cx="42" cy="82" rx="12" ry="20" fill="#fff8ee" opacity="0.75" />
-      {/* front legs */}
-      <ellipse cx="28" cy="112" rx="8" ry="18" fill="#e8dcc8" />
-      <ellipse cx="48" cy="114" rx="8" ry="16" fill="#e8dcc8" />
-      {/* head */}
-      <ellipse cx="48" cy="28" rx="26" ry="24" fill="#f3eee4" />
-      <path d="M28 18 L18 -8 L40 14 Z" fill="#f3eee4" />
-      <path d="M58 16 L72 -10 L66 18 Z" fill="#f3eee4" />
-      <path d="M28 18 L24 0 L36 14" fill="#c6a15b" opacity="0.5" />
-      <path d="M58 16 L68 -2 L64 16" fill="#c6a15b" opacity="0.5" />
-      {/* muzzle */}
-      <ellipse cx="36" cy="36" rx="12" ry="9" fill="#fff8ee" />
-      <ellipse cx="32" cy="30" rx="3" ry="3.4" fill="#10241c" />
-      <path d="M22 38 C16 40 16 46 24 44" fill="none" stroke="#8d3a45" strokeWidth="2" strokeLinecap="round" />
-      {/* scarf / held ribbon remnant */}
+      <path
+        className="fox-tail"
+        d="M78 78 L118 52 L138 78 L122 98 L96 104 L82 90 Z"
+        fill="#f3eee4"
+      />
+      <path d="M90 78 L118 60 L128 82 L108 94 Z" fill="#c6a15b" opacity="0.45" />
+      <path d="M34 118 L28 96 L38 92 L44 118 Z" fill="#e8dcc8" />
+      <path d="M58 120 L52 98 L64 94 L70 120 Z" fill="#e8dcc8" />
+      <path d="M22 54 L48 28 L78 48 L72 96 L40 108 L24 84 Z" fill="#f3eee4" />
+      <path d="M34 58 L50 40 L62 56 L56 88 L38 96 Z" fill="#c6a15b" opacity="0.3" />
+      <path d="M36 62 L46 48 L52 70 L42 92 Z" fill="#fff8ee" opacity="0.8" />
+      <path d="M24 104 L20 78 L30 74 L36 108 Z" fill="#e8dcc8" />
+      <path d="M46 108 L42 82 L52 78 L56 110 Z" fill="#e8dcc8" />
+      <path d="M48 8 L18 36 L28 48 L48 34 L68 48 L78 34 Z" fill="#f3eee4" />
+      <path d="M28 12 L16 -10 L40 18 Z" fill="#f3eee4" />
+      <path d="M62 10 L80 -12 L70 22 Z" fill="#f3eee4" />
+      <path d="M28 12 L22 -2 L36 16" fill="#c6a15b" opacity="0.55" />
+      <path d="M62 10 L74 -2 L68 18" fill="#c6a15b" opacity="0.55" />
+      <path d="M18 36 L4 44 L16 52 L34 46 Z" fill="#fff8ee" />
+      <circle cx="14" cy="34" r="2.6" fill="#10241c" />
+      <path d="M6 46 C0 48 0 54 8 52" fill="none" stroke="#8d3a45" strokeWidth="2" strokeLinecap="round" />
       {!released ? (
-        <path d="M70 48 C100 28 130 18 160 8" fill="none" stroke="#f3eee4" strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M72 42 C104 24 136 14 168 4" fill="none" stroke="#f3eee4" strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
       ) : null}
-      {/* tiny gift held when idle */}
-      <g transform="translate(72 40)">
+      <g transform="translate(74 36)">
         <rect x="0" y="8" width="12" height="16" rx="2" fill="#c6a15b" stroke="#1c241f" strokeWidth="1.2" />
         <path d="M-2 8 H14 L10 0 H2 Z" fill="#8d3a45" stroke="#1c241f" strokeWidth="1.2" strokeLinejoin="round" />
         <circle cx="6" cy="15" r="2.2" fill="#f6f1e7" opacity="0.7" />
       </g>
-      {/* tail */}
-      <path
-        className="fox-tail"
-        d="M78 90 C118 70 138 108 102 118 C90 122 82 108 78 90 Z"
-        fill="#f3eee4"
-      />
-      <path d="M88 88 C112 78 124 102 98 108" fill="#c6a15b" opacity="0.4" />
     </g>
   )
 }

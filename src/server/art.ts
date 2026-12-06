@@ -20,11 +20,11 @@ export function artDataUri(svg: string): string {
 export function directionFor(templateId: string, idea = ""): ArtDirection {
   const text = idea.toLowerCase()
   if (/\b(photo|photographer|design|designer|architect|architecture|studio)\b/.test(text)) return "night"
-  if (/\b(launch|waitlist|waiting list|club)\b/.test(text)) return "lantern"
+  if (/\b(service|services|consultant|coaching|agency|clinic|practice)\b/.test(text)) return "lantern"
   if (/\b(journal|essay|writing|blog|newsletter)\b/.test(text)) return "journal"
   if (/\b(bakery|cafe|florist|market|shop|loaf|bread)\b/.test(text)) return "market"
   if (templateId === "portfolio") return "night"
-  if (templateId === "waitlist") return "lantern"
+  if (templateId === "business") return "lantern"
   if (templateId === "blog") return "journal"
   return "market"
 }
