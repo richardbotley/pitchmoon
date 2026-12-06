@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { createRoot } from "react-dom/client"
+import { GiftThumb } from "./gift-art.tsx"
 import { LandingScene, Snow } from "./landing-art.tsx"
 import { Shell } from "./shell.tsx"
 import type { PackageChoice } from "./server/package.ts"
@@ -22,13 +23,13 @@ const PAPERS = [
 const RIBBONS = [
   ["berry", "Berry"],
   ["forest", "Forest"],
-  ["cream", "Cream"],
+  ["gold", "Gold"],
 ] as const
 
 const BALLOONS = [
   ["gold", "Gold"],
-  ["copper", "Copper"],
-  ["ink", "Ink"],
+  ["berry", "Berry"],
+  ["forest", "Forest"],
 ] as const
 
 type Step = "brief" | "ask" | "card" | "package" | "send"
@@ -330,7 +331,7 @@ function CreatePage() {
       <audio ref={festiveSound} src="/sounds/winter-lantern-waltz.mp3" preload="none" loop />
       <div className="create-scene">
         <div className="create-sky">
-          <LandingScene variant="send" flight={flight} pack={pack} showParcel={showParcel} soundOn={soundOn} />
+          <LandingScene variant="send" flight={flight} pack={pack} showParcel={showParcel} soundOn={soundOn} tag={recipientName} />
         </div>
         <Snow />
         <div className="create-card">
@@ -504,9 +505,30 @@ function CreatePage() {
               <p className="eyebrow">The parcel</p>
               <h1>Wrap it</h1>
               <p className="quiet">Watch the parcel on the left. Paper, ribbon, and balloon update there.</p>
-              <ChoiceRow legend="Paper" options={PAPERS} value={pack.paper} onChange={(paper) => setPack({ ...pack, paper })} />
-              <ChoiceRow legend="Ribbon" options={RIBBONS} value={pack.ribbon} onChange={(ribbon) => setPack({ ...pack, ribbon })} />
-              <ChoiceRow legend="Balloon" options={BALLOONS} value={pack.balloon} onChange={(balloon) => setPack({ ...pack, balloon })} />
+              <ChoiceRow
+                legend="Paper"
+                field="paper"
+                pack={pack}
+                options={PAPERS}
+                value={pack.paper}
+                onChange={(paper) => setPack({ ...pack, paper })}
+              />
+              <ChoiceRow
+                legend="Ribbon"
+                field="ribbon"
+                pack={pack}
+                options={RIBBONS}
+                value={pack.ribbon}
+                onChange={(ribbon) => setPack({ ...pack, ribbon })}
+              />
+              <ChoiceRow
+                legend="Balloon"
+                field="balloon"
+                pack={pack}
+                options={BALLOONS}
+                value={pack.balloon}
+                onChange={(balloon) => setPack({ ...pack, balloon })}
+              />
               <div className="actions">
                 <button className="secondary" type="button" onClick={() => setStep(giftCards ? "card" : "ask")}>
                   Back
@@ -532,11 +554,15 @@ function CreatePage() {
 
 function ChoiceRow<T extends string>({
   legend,
+  field,
+  pack,
   options,
   value,
   onChange,
 }: {
   legend: string
+  field: "paper" | "ribbon" | "balloon"
+  pack: PackageChoice
   options: readonly (readonly [T, string])[]
   value: T
   onChange: (value: T) => void
@@ -544,11 +570,12 @@ function ChoiceRow<T extends string>({
   return (
     <fieldset className="choices">
       <legend>{legend}</legend>
-      <div className="choice-row">
+      <div className="choice-row thumbs">
         {options.map(([id, label]) => (
-          <label key={id} className={`swatch swatch-${id}`}>
+          <label key={id} className="thumb">
             <input type="radio" name={legend} value={id} checked={value === id} onChange={() => onChange(id)} />
-            {label}
+            <GiftThumb choice={{ ...pack, [field]: id }} />
+            <span>{label}</span>
           </label>
         ))}
       </div>

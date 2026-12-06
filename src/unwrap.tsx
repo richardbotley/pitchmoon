@@ -148,6 +148,7 @@ function UnwrapPage() {
             pack={pack}
             showParcel={phase === "opening" && Boolean(pack)}
             soundOn={soundOn}
+            tag={gift?.gift.recipientName ?? ""}
           />
         </div>
         <Snow />
