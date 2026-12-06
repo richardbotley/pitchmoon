@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { createRoot } from "react-dom/client"
-import { GiftThumb } from "./gift-art.tsx"
+import { BalloonSwatch, PaperSwatch, RibbonSwatch } from "./gift-art.tsx"
 import { LandingScene, Snow } from "./landing-art.tsx"
 import { Shell } from "./shell.tsx"
-import type { PackageChoice } from "./server/package.ts"
+import type { ColourId, PackageChoice, PaperId } from "./server/package.ts"
 import type { GiftResponse, TemplateChoice } from "./types.ts"
 import "./styles.css"
 
@@ -18,19 +18,19 @@ const PAPERS = [
   ["pattern", "Pattern"],
   ["forest", "Forest"],
   ["berry", "Berry"],
-] as const
+] as const satisfies ReadonlyArray<readonly [PaperId, string]>
 
 const RIBBONS = [
-  ["berry", "Berry"],
-  ["forest", "Forest"],
   ["gold", "Gold"],
-] as const
+  ["cream", "Cream"],
+  ["copper", "Copper"],
+] as const satisfies ReadonlyArray<readonly [ColourId, string]>
 
 const BALLOONS = [
-  ["gold", "Gold"],
-  ["berry", "Berry"],
-  ["forest", "Forest"],
-] as const
+  ["ink", "Ink"],
+  ["plum", "Plum"],
+  ["slate", "Slate"],
+] as const satisfies ReadonlyArray<readonly [ColourId, string]>
 
 type Step = "brief" | "ask" | "card" | "package" | "send"
 
@@ -38,6 +38,7 @@ type PrefetchCache = {
   key: string
   questions: string[]
   giftCards: boolean
+  agentRunners: boolean
 }
 
 function CreatePage() {
@@ -56,14 +57,15 @@ function CreatePage() {
   const [pack, setPack] = useState<PackageChoice>({
     paper: "pattern",
     shape: "small",
-    ribbon: "berry",
-    balloon: "gold",
+    ribbon: "gold",
+    balloon: "ink",
     paperSeed: Math.floor(Math.random() * 1_000_000_000),
   })
   const [step, setStep] = useState<Step>("brief")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   const [done, setDone] = useState<GiftResponse | null>(null)
+  const [agentRunners, setAgentRunners] = useState(false)
   const [copied, setCopied] = useState(false)
   const [soundOn, setSoundOn] = useState(true)
   const linkRef = useRef<HTMLInputElement>(null)
@@ -143,13 +145,14 @@ function CreatePage() {
               signal: controller.signal,
             }),
           ])
-          const options = (await optionsResponse.json()) as { giftCards?: boolean }
+          const options = (await optionsResponse.json()) as { giftCards?: boolean; agentRunners?: boolean }
           const asked = (await questionResponse.json()) as { questions?: string[]; error?: string }
           if (!questionResponse.ok || !asked.questions?.length) return null
           const cached: PrefetchCache = {
             key,
             questions: asked.questions,
             giftCards: Boolean(options.giftCards),
+            agentRunners: Boolean(options.agentRunners),
           }
           prefetchCache.current = cached
           return cached
@@ -253,7 +256,7 @@ function CreatePage() {
         body: JSON.stringify({ businessIdea: idea, template }),
       }),
     ])
-    const options = (await optionsResponse.json()) as { giftCards?: boolean }
+    const options = (await optionsResponse.json()) as { giftCards?: boolean; agentRunners?: boolean }
     const asked = (await questionResponse.json()) as { questions?: string[]; error?: string }
     if (!questionResponse.ok || !asked.questions?.length) {
       throw new Error(asked.error || "The questions could not be loaded.")
@@ -262,6 +265,7 @@ function CreatePage() {
       key,
       questions: asked.questions,
       giftCards: Boolean(options.giftCards),
+      agentRunners: Boolean(options.agentRunners),
     }
     prefetchCache.current = cached
     return cached
@@ -290,6 +294,7 @@ function CreatePage() {
         return
       }
       setGiftCards(cached.giftCards)
+      setAgentRunners(cached.agentRunners)
       setQuestions(cached.questions)
       setAnswers(cached.questions.map((_, index) => answers[index] ?? ""))
       setAskIndex(0)
@@ -322,8 +327,12 @@ function CreatePage() {
     }
   }
 
+  const building = done?.gift.status === "building"
+  const finished = Boolean(done && (done.gift.status === "ready" || done.gift.status === "fallback"))
   const showParcel = step === "package" || step === "send" || Boolean(done)
-  const flight = step === "send" && !done ? "rising" : done ? "settled" : "idle"
+  // Rise while the POST is in flight. While building, keep the parcel visible (idle).
+  // Only settle and hide it once the link is ready to share.
+  const flight = step === "send" && !done ? "rising" : finished ? "settled" : "idle"
 
   return (
     <Shell wide create>
@@ -347,31 +356,56 @@ function CreatePage() {
           ) : null}
           {done ? (
             <>
-              <p className="eyebrow">{done.gift.status === "building" ? "Preparing" : "Ready"}</p>
-              <h1>{done.gift.status === "building" ? "Preparing their page" : "The gift is ready"}</h1>
-              <p className="lede">Send this link to {done.gift.recipientName}.</p>
-              {done.gift.status === "building" ? (
-                <p className="quiet">The parcel is on its way. The page fills in when the runner finishes.</p>
+              <p className="eyebrow">{building ? "Preparing" : "Ready"}</p>
+              <h1>{building ? "Preparing their page" : "The gift is ready"}</h1>
+              {building ? (
+                <>
+                  <p className="lede">The link appears when the page is finished.</p>
+                  <p className="quiet">Netlify Server accepted the gift and is still building it.</p>
+                  <p className="quiet">
+                    {agentRunners || done.gift.buildPrimitives?.agentRunner
+                      ? "The Agent Runner is writing the page."
+                      : "The page is being written."}
+                  </p>
+                </>
               ) : done.gift.status === "fallback" ? (
-                <p className="alert">The personalised page did not finish in time. The link still opens the starter page and a few name ideas.</p>
+                <>
+                  <p className="lede">Send this link to {done.gift.recipientName}.</p>
+                  <p className="alert">The personalised page did not finish in time. The link still opens the starter page and a few name ideas.</p>
+                  {done.gift.hasGiftCard ? <p className="quiet">A gift card is included. The code stays hidden until they unwrap it.</p> : null}
+                  <div className="link-row">
+                    <input ref={linkRef} type="url" readOnly value={done.url} aria-label="Gift link" />
+                    <button className="secondary" type="button" onClick={copyLink}>
+                      {copied ? "Copied" : "Copy link"}
+                    </button>
+                  </div>
+                  <p>
+                    <a className="inline" href={done.url}>
+                      Open the gift
+                    </a>
+                  </p>
+                </>
               ) : (
-                <p className="quiet">
-                  {done.gift.businessName ? `${done.gift.businessName} is ready. ` : null}
-                  The page will ask them to unwrap it.
-                </p>
+                <>
+                  <p className="lede">Send this link to {done.gift.recipientName}.</p>
+                  <p className="quiet">
+                    {done.gift.businessName ? `${done.gift.businessName} is ready. ` : null}
+                    The page will ask them to unwrap it.
+                  </p>
+                  {done.gift.hasGiftCard ? <p className="quiet">A gift card is included. The code stays hidden until they unwrap it.</p> : null}
+                  <div className="link-row">
+                    <input ref={linkRef} type="url" readOnly value={done.url} aria-label="Gift link" />
+                    <button className="secondary" type="button" onClick={copyLink}>
+                      {copied ? "Copied" : "Copy link"}
+                    </button>
+                  </div>
+                  <p>
+                    <a className="inline" href={done.url}>
+                      Open the gift
+                    </a>
+                  </p>
+                </>
               )}
-              {done.gift.hasGiftCard ? <p className="quiet">A gift card is included. The code stays hidden until they unwrap it.</p> : null}
-              <div className="link-row">
-                <input ref={linkRef} type="url" readOnly value={done.url} aria-label="Gift link" />
-                <button className="secondary" type="button" onClick={copyLink}>
-                  {copied ? "Copied" : "Copy link"}
-                </button>
-              </div>
-              <p>
-                <a className="inline" href={done.url}>
-                  Open the gift
-                </a>
-              </p>
             </>
           ) : null}
           {!done && step === "brief" ? (
@@ -507,24 +541,21 @@ function CreatePage() {
               <p className="quiet">Watch the parcel on the left. Paper, ribbon, and balloon update there.</p>
               <ChoiceRow
                 legend="Paper"
-                field="paper"
-                pack={pack}
+                kind="paper"
                 options={PAPERS}
                 value={pack.paper}
                 onChange={(paper) => setPack({ ...pack, paper })}
               />
               <ChoiceRow
                 legend="Ribbon"
-                field="ribbon"
-                pack={pack}
+                kind="ribbon"
                 options={RIBBONS}
                 value={pack.ribbon}
                 onChange={(ribbon) => setPack({ ...pack, ribbon })}
               />
               <ChoiceRow
                 legend="Balloon"
-                field="balloon"
-                pack={pack}
+                kind="balloon"
                 options={BALLOONS}
                 value={pack.balloon}
                 onChange={(balloon) => setPack({ ...pack, balloon })}
@@ -554,15 +585,13 @@ function CreatePage() {
 
 function ChoiceRow<T extends string>({
   legend,
-  field,
-  pack,
+  kind,
   options,
   value,
   onChange,
 }: {
   legend: string
-  field: "paper" | "ribbon" | "balloon"
-  pack: PackageChoice
+  kind: "paper" | "ribbon" | "balloon"
   options: readonly (readonly [T, string])[]
   value: T
   onChange: (value: T) => void
@@ -574,7 +603,9 @@ function ChoiceRow<T extends string>({
         {options.map(([id, label]) => (
           <label key={id} className="thumb">
             <input type="radio" name={legend} value={id} checked={value === id} onChange={() => onChange(id)} />
-            <GiftThumb choice={{ ...pack, [field]: id }} />
+            {kind === "paper" ? <PaperSwatch paper={id} /> : null}
+            {kind === "ribbon" ? <RibbonSwatch ribbon={id} /> : null}
+            {kind === "balloon" ? <BalloonSwatch balloon={id} /> : null}
             <span>{label}</span>
           </label>
         ))}

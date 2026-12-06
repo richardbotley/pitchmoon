@@ -1,11 +1,15 @@
 import { useId } from "react"
-import type { PackageChoice } from "./server/package.ts"
+import type { PackageChoice, PaperId, ColourId } from "./server/package.ts"
 
 const INK = "#1c241f"
 const IVORY = "#f4e8d0"
 const FOREST = "#1b3a2f"
 const BERRY = "#8d3a45"
 const GOLD = "#c6a15b"
+const CREAM = "#f3eee4"
+const COPPER = "#a3482d"
+const PLUM = "#6e3a4c"
+const SLATE = "#3e4c59"
 
 const PAPER: Record<string, string> = {
   pattern: IVORY,
@@ -19,10 +23,12 @@ const PAPER: Record<string, string> = {
 const TONE: Record<string, string> = {
   berry: BERRY,
   gold: GOLD,
-  cream: "#f3eee4",
+  cream: CREAM,
   forest: FOREST,
-  copper: "#a3482d",
+  copper: COPPER,
   ink: INK,
+  plum: PLUM,
+  slate: SLATE,
 }
 
 type ArtProps = {
@@ -30,12 +36,40 @@ type ArtProps = {
   tag?: string
 }
 
-export function GiftThumb({ choice }: ArtProps) {
+export function PaperSwatch({ paper }: { paper: PaperId | string }) {
   const id = useId().replace(/:/g, "")
+  const fill = PAPER[paper] ?? IVORY
+  const wrap =
+    paper === "forest" ? `url(#${id}-forest)` : paper === "berry" ? `url(#${id}-berry)` : `url(#${id}-dots)`
   return (
-    <svg className="gift-thumb" viewBox="0 0 120 156" aria-hidden="true">
+    <svg className="part-swatch" viewBox="0 0 56 40" aria-hidden="true">
       <ArtDefs id={id} />
-      <ArtShapes id={id} choice={choice} tag="" />
+      <rect x="4" y="6" width="48" height="28" rx="3" fill={fill} stroke={INK} strokeWidth="1.5" />
+      <rect x="4" y="6" width="48" height="28" rx="3" fill={wrap} />
+      <rect x="4" y="6" width="48" height="28" rx="3" fill="none" stroke={INK} strokeWidth="1.5" />
+    </svg>
+  )
+}
+
+export function RibbonSwatch({ ribbon }: { ribbon: ColourId | string }) {
+  const tone = TONE[ribbon] ?? GOLD
+  return (
+    <svg className="part-swatch" viewBox="0 0 56 40" aria-hidden="true">
+      <rect x="6" y="16" width="44" height="10" rx="2" fill={tone} stroke={INK} strokeWidth="1.5" />
+      <ellipse cx="20" cy="14" rx="8" ry="5" fill={tone} stroke={INK} strokeWidth="1.5" />
+      <ellipse cx="36" cy="14" rx="8" ry="5" fill={tone} stroke={INK} strokeWidth="1.5" />
+      <circle cx="28" cy="16" r="3" fill={tone} stroke={INK} strokeWidth="1.5" />
+    </svg>
+  )
+}
+
+export function BalloonSwatch({ balloon }: { balloon: ColourId | string }) {
+  const tone = TONE[balloon] ?? INK
+  return (
+    <svg className="part-swatch" viewBox="0 0 56 40" aria-hidden="true">
+      <ellipse cx="28" cy="16" rx="14" ry="16" fill={tone} stroke={INK} strokeWidth="1.5" />
+      <path d="M21 12 C24 6 34 5 37 12" fill="none" stroke={IVORY} strokeWidth="1.6" strokeLinecap="round" opacity="0.9" />
+      <path d="M22 30 L28 34 L34 30 Z" fill={tone} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -85,8 +119,8 @@ function ArtDefs({ id }: { id: string }) {
 
 function ArtShapes({ id, choice, tag }: { id: string; choice: PackageChoice; tag: string }) {
   const paper = PAPER[choice.paper] ?? IVORY
-  const ribbon = TONE[choice.ribbon] ?? BERRY
-  const balloon = TONE[choice.balloon] ?? GOLD
+  const ribbon = TONE[choice.ribbon] ?? GOLD
+  const balloon = TONE[choice.balloon] ?? INK
   const wrap =
     choice.paper === "forest" ? `url(#${id}-forest)` : choice.paper === "berry" ? `url(#${id}-berry)` : `url(#${id}-dots)`
   const label = tag.trim().slice(0, 10)

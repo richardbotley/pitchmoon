@@ -439,7 +439,7 @@ fieldset.choices:has(.thumbs) legend {
 }
 
 .choice-row.thumbs label.thumb {
-  flex: 0 0 88px;
+  flex: 0 0 72px;
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -869,6 +869,8 @@ a.inline { color: var(--berry-deep); }
 .gift-tag.ribbon-forest { outline: 2px solid #1b3a2f; outline-offset: -8px; }
 .gift-tag.ribbon-copper { outline: 2px solid #a3482d; outline-offset: -8px; }
 .gift-tag.ribbon-ink { outline: 2px solid #1c241f; outline-offset: -8px; }
+.gift-tag.ribbon-plum { outline: 2px solid #6e3a4c; outline-offset: -8px; }
+.gift-tag.ribbon-slate { outline: 2px solid #3e4c59; outline-offset: -8px; }
 
 @media (min-width: 900px) {
   .opened {
@@ -975,7 +977,7 @@ a.inline { color: var(--berry-deep); }
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 88px;
+  width: 72px;
   padding: 6px 6px 8px;
   border-radius: 10px;
   cursor: pointer;
@@ -986,9 +988,9 @@ a.inline { color: var(--berry-deep); }
   inset: 0;
   margin: 0;
 }
-.thumb .gift-thumb {
-  width: 72px;
-  height: 92px;
+.thumb .part-swatch {
+  width: 56px;
+  height: 40px;
   display: block;
 }
 .thumb span {
@@ -1019,6 +1021,8 @@ a.inline { color: var(--berry-deep); }
 .swatch-gold::before { background: #e4c36a; }
 .swatch-copper::before { background: #a3482d; }
 .swatch-ink::before { background: #1c241f; }
+.swatch-plum::before { background: #6e3a4c; }
+.swatch-slate::before { background: #3e4c59; }
 .swatch-small::before, .swatch-tall::before, .swatch-round::before, .swatch-long::before { background: var(--card); }
 .gift-card { margin-top: 20px; padding-top: 8px; border-top: 1px solid var(--line); }
 .code { font-family: ui-monospace, "Cascadia Code", monospace; letter-spacing: 0.04em; }
