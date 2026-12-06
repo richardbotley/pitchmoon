@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { GiftArtInline } from "./gift-art.tsx"
 import type { PackageChoice } from "./server/package.ts"
 
-export type SceneFlight = "idle" | "rising" | "descending" | "settled"
+export type SceneFlight = "idle" | "rising" | "descending" | "settled" | "landed"
 
 type LandingSceneProps = {
   variant?: "send" | "receive"
@@ -12,13 +12,21 @@ type LandingSceneProps = {
   soundOn?: boolean
   volume?: number
   tag?: string
+  onSpiritJoin?: () => void
 }
 
 /** Moon disc in normalized scene coords (fraction of width / height). */
 const MOON = {
-  send: { x: 760 / 960, y: 150 / 640, r: 108 / 960 },
-  receive: { x: 200 / 960, y: 150 / 640, r: 108 / 960 },
+  send: { x: 760 / 960, y: 150 / 640, r: 124 / 960 },
+  receive: { x: 200 / 960, y: 150 / 640, r: 124 / 960 },
 } as const
+
+const SPIRIT_SPOTS = [
+  { cx: 430, cy: 340 },
+  { cx: 500, cy: 285 },
+  { cx: 570, cy: 230 },
+  { cx: 640, cy: 175 },
+] as const
 
 /** Drawn stars: hit radius about 2% of width. */
 const STARS: Array<{ cx: number; cy: number; r: number }> = [
@@ -52,6 +60,7 @@ export function LandingScene({
   soundOn = true,
   volume = 0.7,
   tag = "",
+  onSpiritJoin,
 }: LandingSceneProps) {
   const [boost, setBoost] = useState(0)
   const [drift, setDrift] = useState(0)
@@ -64,10 +73,20 @@ export function LandingScene({
   const moonSound = useRef<HTMLAudioElement | null>(null)
   const starSound = useRef<HTMLAudioElement | null>(null)
   const released = useRef(false)
+  const onSpiritJoinRef = useRef(onSpiritJoin)
+  onSpiritJoinRef.current = onSpiritJoin
   const uid = variant === "receive" ? "recv" : "send"
   const moon = MOON[variant]
   const flightClass =
-    flight === "rising" ? "is-rising" : flight === "descending" ? "is-descending" : flight === "settled" ? "is-settled" : "is-idle"
+    flight === "rising"
+      ? "is-rising"
+      : flight === "descending"
+        ? "is-descending"
+        : flight === "settled"
+          ? "is-settled"
+          : flight === "landed"
+            ? "is-landed"
+            : "is-idle"
   const climbing = flight === "rising"
 
   useEffect(() => {
@@ -101,9 +120,10 @@ export function LandingScene({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ n: 1 }),
         }).catch(() => undefined)
+        onSpiritJoinRef.current?.()
         return [...current, next]
       })
-    }, 8000)
+    }, 4500)
     const gust = window.setInterval(() => {
       setDrift((value) => Math.max(-70, Math.min(70, value + windSign * 28)))
     }, 9000)
@@ -215,14 +235,20 @@ export function LandingScene({
       >
         <defs>
           <radialGradient id={`${uid}-sky`} cx={`${(moonCx / 960) * 100}%`} cy="22%" r="70%">
-            <stop offset="0%" stopColor="#2a4a3a" />
-            <stop offset="45%" stopColor="#132820" />
+            <stop offset="0%" stopColor="#3a5c48" />
+            <stop offset="40%" stopColor="#1a3328" />
             <stop offset="100%" stopColor="#07120e" />
           </radialGradient>
           <radialGradient id={`${uid}-moon-glow`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#f6f1e7" stopOpacity="0.55" />
-            <stop offset="40%" stopColor="#c6a15b" stopOpacity="0.18" />
+            <stop offset="0%" stopColor="#fff8ee" stopOpacity="0.85" />
+            <stop offset="35%" stopColor="#f6f1e7" stopOpacity="0.45" />
+            <stop offset="70%" stopColor="#c6a15b" stopOpacity="0.22" />
             <stop offset="100%" stopColor="#10241c" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={`${uid}-spirit`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#fff8ee" stopOpacity="1" />
+            <stop offset="55%" stopColor="#f6f1e7" stopOpacity="0.75" />
+            <stop offset="100%" stopColor="#c6a15b" stopOpacity="0" />
           </radialGradient>
           <linearGradient id={`${uid}-mist`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#f3eee4" stopOpacity="0" />
@@ -253,11 +279,12 @@ export function LandingScene({
         </g>
 
         <g className="landing-moon" style={{ transformOrigin: `${moonCx}px 150px` }}>
-          <circle cx={moonCx} cy="150" r="190" fill={`url(#${uid}-moon-glow)`} />
-          <circle cx={moonCx} cy="150" r="108" fill="#f6f1e7" />
-          <circle cx={moonCx + 32} cy="120" r="28" fill="#e8dcc8" opacity="0.35" />
-          <circle cx={moonCx - 40} cy="170" r="16" fill="#e8dcc8" opacity="0.22" />
-          <circle cx={moonCx - 12} cy="190" r="10" fill="#e8dcc8" opacity="0.18" />
+          <circle cx={moonCx} cy="150" r="230" fill={`url(#${uid}-moon-glow)`} />
+          <circle cx={moonCx} cy="150" r="128" fill="#fff8ee" />
+          <circle cx={moonCx} cy="150" r="128" fill="none" stroke="#f6f1e7" strokeWidth="6" opacity="0.55" />
+          <circle cx={moonCx + 36} cy="118" r="30" fill="#e8dcc8" opacity="0.4" />
+          <circle cx={moonCx - 44} cy="172" r="18" fill="#e8dcc8" opacity="0.28" />
+          <circle cx={moonCx - 14} cy="196" r="11" fill="#e8dcc8" opacity="0.22" />
         </g>
 
         <g className="landing-mountains">
@@ -326,18 +353,25 @@ export function LandingScene({
         ) : null}
 
         <g className="spirit-lights">
-          {[0, 1, 2, 3].map((index) =>
-            joined.includes(index) ? null : (
-              <circle key={index} cx={430 + index * 70} cy={340 - index * 55} r="5" fill="#f6f1e7" opacity="0.85" />
-            ),
-          )}
+          {SPIRIT_SPOTS.map((spot, index) => {
+            const collected = joined.includes(index)
+            return (
+              <g key={index} className={`spirit-spot ${collected ? "is-joined" : "is-waiting"}`}>
+                <circle cx={spot.cx} cy={spot.cy} r={collected ? 10 : 14} fill={`url(#${uid}-spirit)`} opacity={collected ? 0.35 : 0.95} />
+                <circle cx={spot.cx} cy={spot.cy} r={collected ? 3 : 5} fill="#fff8ee" opacity={collected ? 0.45 : 1} />
+              </g>
+            )
+          })}
         </g>
         {showParcel && pack && flight !== "idle" ? (
           <g className={`landing-flight ${flightClass}`}>
             <g style={{ transform: `translate(${drift}px, ${climbing ? -boost : 0}px)` }}>
               <GiftArtInline choice={pack} tag={tag} x={300} y={250} />
               {joined.map((index) => (
-                <circle key={index} cx={360 + index * 14} cy={300} r="3.5" fill="#f6f1e7" />
+                <g key={index} className="spirit-rider">
+                  <circle cx={348 + index * 18} cy={292} r="12" fill={`url(#${uid}-spirit)`} opacity="0.9" />
+                  <circle cx={348 + index * 18} cy={292} r="4.5" fill="#fff8ee" />
+                </g>
               ))}
             </g>
           </g>
@@ -423,18 +457,18 @@ type Flake = {
   sway: number
 }
 
-const FLAKES: Flake[] = Array.from({ length: 110 }, (_, index) => {
+const FLAKES: Flake[] = Array.from({ length: 150 }, (_, index) => {
   const seed = (index * 47) % 97
-  // More near flakes than before.
-  const depth: Flake["depth"] = index % 5 === 0 ? "near" : index % 3 === 0 ? "mid" : "far"
-  const size = depth === "near" ? 11 + (seed % 10) : depth === "mid" ? 4 + (seed % 4) : 1.3 + (seed % 4) * 0.35
+  // Heavier near layer for blizzard sheets.
+  const depth: Flake["depth"] = index % 3 === 0 ? "near" : index % 2 === 0 ? "mid" : "far"
+  const size = depth === "near" ? 12 + (seed % 12) : depth === "mid" ? 4.5 + (seed % 5) : 1.4 + (seed % 4) * 0.4
   return {
-    left: (index * 5.3) % 100,
-    delay: (seed % 36) * 0.35,
+    left: (index * 4.7) % 100,
+    delay: (seed % 40) * 0.3,
     size,
-    duration: depth === "near" ? 8 + (seed % 5) : depth === "mid" ? 13 + (seed % 7) : 19 + (seed % 11),
+    duration: depth === "near" ? 7 + (seed % 5) : depth === "mid" ? 12 + (seed % 7) : 18 + (seed % 10),
     depth,
-    sway: depth === "near" ? 1 : depth === "mid" ? 0.55 : 0.18,
+    sway: depth === "near" ? 1 : depth === "mid" ? 0.6 : 0.2,
   }
 })
 

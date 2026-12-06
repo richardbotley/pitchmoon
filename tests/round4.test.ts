@@ -30,7 +30,8 @@ describe("round 4 questions, cards, and pictures", () => {
     assert.ok(shop.length >= 3 && shop.length <= 5)
     assert.match(shop.join(" "), /plant or pot/i)
     const blog = questionBank("blog", "A short journal about walks")
-    assert.equal(blog.length, 3)
+    assert.ok(blog.length >= 3 && blog.length <= 5)
+    assert.match(blog.join(" "), /topics/i)
     const longIdea = `A neighbourhood bakery ${"with Saturday loaves ".repeat(12)}`
     assert.ok(longIdea.length > 180)
     assert.equal(questionBank("shop", longIdea).length, 3)

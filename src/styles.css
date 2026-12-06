@@ -100,6 +100,7 @@ main { flex: 1; }
   background: rgba(255, 252, 247, 0.9);
   color: var(--ink);
   border: 1px solid rgba(243, 238, 228, 0.35);
+  border-radius: 12px;
   padding: 8px 12px;
   font: inherit;
   font-size: 0.85rem;
@@ -129,6 +130,7 @@ main { flex: 1; }
   padding: 12px 14px;
   background: rgba(255, 252, 247, 0.96);
   border: 1px solid rgba(221, 212, 198, 0.9);
+  border-radius: 12px;
   color: var(--ink);
   font-size: 0.88rem;
   line-height: 1.45;
@@ -162,6 +164,7 @@ main { flex: 1; }
   padding: 6px 10px;
   background: rgba(7, 18, 14, 0.55);
   border: 1px solid rgba(243, 238, 228, 0.22);
+  border-radius: 12px;
   color: #f6f1e7;
   backdrop-filter: blur(6px);
 }
@@ -191,7 +194,7 @@ main { flex: 1; }
 }
 
 .audio-volume input[type="range"] {
-  width: 88px;
+  width: 56px;
   accent-color: #c6a15b;
 }
 
@@ -213,6 +216,7 @@ main { flex: 1; }
   inset: 0;
   overflow: hidden;
   background: #07120e;
+  z-index: 1;
 }
 
 .create-card {
@@ -223,6 +227,7 @@ main { flex: 1; }
   padding: 18px 18px 20px;
   background: rgba(255, 252, 247, 0.94);
   border: 1px solid rgba(221, 212, 198, 0.95);
+  border-radius: 12px;
   backdrop-filter: blur(6px);
   max-height: min(52vh, 520px);
 }
@@ -319,6 +324,36 @@ main { flex: 1; }
   opacity: 1;
 }
 
+.landing-flight.is-landed {
+  animation: none;
+  transform: translate(40px, 40px) scale(0.9);
+  opacity: 1;
+}
+
+.landing-scene.is-receive .landing-flight.is-settled {
+  transform: translate(-280px, -210px) scale(0.55);
+}
+
+.landing-scene.is-receive .landing-flight.is-descending {
+  animation: gift-fall-receive 3.2s ease-out forwards;
+}
+
+.landing-scene.is-receive .landing-flight.is-landed {
+  transform: translate(280px, 50px) scale(0.9);
+}
+
+.spirit-spot.is-waiting {
+  animation: spirit-pulse 2.4s ease-in-out infinite;
+}
+
+.spirit-spot.is-joined {
+  animation: spirit-fade 1.2s ease-out forwards;
+}
+
+.spirit-rider {
+  animation: spirit-pulse 1.8s ease-in-out infinite;
+}
+
 @keyframes gift-climb {
   0% { transform: translate(40px, 40px) scale(0.95); }
   35% { transform: translate(180px, -90px) scale(0.72); }
@@ -329,6 +364,21 @@ main { flex: 1; }
 @keyframes gift-fall {
   0% { transform: translate(300px, -210px) scale(0.5); opacity: 0.85; }
   100% { transform: translate(40px, 40px) scale(0.9); opacity: 1; }
+}
+
+@keyframes gift-fall-receive {
+  0% { transform: translate(-280px, -210px) scale(0.5); opacity: 0.85; }
+  100% { transform: translate(280px, 50px) scale(0.9); opacity: 1; }
+}
+
+@keyframes spirit-pulse {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+@keyframes spirit-fade {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
 }
 
 @keyframes mountain-drift {
@@ -347,7 +397,7 @@ main { flex: 1; }
 }
 
 @keyframes moon-breathe {
-  from { opacity: 0.92; }
+  from { opacity: 0.98; }
   to { opacity: 1; }
 }
 
@@ -365,14 +415,21 @@ main { flex: 1; }
   .landing-trees,
   .landing-lake,
   .landing-moon,
-  .landing-fox .fox-tail {
+  .landing-fox .fox-tail,
+  .spirit-spot.is-waiting,
+  .spirit-rider {
     animation: none;
   }
   .landing-flight.is-rising {
     transform: translate(250px, -160px) scale(0.6);
   }
-  .landing-flight.is-descending {
+  .landing-flight.is-descending,
+  .landing-flight.is-landed {
     transform: translate(40px, 40px) scale(0.9);
+  }
+  .landing-scene.is-receive .landing-flight.is-descending,
+  .landing-scene.is-receive .landing-flight.is-landed {
+    transform: translate(280px, 50px) scale(0.9);
   }
 }
 
@@ -469,26 +526,26 @@ main { flex: 1; }
 }
 
 @keyframes wind-swing {
-  0% { transform: translate3d(-6vw, 0, 0); }
-  35% { transform: translate3d(4vw, 0, 0); }
-  55% { transform: translate3d(9vw, 0, 0); }
-  75% { transform: translate3d(-2vw, 0, 0); }
-  100% { transform: translate3d(-8vw, 0, 0); }
+  0% { transform: translate3d(-12vw, 0, 0); }
+  30% { transform: translate3d(8vw, 0, 0); }
+  55% { transform: translate3d(14vw, 0, 0); }
+  78% { transform: translate3d(-4vw, 0, 0); }
+  100% { transform: translate3d(-14vw, 0, 0); }
 }
 
 @keyframes snow-blizzard-far {
-  from { transform: translate3d(0, 0, 0); opacity: 0.45; }
-  to { transform: translate3d(calc(var(--wind, 0) * 24px), 110vh, 0); opacity: 0.05; }
+  from { transform: translate3d(0, 0, 0); opacity: 0.5; }
+  to { transform: translate3d(calc(var(--wind, 0) * 36px), 110vh, 0); opacity: 0.05; }
 }
 
 @keyframes snow-blizzard-mid {
-  from { transform: translate3d(calc(var(--wind, 0) * -18px), 0, 0); opacity: 0.75; }
-  to { transform: translate3d(calc(var(--wind, 0) * 90px), 110vh, 0); opacity: 0.06; }
+  from { transform: translate3d(calc(var(--wind, 0) * -28px), 0, 0); opacity: 0.8; }
+  to { transform: translate3d(calc(var(--wind, 0) * 130px), 110vh, 0); opacity: 0.06; }
 }
 
 @keyframes snow-blizzard-near {
-  from { transform: translate3d(calc(var(--wind, 0) * -36px), 0, 0); opacity: 0.95; }
-  to { transform: translate3d(calc(var(--wind, 0) * 180px), 115vh, 0); opacity: 0.05; }
+  from { transform: translate3d(calc(var(--wind, 0) * -60px), 0, 0); opacity: 0.98; }
+  to { transform: translate3d(calc(var(--wind, 0) * 240px), 118vh, 0); opacity: 0.05; }
 }
 
 @media (min-width: 900px) {
@@ -532,7 +589,7 @@ main { flex: 1; }
     gap: 4px;
   }
   .audio-volume input[type="range"] {
-    width: 64px;
+    width: 48px;
   }
   .about-corner {
     left: 12px;
@@ -797,6 +854,24 @@ a.inline { color: var(--berry-deep); }
   margin-top: 10px;
 }
 
+.send-along {
+  margin: 28px 0 8px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.send-along a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.spirit-cue {
+  margin: 0 0 8px;
+  color: #8d3a45;
+}
+
 .how-made {
   margin: 8px 0 0;
   padding: 14px 16px 16px;
@@ -804,6 +879,7 @@ a.inline { color: var(--berry-deep); }
   color: #f6f1e7;
   border: 0;
   border-top: 2px solid #c6a15b;
+  border-radius: 12px;
   box-shadow: 0 14px 28px rgba(16, 36, 28, 0.16);
 }
 

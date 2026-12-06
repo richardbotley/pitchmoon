@@ -69,8 +69,8 @@ function CreatePage() {
   const [agentRunners, setAgentRunners] = useState(false)
   const [copied, setCopied] = useState(false)
   const [musicOn, setMusicOn] = useState(true)
-  const [effectsOn, setEffectsOn] = useState(true)
   const [volume, setVolume] = useState(0.7)
+  const [spiritNote, setSpiritNote] = useState("")
   const linkRef = useRef<HTMLInputElement>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const festiveSound = useRef<HTMLAudioElement | null>(null)
@@ -84,13 +84,12 @@ function CreatePage() {
   useEffect(() => {
     const prefs = readAudioPrefs()
     setMusicOn(prefs.musicOn)
-    setEffectsOn(prefs.effectsOn)
     setVolume(prefs.volume)
   }, [])
 
   useEffect(() => {
-    writeAudioPrefs(musicOn, effectsOn, volume)
-  }, [musicOn, effectsOn, volume])
+    writeAudioPrefs(musicOn, volume)
+  }, [musicOn, volume])
 
   useEffect(() => {
     const music = festiveSound.current
@@ -190,7 +189,7 @@ function CreatePage() {
     started.current = true
     const began = Date.now()
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (effectsOn && riseSound.current) {
+    if (volume > 0 && riseSound.current) {
       riseSound.current.currentTime = 0
       void riseSound.current.play().catch(() => undefined)
     }
@@ -253,7 +252,7 @@ function CreatePage() {
       cancelled = true
       if (pollTimer) window.clearTimeout(pollTimer)
     }
-  }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, effectsOn, template])
+  }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, volume, template])
 
   async function loadQuestions(): Promise<PrefetchCache | null> {
     const idea = businessIdea.trim()
@@ -350,18 +349,29 @@ function CreatePage() {
       <audio ref={windSound} src="/sounds/wind.mp3" preload="none" loop />
       <div className="create-scene">
         <div className="create-sky">
-          <LandingScene variant="send" flight={flight} pack={pack} showParcel={showParcel} soundOn={effectsOn} volume={volume} tag={recipientName} />
+          <LandingScene
+            variant="send"
+            flight={flight}
+            pack={pack}
+            showParcel={showParcel}
+            soundOn={volume > 0}
+            volume={volume}
+            tag={recipientName}
+            onSpiritJoin={() => {
+              setSpiritNote("A spirit light joined")
+              window.setTimeout(() => setSpiritNote(""), 2200)
+            }}
+          />
         </div>
         <Snow />
         <AudioDock
           musicOn={musicOn}
-          effectsOn={effectsOn}
           volume={volume}
           onMusic={() => setMusicOn((value) => !value)}
-          onEffects={() => setEffectsOn((value) => !value)}
           onVolume={setVolume}
         />
         <div className="create-card">
+          {spiritNote ? <p className="quiet spirit-cue">{spiritNote}</p> : null}
           {error ? (
             <p className="alert" role="alert">
               {error}
