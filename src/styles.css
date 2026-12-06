@@ -260,6 +260,11 @@ main { flex: 1; }
   filter: blur(2px);
 }
 
+.parallax-layer.is-framing {
+  /* Slight tip softness only - trunk must still read as a tree */
+  filter: blur(0.45px);
+}
+
 .parallax-svg {
   display: block;
   width: 100%;
@@ -855,6 +860,9 @@ main { flex: 1; }
   }
   .parallax-layer.is-blur {
     filter: blur(1.2px);
+  }
+  .parallax-layer.is-framing {
+    filter: blur(0.3px);
   }
 }
 

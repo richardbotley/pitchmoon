@@ -160,13 +160,13 @@ export function LandingScene({
       <Layer index={2} setLayer={setLayer} z={3}>
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            {/* Solid far peaks - lighter fill, no alpha so any moon overlap is fully hidden. */}
             <path
-              d="M0 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 230 L720 190 L820 250 L900 210 L960 240 L960 640 L0 640 Z"
-              fill="#2a3a58"
-              opacity="0.55"
+              d="M0 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 245 L720 255 L820 250 L900 235 L960 240 L960 640 L0 640 Z"
+              fill="#354a68"
             />
             <path
-              d="M560 210 L640 165 L700 205"
+              d="M560 210 L640 175 L690 215"
               fill="none"
               stroke="#c9d6ef"
               strokeWidth="3"
@@ -174,7 +174,7 @@ export function LandingScene({
               opacity="0.28"
             />
             <path
-              d="M780 225 L850 195 L910 230"
+              d="M780 245 L850 220 L910 245"
               fill="none"
               stroke="#c9d6ef"
               strokeWidth="2.5"
@@ -199,12 +199,18 @@ export function LandingScene({
               d="M0 310 L70 180 L140 260 L210 140 L290 250 L360 170 L430 260 L500 200 L560 280 L620 230 L680 300 L740 250 L800 310 L880 270 L960 300 L960 640 L0 640 Z"
               fill={`url(#${uid}-mid)`}
             />
-            {/* Central V valley opening toward the moon */}
+            {/* Small opaque ridge bite in front of the moon (lower-left of the disc only). */}
             <path
-              d="M480 300 L560 220 L640 290 L720 240 L800 300"
+              d="M690 248 L725 208 L755 242 L748 268 L710 272 Z"
+              fill="#1e2d48"
+            />
+            <path
+              d="M710 220 L735 205 L748 228"
               fill="none"
-              stroke="#090d16"
-              strokeWidth="0"
+              stroke="#e8f0ff"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              opacity="0.35"
             />
             <path
               d="M620 235 L700 195 L760 245"
@@ -414,22 +420,27 @@ export function LandingScene({
         </svg>
       </Layer>
 
-      <Layer index={6} setLayer={setLayer} z={7} blur>
+      <Layer index={6} setLayer={setLayer} z={7} className="is-framing">
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
-            <path d="M-20 0 L55 0 L48 640 L-20 640 Z" fill="#0a101c" opacity="0.92" />
+            {/* Clear near pine: trunk + stacked branch tiers (repoussoir). */}
+            <rect x="8" y="40" width="28" height="620" fill="#0a101c" />
+            <rect x="14" y="80" width="14" height="560" fill="#121c30" />
+            <path d="M22 20 L78 95 L55 95 L95 155 L60 155 L110 220 L58 220 L100 290 L52 290 L22 200 Z" fill="#0c1422" />
+            <path d="M22 160 L70 230 L50 230 L88 295 L48 295 L22 250 Z" fill="#101828" />
+            <path d="M22 250 L85 330 L58 330 L105 400 L55 400 L22 345 Z" fill="#0c1422" />
+            <path d="M22 340 L75 415 L52 415 L92 475 L48 475 L22 420 Z" fill="#101828" />
+            <path d="M22 450 L68 515 L50 515 L82 565 L46 565 L22 520 Z" fill="#0c1422" />
+            {/* Needle ticks on outer branch tips */}
             <path
-              d="M48 80 C90 100 130 70 170 95 C210 120 160 150 120 145 C85 140 60 160 48 180 Z"
-              fill="#0c1422"
-              opacity="0.95"
+              d="M95 155 L112 148 M95 155 L110 162 M110 220 L128 212 M110 220 L126 228 M105 400 L122 392 M105 400 L120 408"
+              fill="none"
+              stroke="#1a2740"
+              strokeWidth="3"
+              strokeLinecap="round"
             />
-            <path
-              d="M48 200 C110 210 150 180 200 210 C240 235 190 260 140 250 C95 242 65 265 48 290 Z"
-              fill="#0c1422"
-              opacity="0.9"
-            />
-            <path d="M20 0 L70 40 L55 0 Z" fill="#101828" />
-            <path d="M30 120 L95 155 L55 125 Z" fill="#101828" opacity="0.85" />
+            <path d="M18 55 L42 78 L30 78 Z" fill="#151f32" />
+            <path d="M16 120 L48 148 L28 148 Z" fill="#151f32" />
           </g>
         </svg>
       </Layer>
@@ -441,19 +452,19 @@ function Layer({
   index,
   setLayer,
   z,
-  blur,
+  className = "",
   children,
 }: {
   index: number
   setLayer: (index: number) => (node: HTMLDivElement | null) => void
   z: number
-  blur?: boolean
+  className?: string
   children: ReactNode
 }) {
   return (
     <div
       ref={setLayer(index)}
-      className={`parallax-layer${blur ? " is-blur" : ""}`}
+      className={`parallax-layer${className ? ` ${className}` : ""}`}
       style={{ zIndex: z }}
     >
       {children}
@@ -464,17 +475,20 @@ function Layer({
 function Pine({ x, y, h, pale = false }: { x: number; y: number; h: number; pale?: boolean }) {
   const w = h * 0.55
   const trunk = Math.max(2, h * 0.06)
+  // Full opacity always so front pines fully hide the river; pale = lighter solid fills only.
+  const trunkFill = pale ? "#3a4d66" : "#121c30"
+  const bodyFill = pale ? "#4a6080" : "#1c2a42"
+  const tipFill = pale ? "#5a7090" : "#24344f"
   return (
-    <g opacity={pale ? 0.5 : 0.9}>
-      <rect x={x - trunk / 2} y={y - h * 0.12} width={trunk} height={h * 0.14} fill={pale ? "#2a3a52" : "#121c30"} />
+    <g>
+      <rect x={x - trunk / 2} y={y - h * 0.12} width={trunk} height={h * 0.14} fill={trunkFill} />
       <path
         d={`M${x} ${y - h} L${x + w / 2} ${y - h * 0.38} L${x + w * 0.2} ${y - h * 0.38} L${x + w * 0.48} ${y - h * 0.08} L${x - w * 0.48} ${y - h * 0.08} L${x - w * 0.2} ${y - h * 0.38} L${x - w / 2} ${y - h * 0.38} Z`}
-        fill={pale ? "#3a4d6a" : "#1c2a42"}
+        fill={bodyFill}
       />
       <path
         d={`M${x} ${y - h * 0.72} L${x + w * 0.38} ${y - h * 0.42} L${x - w * 0.38} ${y - h * 0.42} Z`}
-        fill={pale ? "#455870" : "#24344f"}
-        opacity="0.85"
+        fill={tipFill}
       />
     </g>
   )
