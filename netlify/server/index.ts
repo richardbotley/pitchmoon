@@ -32,6 +32,6 @@ async function proxyDevAsset(req: Request): Promise<Response | null> {
 }
 
 export const config: Config = {
-  path: ["/api/gifts", "/api/gifts/*", "/preview/*", "/g/*"],
+  path: ["/api/gifts", "/api/gifts/*", "/api/spirits", "/preview/*", "/g/*"],
   includedFiles: ["../../dist/unwrap.html"],
 }
