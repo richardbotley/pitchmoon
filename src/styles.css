@@ -164,6 +164,7 @@ main { flex: 1; }
   background: rgba(255, 252, 247, 0.94);
   border: 1px solid rgba(221, 212, 198, 0.95);
   backdrop-filter: blur(6px);
+  max-height: min(52vh, 520px);
 }
 
 @media (min-width: 900px) {
@@ -173,6 +174,7 @@ main { flex: 1; }
     bottom: 28px;
     margin: 0;
     width: min(26rem, 38vw);
+    max-height: min(78vh, 720px);
   }
 }
 
@@ -297,7 +299,6 @@ main { flex: 1; }
   min-width: 0;
   max-width: 100%;
   overflow: auto;
-  max-height: min(78vh, 720px);
   box-shadow: 0 18px 48px rgba(16, 36, 28, 0.22);
 }
 

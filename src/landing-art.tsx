@@ -72,6 +72,7 @@ export function LandingScene({
       <svg
         className="landing-art"
         viewBox="0 0 960 640"
+        preserveAspectRatio="xMidYMid slice"
         role="img"
         aria-label={
           variant === "receive"
