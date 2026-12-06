@@ -314,20 +314,20 @@ export function LandingScene({
           ))}
         </g>
 
-        {/* Far/mid peaks opposite the moon; valley saddle under the moon. */}
+        {/* Far/mid peaks opposite the moon; valley saddle opens toward the moon. */}
         <g
           className="landing-mountains"
           transform={variant === "receive" ? "translate(960 0) scale(-1 1)" : undefined}
         >
           <path
             className="mountain mountain-far"
-            d="M0 220 L70 40 L130 160 L200 20 L280 140 L350 55 L430 150 L500 90 L580 200 L660 260 L740 300 L820 310 L900 295 L960 280 L960 640 L0 640 Z"
+            d="M0 220 L70 40 L130 160 L200 20 L280 140 L350 55 L430 150 L500 90 L580 210 L640 280 L700 250 L760 300 L820 280 L900 295 L960 280 L960 640 L0 640 Z"
             fill="#0c1c16"
             opacity="0.9"
           />
           <path
             className="mountain mountain-mid"
-            d="M0 300 L90 110 L160 230 L240 80 L330 210 L410 120 L500 230 L590 280 L680 320 L780 345 L880 330 L960 320 L960 640 L0 640 Z"
+            d="M0 300 L90 110 L160 230 L240 80 L330 210 L410 120 L500 230 L560 290 L620 250 L700 310 L760 270 L840 330 L920 310 L960 320 L960 640 L0 640 Z"
             fill="#132820"
           />
         </g>
@@ -344,19 +344,20 @@ export function LandingScene({
         <g transform={variant === "receive" ? "translate(960 0) scale(-1 1)" : undefined}>
           <path
             className="mountain mountain-near"
-            d="M0 430 C90 360 170 410 260 390 C360 365 450 420 560 400 C660 382 720 430 780 455 C860 480 920 450 960 440 L960 640 L0 640 Z"
+            d="M0 430 C80 380 150 410 240 395 C330 378 400 420 480 400 C560 378 620 350 680 320 C740 290 800 340 860 380 C910 410 940 430 960 440 L960 640 L0 640 Z"
             fill={`url(#${uid}-ridge)`}
           />
+          {/* Mid-left offscreen → center → climb toward the moon valley. */}
           <path
             className="landing-river"
-            d="M720 310 C700 360 690 400 705 440 C720 475 760 500 790 530"
+            d="M-48 348 C90 358 220 372 360 368 C470 364 540 350 600 310 C650 275 700 235 735 195"
             fill="none"
             stroke={`url(#${uid}-river)`}
             strokeWidth="18"
             strokeLinecap="round"
           />
           <path
-            d="M720 310 C700 360 690 400 705 440 C720 475 760 500 790 530"
+            d="M-48 348 C90 358 220 372 360 368 C470 364 540 350 600 310 C650 275 700 235 735 195"
             fill="none"
             stroke="#e8f4ff"
             strokeOpacity="0.28"
@@ -364,18 +365,18 @@ export function LandingScene({
             strokeLinecap="round"
           />
           <g className="landing-trees" opacity="0.92">
-            <Tree x={70} y={405} h={62} />
-            <Tree x={140} y={418} h={44} />
-            <Tree x={230} y={400} h={70} />
-            <Tree x={340} y={415} h={48} />
-            <Tree x={450} y={408} h={56} />
-            <Tree x={560} y={430} h={36} />
-            <Tree x={640} y={445} h={30} pale />
-            <Tree x={760} y={455} h={34} pale />
-            <Tree x={820} y={448} h={40} />
-            <Tree x={900} y={430} h={52} />
-            <Tree x={180} y={432} h={28} pale />
-            <Tree x={500} y={438} h={26} pale />
+            <Tree x={40} y={360} h={48} />
+            <Tree x={110} y={368} h={36} pale />
+            <Tree x={190} y={355} h={58} />
+            <Tree x={270} y={372} h={40} />
+            <Tree x={340} y={348} h={52} />
+            <Tree x={420} y={358} h={34} pale />
+            <Tree x={500} y={340} h={44} />
+            <Tree x={560} y={318} h={30} pale />
+            <Tree x={620} y={300} h={38} />
+            <Tree x={680} y={275} h={28} pale />
+            <Tree x={820} y={390} h={42} />
+            <Tree x={900} y={405} h={50} />
           </g>
         </g>
 
