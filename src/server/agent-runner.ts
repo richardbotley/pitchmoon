@@ -291,7 +291,7 @@ export async function askForQuestions(
         "Write 3 to 5 short questions for the person making a gift website.",
         "The site is a long-term business or hobby page, not a seasonal greeting.",
         "Ask only what narrows scope and personalises the page for this starter.",
-        "Shop: products, customers, place, look. Waitlist: offer, launch timing, who joins. Blog: readers, topics, lead piece, writing feel. Portfolio: audience, kind of work, first project, look.",
+        "Shop: products, customers, place, look. Business: who it is for, what they offer first, place, look. Blog: readers, topics, lead piece, writing feel. Portfolio: audience, kind of work, first project, look.",
         "Do not ask about festive or holiday mood.",
         "Each question is one line. They are all optional.",
         "Reply with a single JSON object and no other text.",

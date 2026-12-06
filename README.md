@@ -19,7 +19,7 @@ Create a gift, copy the link, open it, and choose Unwrap. The preview is the per
 ## How a gift works
 
 1. The form posts to `POST /api/gifts`.
-2. The app picks a starter, or uses the one the giver chose: shop, portfolio, waitlist, or blog.
+2. The app picks a starter, or uses the one the giver chose: shop, portfolio, business, or blog.
 3. Create saves a Blobs record with `status: "building"` and returns `{SITE_URL}/g/{id}` immediately (target under 3 seconds). Personalisation is not awaited on this request.
 4. Netlify Server keeps the instance alive with `context.waitUntil` while `buildGift` runs Agent Runner (or the stub), example copy, hero, and domain checks in the background.
 5. The create UI (and unwrap, if opened early) polls `GET /api/gifts/{id}` every 2 seconds until `ready` or `fallback`. `GET /preview/{id}` returns the one-page site. Gift links at `/g/{id}` are served by the same server.
@@ -37,7 +37,7 @@ Each folder under `templates/` is a one-page site that can be deployed on its ow
 | --- | --- |
 | `templates/shop` | A small shop |
 | `templates/portfolio` | A short portfolio |
-| `templates/waitlist` | A launch list |
+| `templates/business` | A small business page |
 | `templates/blog` | A single essay and two shorter pieces |
 
 `index.html` contains placeholders such as `{{businessName}}`. `defaults.json` is the untouched starter. `build.mjs` writes `dist/index.html`, using environment values when they are present and the defaults when they are not.
@@ -124,7 +124,7 @@ The button is the claim. Choosing it records `claimedAt` and opens:
 https://app.netlify.com/start/deploy?repository=REPOSITORY&create_from_path=templates/shop
 ```
 
-`create_from_path` is `templates/shop`, `templates/portfolio`, `templates/waitlist`, or `templates/blog`. The template repository has to be public on GitHub.com or GitLab.com. A private repository will not deploy from the button.
+`create_from_path` is `templates/shop`, `templates/portfolio`, `templates/business`, or `templates/blog`. The template repository has to be public on GitHub.com or GitLab.com. A private repository will not deploy from the button.
 
 When personalisation succeeded, the link hash carries `BUSINESS_NAME`, `TAGLINE`, `SUMMARY`, `HIGHLIGHT_1`, `HIGHLIGHT_2`, `HIGHLIGHT_3`, `RECIPIENT_NAME`, and `NOTE`. The starter build reads those and writes the page. Long values are dropped from the hash if the URL would grow past 1800 characters. The in-app preview still has the full text.
 

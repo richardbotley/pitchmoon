@@ -75,7 +75,7 @@ async function generateStill(idea: string, answers: string[], templateId: Templa
     const palette =
       templateId === "portfolio"
         ? "deep pine and moon gold"
-        : templateId === "waitlist"
+        : templateId === "business"
           ? "night pine and berry"
           : templateId === "blog"
             ? "cream paper and rust"

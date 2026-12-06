@@ -1,4 +1,4 @@
-export const TEMPLATE_IDS = ["shop", "portfolio", "waitlist", "blog"] as const
+export const TEMPLATE_IDS = ["shop", "portfolio", "business", "blog"] as const
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number]
 

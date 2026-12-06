@@ -38,11 +38,7 @@
       h1 { font-family: Fraunces, Georgia, serif; font-weight: 560; font-size: clamp(2.8rem, 12vw, 5rem); line-height: 0.95; margin: 8px 0 12px; }
       .tag { letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.82rem; }
       .summary { color: #c9c0b2; }
-      form, .success { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
-      input, button.primary { font: inherit; padding: 14px 16px; }
-      input { min-width: min(100%, 240px); background: transparent; color: inherit; border: 1px solid rgba(243, 238, 228, 0.45); }
-      button.primary { background: var(--paper); color: var(--night); border: 0; cursor: pointer; }
-      .success { display: none; font-size: 1.15rem; }
+      .hero-cta { display: inline-block; margin-top: 18px; padding: 14px 18px; background: var(--paper); color: var(--night); text-decoration: none; border-radius: 12px; }
       .tags { list-style: none; padding: 0; display: grid; gap: 10px; margin: 28px 0 0; }
       .tags li { background: var(--paper); color: var(--night); padding: 12px 14px; text-align: left; }
       .tags li:has(h2:empty) { display: none; }
@@ -71,7 +67,7 @@
     <div class="ribbon" id="gift-ribbon"><p>{{ribbon}}</p><button type="button" id="ribbon-dismiss">Dismiss</button></div>
     <nav class="site-nav" aria-label="Page">
       <a href="#home">{{navHome}}</a>
-      <a href="#join">{{navMid}}</a>
+      <a href="#services">{{navMid}}</a>
       <a href="#contact">{{navContact}}</a>
     </nav>
     <main id="home">
@@ -79,13 +75,8 @@
       <h1>{{businessName}}</h1>
       <p class="tag">{{tagline}}</p>
       <p class="summary">{{summary}}</p>
-      <form id="join">
-        <label class="visually-hidden" for="email" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email</label>
-        <input id="email" type="email" name="email" placeholder="Email address" required />
-        <button class="primary" type="submit">{{ctaLabel}}</button>
-      </form>
-      <p class="success" id="joined" role="status">You are noted in this browser. This starter does not send the address anywhere yet.</p>
-      <ul class="tags">
+      <p><a class="hero-cta" href="#contact">{{ctaLabel}}</a></p>
+      <ul class="tags" id="services">
         <li><h2>{{highlight1}}</h2><p>{{body1}}</p></li>
         <li><h2>{{highlight2}}</h2><p>{{body2}}</p></li>
         <li><h2>{{highlight3}}</h2><p>{{body3}}</p></li>
@@ -121,11 +112,6 @@
       if (localStorage.getItem(key)) bar.hidden = true
       document.getElementById("ribbon-dismiss").addEventListener("click", () => dismissRibbon(true))
       if (!localStorage.getItem(key) && !reduce) setTimeout(() => dismissRibbon(true), 6000)
-      document.getElementById("join").addEventListener("submit", (event) => {
-        event.preventDefault()
-        event.currentTarget.hidden = true
-        document.getElementById("joined").style.display = "block"
-      })
     </script>
   </body>
 </html>

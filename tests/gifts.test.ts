@@ -82,7 +82,7 @@ describe("names and templates", () => {
     assert.equal(chooseTemplate(idea), "shop")
     assert.equal(chooseTemplate("A weekly newsletter about bread ovens"), "blog")
     assert.equal(chooseTemplate("A photographer portfolio"), "portfolio")
-    assert.equal(chooseTemplate("A waitlist for the launch"), "waitlist")
+    assert.equal(chooseTemplate("A coaching practice for new founders"), "business")
   })
 })
 

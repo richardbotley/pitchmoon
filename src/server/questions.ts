@@ -19,13 +19,13 @@ export function questionBank(templateId: TemplateId, idea: string): string[] {
     )
   }
 
-  if (templateId === "waitlist") {
+  if (templateId === "business") {
     return trimCount(
       [
-        "What are people joining for?",
-        "When should this open, even roughly?",
-        "What is the offer or promise on the page?",
-        "Who is the list for?",
+        "Who is this business for?",
+        "What do they offer first?",
+        "Is there a neighbourhood or place to name?",
+        "Should the look feel quiet, warm, or bold?",
         "Anything that should stay off the public page?",
       ],
       specific,

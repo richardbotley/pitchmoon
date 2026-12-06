@@ -2,8 +2,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { artDataUri, hashText, starterArt } from "./art.mjs"
 
-const STARTER = "waitlist"
-const DIRECTION = { shop: "market", portfolio: "night", waitlist: "lantern", blog: "journal" }
+const STARTER = "business"
+const DIRECTION = { shop: "market", portfolio: "night", business: "lantern", blog: "journal" }
 
 const html = readFileSync(new URL("./index.html", import.meta.url), "utf8")
 const defaults = JSON.parse(readFileSync(new URL("./defaults.json", import.meta.url), "utf8"))
@@ -19,7 +19,7 @@ function sentence(title, name) {
   if (/[.!?]$/.test(text) && text.length > 48) return text
   if (STARTER === "shop") return `${text}. You can ask for this at ${name}.`
   if (STARTER === "portfolio") return `${text}. A piece from the work of ${name}.`
-  if (STARTER === "waitlist") return `${text}. ${name} will send word when this opens.`
+  if (STARTER === "business") return `${text}. Ask ${name} how to begin.`
   return `${text}. A shorter piece beside the main essay.`
 }
 

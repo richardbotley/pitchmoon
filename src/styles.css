@@ -280,7 +280,12 @@ main { flex: 1; }
   animation: mist-breathe 16s ease-in-out infinite alternate;
 }
 
-.landing-lake {
+.landing-aurora {
+  animation: aurora-drift 18s ease-in-out infinite alternate;
+  filter: blur(1.2px);
+}
+
+.landing-river {
   animation: lake-gleam 9s ease-in-out infinite alternate;
 }
 
@@ -406,6 +411,11 @@ main { flex: 1; }
   to { opacity: 1; }
 }
 
+@keyframes aurora-drift {
+  from { opacity: 0.55; }
+  to { opacity: 0.95; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .landing-flight.is-rising,
   .landing-flight.is-descending,
@@ -413,12 +423,16 @@ main { flex: 1; }
   .mountain-mid,
   .landing-mist,
   .landing-trees,
-  .landing-lake,
+  .landing-river,
+  .landing-aurora,
   .landing-moon,
   .landing-fox .fox-tail,
   .spirit-spot.is-waiting,
   .spirit-rider {
     animation: none;
+  }
+  .landing-aurora {
+    filter: none;
   }
   .landing-flight.is-rising {
     transform: translate(250px, -160px) scale(0.6);
@@ -465,6 +479,7 @@ main { flex: 1; }
 .create-card .name-row .field {
   margin-top: 0;
   min-width: 0;
+  overflow: visible;
 }
 .create-card input[type="text"],
 .create-card input[type="url"],
@@ -473,6 +488,14 @@ main { flex: 1; }
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  border-radius: 8px;
+}
+.create-card input:focus-visible,
+.create-card textarea:focus-visible,
+.create-card button:focus-visible,
+.create-card .choices label:focus-within {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
 .create-card textarea { min-height: 56px; }
 .create-card .choice-row {
@@ -554,7 +577,7 @@ main { flex: 1; }
   }
 
   .create-card .name-row .field {
-    overflow: hidden;
+    overflow: visible;
   }
 
   .create-card .name-row input {
@@ -751,6 +774,7 @@ button.primary, a.primary {
   background: var(--berry);
   color: white;
   border: 0;
+  border-radius: 12px;
   padding: 14px 22px;
   text-decoration: none;
   display: inline-block;
@@ -764,6 +788,7 @@ button.secondary {
   background: transparent;
   color: var(--ink);
   border: 1px solid var(--line);
+  border-radius: 12px;
   padding: 12px 16px;
 }
 
@@ -869,7 +894,7 @@ a.inline { color: var(--berry-deep); }
 
 .spirit-cue {
   margin: 0 0 8px;
-  color: #8d3a45;
+  color: #3a6e96;
 }
 
 .how-made {
