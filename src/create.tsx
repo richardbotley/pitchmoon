@@ -561,7 +561,7 @@ function CreatePage() {
             <>
               <p className="eyebrow">The parcel</p>
               <h1>Wrap it</h1>
-              <p className="quiet">Watch the parcel on the left. Paper, ribbon, and balloon update there.</p>
+              <p className="quiet scene-hint">Watch the parcel in the sky. Paper, ribbon, and balloon update there.</p>
               <ChoiceRow
                 legend="Paper"
                 kind="paper"

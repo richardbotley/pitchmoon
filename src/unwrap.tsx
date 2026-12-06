@@ -30,6 +30,7 @@ function UnwrapPage() {
   const [claimNote, setClaimNote] = useState("")
   const [musicOn, setMusicOn] = useState(true)
   const [volume, setVolume] = useState(0.7)
+  const [narrow, setNarrow] = useState(false)
   const unwrapSound = useRef<HTMLAudioElement | null>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const musicSound = useRef<HTMLAudioElement | null>(null)
@@ -39,6 +40,11 @@ function UnwrapPage() {
     const prefs = readAudioPrefs()
     setMusicOn(prefs.musicOn)
     setVolume(prefs.volume)
+    const media = window.matchMedia("(max-width: 640px)")
+    const sync = () => setNarrow(media.matches)
+    sync()
+    media.addEventListener("change", sync)
+    return () => media.removeEventListener("change", sync)
   }, [])
 
   useEffect(() => {
@@ -126,7 +132,7 @@ function UnwrapPage() {
     const narrow = isNarrow()
     play(unwrapSound.current)
     if (reduce || narrow) {
-      window.setTimeout(() => setPhase("landed"), 500)
+      setPhase("landed")
       return
     }
     setPhase("opening")
@@ -234,7 +240,11 @@ function UnwrapPage() {
               ) : gift.gift.status === "building" ? (
                 <p className="quiet">You can wait a moment, or unwrap when you are ready. The preview updates when the page is ready.</p>
               ) : (
-                <p className="quiet">Watch the sky. The parcel floats down from the moon.</p>
+                <p className="quiet">
+                  {narrow
+                    ? "The winter sky sits behind this card. Unwrap when you are ready."
+                    : "Watch the sky. The parcel floats down from the moon."}
+                </p>
               )}
               <div className="actions">
                 {phase === "landed" ? (
@@ -337,10 +347,12 @@ function Opened({
           <GithubHelpForm giftId={gift.gift.id} />
         </section>
       </div>
-      <p className="send-along">
-        Want to send a winter gift of your own?{" "}
-        <a href="/">Make a Pitch Moon gift</a>
-      </p>
+      <aside className="send-along" aria-label="Send your own gift">
+        <p>
+          Want to send a winter gift of your own?{" "}
+          <a href="/">Make a Pitch Moon gift</a>
+        </p>
+      </aside>
     </div>
   )
 }
