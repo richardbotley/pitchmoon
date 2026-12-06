@@ -5,34 +5,58 @@ import { readEnv, readNumber } from "./env.ts"
 export function questionBank(templateId: TemplateId, idea: string): string[] {
   const text = idea.toLowerCase()
   const specific = idea.trim().length > 180
+
   if (templateId === "portfolio") {
     return trimCount(
       [
-        "What kind of work is this? Design, photos, writing, or something else?",
-        "Name one recent project to show first.",
         "Who should find this page?",
-        "Is there a colour or material to repeat?",
+        "What kind of work is this?",
+        "Name one project or piece to show first.",
+        "Should the look feel quiet, warm, or bold?",
+        "Anything that should stay off the public page?",
       ],
       specific,
     )
   }
+
   if (templateId === "waitlist") {
-    return ["When should this open?", "What is the one promise on the page?", "Who is the list for?"]
+    return trimCount(
+      [
+        "What are people joining for?",
+        "When should this open, even roughly?",
+        "What is the offer or promise on the page?",
+        "Who is the list for?",
+        "Anything that should stay off the public page?",
+      ],
+      specific,
+    )
   }
+
   if (templateId === "blog") {
-    return ["What kind of writing is this? Diary, tips, or stories?", "What is the first topic?", "Who is it written for?"]
+    return trimCount(
+      [
+        "Who is it written for?",
+        "What topics belong on the page?",
+        "What is the first piece or theme to lead with?",
+        "Should the writing feel quiet, warm, or bold?",
+        "Anything that should stay off the public page?",
+      ],
+      specific,
+    )
   }
+
   const signature = /\b(bakery|bread|loaf|cafe|coffee)\b/.test(text)
     ? "Which loaf or drink should the page lead with?"
     : /\b(plant|florist|flower|garden|pot)\b/.test(text)
       ? "Which plant or pot should the page lead with?"
-      : "What is the one thing people should notice first?"
+      : "What should people buy or book first?"
+
   return trimCount(
     [
       "Who are the first customers?",
       signature,
       "Is there a neighbourhood or place to name?",
-      "Should the page feel quiet, festive, or bold?",
+      "Should the look feel quiet, warm, or bold?",
       "Anything that should stay off the public page?",
     ],
     specific,

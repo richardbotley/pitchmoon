@@ -7,7 +7,7 @@ import { Shell } from "./shell.tsx"
 import type { GiftResponse } from "./types.ts"
 import "./styles.css"
 
-type Phase = "wrapped" | "opening" | "open"
+type Phase = "wrapped" | "opening" | "landed" | "open"
 
 function giftIdFromPath(): string {
   const parts = window.location.pathname.split("/").filter(Boolean)
@@ -29,7 +29,6 @@ function UnwrapPage() {
   const [phase, setPhase] = useState<Phase>("wrapped")
   const [claimNote, setClaimNote] = useState("")
   const [musicOn, setMusicOn] = useState(true)
-  const [effectsOn, setEffectsOn] = useState(true)
   const [volume, setVolume] = useState(0.7)
   const unwrapSound = useRef<HTMLAudioElement | null>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
@@ -39,13 +38,12 @@ function UnwrapPage() {
   useEffect(() => {
     const prefs = readAudioPrefs()
     setMusicOn(prefs.musicOn)
-    setEffectsOn(prefs.effectsOn)
     setVolume(prefs.volume)
   }, [])
 
   useEffect(() => {
-    writeAudioPrefs(musicOn, effectsOn, volume)
-  }, [musicOn, effectsOn, volume])
+    writeAudioPrefs(musicOn, volume)
+  }, [musicOn, volume])
 
   useEffect(() => {
     const music = musicSound.current
@@ -62,6 +60,7 @@ function UnwrapPage() {
       wind.pause()
       return
     }
+    // Music stays through opening and landed.
     void music.play().catch(() => undefined)
     void wind.play().catch(() => undefined)
     return () => {
@@ -116,22 +115,27 @@ function UnwrapPage() {
   }, [id])
 
   function play(audio: HTMLAudioElement | null) {
-    if (!effectsOn || !audio) return
+    if (volume <= 0 || !audio) return
     audio.currentTime = 0
     void audio.play().catch(() => undefined)
   }
 
   function unwrap() {
+    if (phase !== "wrapped") return
     const reduce = prefersReducedMotion()
     const narrow = isNarrow()
     play(unwrapSound.current)
     if (reduce || narrow) {
-      window.setTimeout(() => setPhase("open"), 400)
+      window.setTimeout(() => setPhase("landed"), 500)
       return
     }
     setPhase("opening")
     window.setTimeout(() => play(riseSound.current), 280)
-    window.setTimeout(() => setPhase("open"), 3500)
+    window.setTimeout(() => setPhase("landed"), 3400)
+  }
+
+  function openGift() {
+    setPhase("open")
   }
 
   async function onClaim(event: MouseEvent<HTMLAnchorElement>) {
@@ -153,8 +157,15 @@ function UnwrapPage() {
   }
 
   const pack = gift ? parsePackage(gift.gift.packageChoice, 1) : null
-  // Before unwrap the parcel waits near the fox. Opening brings it down from the moon.
-  const flight = phase === "opening" ? "descending" : phase === "wrapped" && pack ? "settled" : "idle"
+  // Settled at the moon; opening falls toward the fox; landed holds the final pose.
+  const flight =
+    phase === "opening"
+      ? "descending"
+      : phase === "landed"
+        ? "landed"
+        : phase === "wrapped" && pack
+          ? "settled"
+          : "idle"
 
   if (phase === "open" && gift) {
     return (
@@ -178,8 +189,8 @@ function UnwrapPage() {
             variant="receive"
             flight={flight}
             pack={pack}
-            showParcel={(phase === "opening" || phase === "wrapped") && Boolean(pack)}
-            soundOn={effectsOn}
+            showParcel={(phase === "opening" || phase === "wrapped" || phase === "landed") && Boolean(pack)}
+            soundOn={volume > 0}
             volume={volume}
             tag={gift?.gift.recipientName ?? ""}
           />
@@ -187,10 +198,8 @@ function UnwrapPage() {
         <Snow />
         <AudioDock
           musicOn={musicOn}
-          effectsOn={effectsOn}
           volume={volume}
           onMusic={() => setMusicOn((value) => !value)}
-          onEffects={() => setEffectsOn((value) => !value)}
           onVolume={setVolume}
         />
         <div className="create-card">
@@ -206,19 +215,37 @@ function UnwrapPage() {
           {gift ? (
             <>
               <p className="eyebrow">For {gift.gift.recipientName}</p>
-              <h1>{gift.gift.status === "building" ? "Almost ready" : "This is for you"}</h1>
+              <h1>
+                {phase === "landed"
+                  ? "It has landed"
+                  : gift.gift.status === "building"
+                    ? "Almost ready"
+                    : "This is for you"}
+              </h1>
               <p className="lede">
-                {gift.gift.status === "building" ? "Their page is still being prepared." : "A winter gift is waiting under the moon."}
+                {phase === "landed"
+                  ? "The parcel is here. Open it when you are ready."
+                  : gift.gift.status === "building"
+                    ? "Their page is still being prepared."
+                    : "A winter gift is waiting under the moon."}
               </p>
-              {gift.gift.status === "building" ? (
+              {phase === "landed" ? (
+                <p className="quiet">Take a breath. The gift page is one click away.</p>
+              ) : gift.gift.status === "building" ? (
                 <p className="quiet">You can wait a moment, or unwrap when you are ready. The preview updates when the page is ready.</p>
               ) : (
                 <p className="quiet">Watch the sky. The parcel floats down from the moon.</p>
               )}
               <div className="actions">
-                <button className="primary" type="button" onClick={unwrap} disabled={phase === "opening"}>
-                  {phase === "opening" ? "Opening" : "Unwrap"}
-                </button>
+                {phase === "landed" ? (
+                  <button className="primary" type="button" onClick={openGift}>
+                    Open the gift
+                  </button>
+                ) : (
+                  <button className="primary" type="button" onClick={unwrap} disabled={phase === "opening"}>
+                    {phase === "opening" ? "Opening" : "Unwrap"}
+                  </button>
+                )}
               </div>
             </>
           ) : null}
@@ -310,6 +337,10 @@ function Opened({
           <GithubHelpForm giftId={gift.gift.id} />
         </section>
       </div>
+      <p className="send-along">
+        Want to send a winter gift of your own?{" "}
+        <a href="/">Make a Pitch Moon gift</a>
+      </p>
     </div>
   )
 }
