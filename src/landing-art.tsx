@@ -1,23 +1,6 @@
 import { useRef, useState } from "react"
+import { GiftArtInline } from "./gift-art.tsx"
 import type { PackageChoice } from "./server/package.ts"
-
-const PAPER: Record<string, string> = {
-  cream: "#f4e8d0",
-  forest: "#1b3a2f",
-  berry: "#8d3a45",
-  gold: "#e4c36a",
-  pattern: "#f4e8d0",
-  printed: "#f4e8d0",
-}
-
-const TONE: Record<string, string> = {
-  berry: "#8d3a45",
-  gold: "#c6a15b",
-  cream: "#f3eee4",
-  forest: "#1b3a2f",
-  copper: "#a3482d",
-  ink: "#1c241f",
-}
 
 export type SceneFlight = "idle" | "rising" | "descending" | "settled"
 
@@ -27,6 +10,7 @@ type LandingSceneProps = {
   pack?: PackageChoice | null
   showParcel?: boolean
   soundOn?: boolean
+  tag?: string
 }
 
 export function LandingArt(props: LandingSceneProps = {}) {
@@ -39,6 +23,7 @@ export function LandingScene({
   pack = null,
   showParcel = false,
   soundOn = true,
+  tag = "",
 }: LandingSceneProps) {
   const [mad, setMad] = useState(false)
   const clicks = useRef(0)
@@ -47,9 +32,6 @@ export function LandingScene({
   const squeak = useRef<HTMLAudioElement | null>(null)
   const madSound = useRef<HTMLAudioElement | null>(null)
 
-  const paper = PAPER[pack?.paper ?? "pattern"] ?? "#f4e8d0"
-  const ribbon = TONE[pack?.ribbon ?? "berry"] ?? "#8d3a45"
-  const balloon = TONE[pack?.balloon ?? "gold"] ?? "#c6a15b"
   const uid = variant === "receive" ? "recv" : "send"
   const flightClass =
     flight === "rising" ? "is-rising" : flight === "descending" ? "is-descending" : flight === "settled" ? "is-settled" : ""
@@ -102,10 +84,6 @@ export function LandingScene({
             <stop offset="0%" stopColor="#1b3a2f" />
             <stop offset="100%" stopColor="#10241c" />
           </linearGradient>
-          <pattern id={`${uid}-paper-dots`} width="14" height="14" patternUnits="userSpaceOnUse">
-            <rect width="14" height="14" fill="#f4e8d0" />
-            <circle cx="4" cy="4" r="1.4" fill="#6b3a1f" />
-          </pattern>
         </defs>
         <rect width="960" height="640" fill="#10241c" />
         <rect width="960" height="640" fill={`url(#${uid}-sky-glow)`} />
@@ -128,33 +106,14 @@ export function LandingScene({
         {variant === "send" || showParcel ? (
           <g className={`landing-flight ${flightClass}`}>
             {showParcel && pack ? (
-              <g className="landing-parcel" transform="translate(318 392)">
-                <rect
-                  x="-34"
-                  y="-22"
-                  width="68"
-                  height="48"
-                  rx={pack.shape === "round" ? 18 : 4}
-                  fill={pack.paper === "pattern" || pack.paper === "printed" ? `url(#${uid}-paper-dots)` : paper}
-                  stroke="rgba(36,21,14,0.28)"
-                />
-                <rect x="-4" y="-22" width="8" height="48" fill={ribbon} />
-                <rect x="-34" y="-2" width="68" height="8" fill={ribbon} />
+              <GiftArtInline choice={pack} tag={tag} x={328} y={142} />
+            ) : (
+              <g className="landing-balloon">
+                <ellipse cx="430" cy="210" rx="34" ry="44" fill="#8d3a45" stroke="#1c241f" strokeWidth="1.5" />
+                <path d="M416 250 L430 262 L444 250" fill="#8d3a45" stroke="#1c241f" strokeWidth="1.5" strokeLinejoin="round" />
+                <path d="M430 262 C438 310 360 360 348 392" fill="none" stroke="#1c241f" strokeWidth="1.5" strokeLinecap="round" />
               </g>
-            ) : null}
-            <g className="landing-balloon">
-              <ellipse
-                cx="430"
-                cy="210"
-                rx="34"
-                ry="44"
-                fill={showParcel && pack ? balloon : "#8d3a45"}
-                stroke={showParcel && pack?.balloon === "ink" ? "#f6f1e7" : "none"}
-                strokeWidth={showParcel && pack?.balloon === "ink" ? 2 : 0}
-              />
-              <path d="M416 250 L430 262 L444 250" fill="#c6a15b" />
-              <path d="M430 262 C438 310 360 360 348 392" fill="none" stroke="#c6a15b" strokeWidth="2" strokeLinecap="round" />
-            </g>
+            )}
           </g>
         ) : null}
 
