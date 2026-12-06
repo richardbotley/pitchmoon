@@ -71,6 +71,7 @@ function CreatePage() {
   const linkRef = useRef<HTMLInputElement>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const festiveSound = useRef<HTMLAudioElement | null>(null)
+  const windSound = useRef<HTMLAudioElement | null>(null)
   const started = useRef(false)
   const unlockBound = useRef(false)
   const prefetchCache = useRef<PrefetchCache | null>(null)
@@ -87,40 +88,49 @@ function CreatePage() {
   }, [])
 
   useEffect(() => {
-    const audio = festiveSound.current
-    if (!audio) return
-    audio.loop = true
-    audio.volume = 0.35
-    if (!(soundOn && step !== "send")) {
-      audio.pause()
-      audio.currentTime = 0
+    const music = festiveSound.current
+    const wind = windSound.current
+    if (!music) return
+    music.loop = true
+    music.volume = 0.32
+    if (wind) {
+      wind.loop = true
+      wind.volume = 0.4
+    }
+    if (!soundOn) {
+      music.pause()
+      wind?.pause()
       return
     }
 
     let cancelled = false
-    const unlock = () => {
-      if (cancelled || !festiveSound.current) return
-      void festiveSound.current.play().then(() => {
+    const playLayers = () => {
+      if (cancelled) return
+      void music.play().then(() => {
         unlockBound.current = true
       }).catch(() => undefined)
+      void wind?.play().catch(() => undefined)
+    }
+    const unlock = () => {
+      playLayers()
       window.removeEventListener("pointerdown", unlock)
       window.removeEventListener("keydown", unlock)
     }
 
-    void audio.play().then(() => {
-      unlockBound.current = true
-    }).catch(() => {
-      if (cancelled || unlockBound.current) return
+    playLayers()
+    if (!unlockBound.current) {
       window.addEventListener("pointerdown", unlock)
       window.addEventListener("keydown", unlock)
-    })
+    }
 
     return () => {
       cancelled = true
       window.removeEventListener("pointerdown", unlock)
       window.removeEventListener("keydown", unlock)
+      music.pause()
+      wind?.pause()
     }
-  }, [soundOn, step])
+  }, [soundOn])
 
   useEffect(() => {
     if (step !== "brief") return
@@ -330,14 +340,14 @@ function CreatePage() {
   const building = done?.gift.status === "building"
   const finished = Boolean(done && (done.gift.status === "ready" || done.gift.status === "fallback"))
   const showParcel = step === "package" || step === "send" || Boolean(done)
-  // Rise while the POST is in flight. While building, keep the parcel visible (idle).
-  // Only settle and hide it once the link is ready to share.
-  const flight = step === "send" && !done ? "rising" : finished ? "settled" : "idle"
+  // Climb while sending and while the server build runs. Settle at the moon when ready.
+  const flight = building || (step === "send" && !done) ? "rising" : finished ? "settled" : "idle"
 
   return (
     <Shell wide create>
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
-      <audio ref={festiveSound} src="/sounds/winter-lantern-waltz.mp3" preload="none" loop />
+      <audio ref={festiveSound} src="/sounds/moonlit-tinsel.mp3" preload="auto" loop />
+      <audio ref={windSound} src="/sounds/wind.mp3" preload="none" loop />
       <div className="create-scene">
         <div className="create-sky">
           <LandingScene variant="send" flight={flight} pack={pack} showParcel={showParcel} soundOn={soundOn} tag={recipientName} />

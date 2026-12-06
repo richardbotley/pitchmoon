@@ -124,7 +124,8 @@ function UnwrapPage() {
   }
 
   const pack = gift ? parsePackage(gift.gift.packageChoice, 1) : null
-  const flight = phase === "opening" ? "descending" : phase === "open" ? "settled" : "idle"
+  // Before unwrap the parcel waits near the fox. Opening brings it down from the moon.
+  const flight = phase === "opening" ? "descending" : phase === "wrapped" && pack ? "settled" : "idle"
 
   if (phase === "open" && gift) {
     return (
@@ -146,7 +147,7 @@ function UnwrapPage() {
             variant="receive"
             flight={flight}
             pack={pack}
-            showParcel={phase === "opening" && Boolean(pack)}
+            showParcel={(phase === "opening" || phase === "wrapped") && Boolean(pack)}
             soundOn={soundOn}
             tag={gift?.gift.recipientName ?? ""}
           />
@@ -172,12 +173,12 @@ function UnwrapPage() {
               <p className="eyebrow">For {gift.gift.recipientName}</p>
               <h1>{gift.gift.status === "building" ? "Almost ready" : "This is for you"}</h1>
               <p className="lede">
-                {gift.gift.status === "building" ? "Their page is still being prepared." : "A festive gift is waiting."}
+                {gift.gift.status === "building" ? "Their page is still being prepared." : "A winter gift is waiting under the moon."}
               </p>
               {gift.gift.status === "building" ? (
                 <p className="quiet">You can wait a moment, or unwrap when you are ready. The preview updates when the page is ready.</p>
               ) : (
-                <p className="quiet">Watch the left sky. The parcel floats down from the moon.</p>
+                <p className="quiet">Watch the sky. The parcel floats down from the moon.</p>
               )}
               <div className="actions">
                 <button className="primary" type="button" onClick={unwrap} disabled={phase === "opening"}>
