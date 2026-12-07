@@ -302,7 +302,7 @@ main { flex: 1; }
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 40px;
   padding: 4px 8px;
   background: rgba(9, 13, 22, 0.72);
   border: 1px solid rgba(243, 238, 228, 0.22);
@@ -387,8 +387,10 @@ main { flex: 1; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1244,13 +1246,15 @@ main { flex: 1; }
   .audio-dock {
     top: 10px;
     right: 10px;
-    min-height: 36px;
+    min-height: 40px;
     padding: 4px 8px;
     gap: 4px;
   }
   .audio-icon {
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
   }
   .audio-volume input[type="range"] {
     width: 48px;

@@ -5,7 +5,7 @@ export const en = {
   about: "About",
   "about.lede": "A winter gift that turns an idea into a live site.",
   "about.privacy":
-    "A gift card and website stays hidden until unwrap. An email is saved only for GitHub signup help. Nothing is sold.",
+    "A gift card and website stay hidden until unwrap. An email is saved only for GitHub signup help. Nothing is sold.",
   "about.music": "All music and sounds made using ElevenLabs.",
   "about.madeBy": "Made by Richard",
   "hire.me": "Hire me",
