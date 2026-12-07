@@ -533,15 +533,6 @@ export function LandingScene({
             />
             {/* Near hill: paints over the masked river cut. */}
             <path d={nearHillPath} fill="#2f425a" />
-            {/* Single subtle crest stroke; no snow ovals. */}
-            <path
-              d="M640 352 C690 338 740 342 790 358 C820 370 850 388 880 410"
-              fill="none"
-              stroke="#d5e2f4"
-              strokeWidth="3"
-              strokeLinecap="round"
-              opacity="0.28"
-            />
             {/* Near-bank pines clear of water. */}
             <Pine x={25} y={400} h={34} shape="tall" />
             <Pine x={55} y={418} h={26} shape="bushy" />
@@ -976,10 +967,21 @@ export function Snow() {
 }
 
 function FoxSilhouette() {
-  // Upright alert fox facing slightly right (toward river / moon on send).
+  // Upright alert fox facing slightly right (toward river / moon on send),
+  // holding a berry balloon on a short gold string.
   return (
     <g className="parallax-fox" transform="translate(188 432)">
       <ellipse cx="42" cy="78" rx="28" ry="10" fill="#dfe8f6" opacity="0.5" />
+      {/* Berry balloon above/ahead of the fox (toward river / moon). */}
+      <circle cx="68" cy="8" r="11" fill="#8d3a45" />
+      <circle cx="63.5" cy="4.5" r="3.2" fill="#f6f1e7" opacity="0.4" />
+      <path
+        d="M68 19 C66 28 60 40 54 52"
+        fill="none"
+        stroke="#c6a15b"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
       <path
         d="M28 72 C18 58 16 40 24 28 C28 22 34 20 40 24 C46 18 54 18 58 26 C66 30 70 42 66 56 C62 68 52 76 40 78 C34 78 30 76 28 72 Z"
         fill="#1a2438"
