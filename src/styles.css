@@ -834,6 +834,12 @@ main { flex: 1; }
   100% { transform: translate(240px, -150px) scale(0.62); }
 }
 
+@keyframes gift-climb-phone {
+  0% { transform: translate(360px, 30px) scale(0.9); }
+  40% { transform: translate(400px, -120px) scale(0.68); }
+  100% { transform: translate(430px, -190px) scale(0.58); }
+}
+
 @keyframes gift-fall {
   0% { transform: translate(300px, -210px) scale(0.5); opacity: 0.85; }
   100% { transform: translate(40px, 40px) scale(0.9); opacity: 1; }
@@ -1183,8 +1189,12 @@ main { flex: 1; }
     animation: none;
     transform: translate3d(-6%, -8%, 0) scale(1.16);
   }
+  /* Keep the balloon inside the xMax moon crop (roughly viewBox x 665–960). */
+  .landing-flight.is-rising {
+    animation-name: gift-climb-phone;
+  }
   .landing-flight.is-settled {
-    transform: translate(220px, -190px) scale(0.64);
+    transform: translate(420px, -200px) scale(0.58);
   }
   body[data-sky="watch"] .about-corner {
     display: none;
