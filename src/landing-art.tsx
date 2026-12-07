@@ -97,7 +97,12 @@ export function LandingScene({
             ? "is-landed"
             : "is-held"
   // Portrait crop: lock to the moon side while the balloon climbs or rests there.
-  const chaseCrop = phone && !mirror && (climbing || flight === "settled")
+  // Receive is mirrored, so the moon still lands on the right after transform.
+  // Crop during settled/descending so mobile unwrap shows it.
+  const chaseCrop =
+    phone &&
+    ((!mirror && (climbing || flight === "settled")) ||
+      (mirror && (flight === "settled" || flight === "descending")))
   const slice = chaseCrop ? "xMaxYMid slice" : "xMidYMid slice"
 
   useEffect(() => {
