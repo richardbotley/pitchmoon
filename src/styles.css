@@ -1189,7 +1189,7 @@ main { flex: 1; }
     animation: none;
     transform: translate3d(-6%, -8%, 0) scale(1.16);
   }
-  /* Keep the balloon inside the xMax moon crop (roughly viewBox x 665–960). */
+  /* Keep the balloon inside the xMax moon crop (roughly viewBox x 665-960). */
   .landing-flight.is-rising {
     animation-name: gift-climb-phone;
   }
