@@ -20,12 +20,12 @@ const CHOICES: Array<{ id: TemplateChoice; labelKey: MessageKey }> = [
   { id: "blog", labelKey: "template.blog" },
 ]
 
-const IDEA_HINTS: Record<TemplateChoice, MessageKey> = {
+const IDEA_HINTS = {
   shop: "brief.ideaHint.shop",
   portfolio: "brief.ideaHint.portfolio",
   business: "brief.ideaHint.business",
   blog: "brief.ideaHint.blog",
-}
+} as const satisfies Record<(typeof CHOICES)[number]["id"], MessageKey>
 
 const PAPERS = [
   ["pattern", "pack.pattern"],
