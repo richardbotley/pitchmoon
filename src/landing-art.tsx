@@ -533,29 +533,16 @@ export function LandingScene({
             />
             {/* Near hill: paints over the masked river cut. */}
             <path d={nearHillPath} fill="#2f425a" />
-            {/* Snow cover on the near hill (filled patches, not a rim line). */}
-            <ellipse cx="700" cy="360" rx="55" ry="18" fill="#d5e2f4" opacity="0.42" />
-            <ellipse cx="780" cy="368" rx="48" ry="16" fill="#c8d7ec" opacity="0.38" />
-            <ellipse cx="850" cy="390" rx="40" ry="14" fill="#d5e2f4" opacity="0.32" />
-            <ellipse cx="640" cy="385" rx="36" ry="14" fill="#c8d7ec" opacity="0.34" />
-            <ellipse cx="740" cy="395" rx="42" ry="12" fill="#d5e2f4" opacity="0.28" />
-            <ellipse cx="820" cy="410" rx="34" ry="11" fill="#c8d7ec" opacity="0.26" />
+            {/* Single subtle crest stroke; no snow ovals. */}
             <path
-              d="M660 370 C690 362 720 364 745 372 C720 376 690 376 660 370 Z"
-              fill="#e2ebf7"
-              opacity="0.35"
-            />
-            <path
-              d="M760 378 C790 370 820 374 845 386 C820 390 790 388 760 378 Z"
-              fill="#e2ebf7"
+              d="M640 352 C690 338 740 342 790 358 C820 370 850 388 880 410"
+              fill="none"
+              stroke="#d5e2f4"
+              strokeWidth="3"
+              strokeLinecap="round"
               opacity="0.28"
             />
-            <path
-              d="M620 395 C645 388 670 390 690 400 C670 404 645 404 620 395 Z"
-              fill="#d5e2f4"
-              opacity="0.3"
-            />
-            {/* Near-bank pines clear of water; dense stand on the near hill. */}
+            {/* Near-bank pines clear of water. */}
             <Pine x={25} y={400} h={34} shape="tall" />
             <Pine x={55} y={418} h={26} shape="bushy" />
             <Pine x={95} y={405} h={42} />
@@ -573,34 +560,17 @@ export function LandingScene({
             <Pine x={80} y={435} h={16} shape="bushy" />
             <Pine x={250} y={438} h={18} />
             <Pine x={420} y={432} h={15} shape="tall" />
-            {/* Wooded near-hill crest and slope */}
-            <Pine x={600} y={368} h={28} pale shape="bushy" />
-            <Pine x={630} y={358} h={34} pale shape="tall" />
-            <Pine x={660} y={350} h={40} pale />
-            <Pine x={690} y={345} h={36} pale shape="bushy" />
-            <Pine x={720} y={342} h={42} pale shape="tall" />
-            <Pine x={750} y={348} h={32} pale />
-            <Pine x={780} y={352} h={38} pale shape="bushy" />
-            <Pine x={810} y={362} h={30} pale shape="tall" />
-            <Pine x={840} y={375} h={34} pale />
-            <Pine x={870} y={390} h={28} pale shape="bushy" />
-            <Pine x={615} y={390} h={24} shape="tall" />
-            <Pine x={645} y={382} h={30} shape="bushy" />
-            <Pine x={675} y={375} h={26} />
-            <Pine x={705} y={372} h={34} shape="tall" />
-            <Pine x={735} y={378} h={28} shape="bushy" />
-            <Pine x={765} y={382} h={32} />
-            <Pine x={795} y={390} h={26} shape="tall" />
-            <Pine x={825} y={400} h={30} shape="bushy" />
-            <Pine x={855} y={412} h={36} />
-            <Pine x={885} y={422} h={32} shape="tall" />
-            <Pine x={915} y={418} h={40} shape="bushy" />
-            <Pine x={935} y={430} h={28} />
-            <Pine x={655} y={400} h={18} pale shape="bushy" />
-            <Pine x={715} y={395} h={16} pale />
-            <Pine x={775} y={402} h={20} pale shape="tall" />
-            <Pine x={835} y={415} h={18} pale shape="bushy" />
-            <Pine x={900} y={435} h={22} pale />
+            {/* Near-hill flanks only: low on left approach and right base; open middle clear. */}
+            <Pine x={575} y={400} h={28} shape="tall" />
+            <Pine x={600} y={412} h={22} shape="bushy" />
+            <Pine x={625} y={405} h={30} />
+            <Pine x={645} y={418} h={18} shape="bushy" />
+            <Pine x={830} y={420} h={26} shape="tall" />
+            <Pine x={855} y={428} h={32} shape="bushy" />
+            <Pine x={880} y={435} h={24} />
+            <Pine x={905} y={430} h={34} shape="tall" />
+            <Pine x={925} y={440} h={22} shape="bushy" />
+            <Pine x={945} y={445} h={28} />
           </g>
         </svg>
       </Layer>
@@ -1006,48 +976,41 @@ export function Snow() {
 }
 
 function FoxSilhouette() {
-  // Side-on fox: pointed muzzle, tall ears, bushy tail; slightly upright on the bank.
+  // Upright alert fox facing slightly right (toward river / moon on send).
   return (
-    <g className="parallax-fox" transform="translate(186 426)">
-      <ellipse cx="40" cy="80" rx="30" ry="10" fill="#dfe8f6" opacity="0.5" />
-      {/* Chest / haunches */}
+    <g className="parallax-fox" transform="translate(188 432)">
+      <ellipse cx="42" cy="78" rx="28" ry="10" fill="#dfe8f6" opacity="0.5" />
       <path
-        d="M18 78 C14 58 20 40 32 34 C42 30 52 36 56 48 C60 60 54 74 42 80 C32 84 22 84 18 78 Z"
+        d="M28 72 C18 58 16 40 24 28 C28 22 34 20 40 24 C46 18 54 18 58 26 C66 30 70 42 66 56 C62 68 52 76 40 78 C34 78 30 76 28 72 Z"
         fill="#1a2438"
       />
-      {/* Head + long pointed snout to the right */}
+      <path d="M24 28 L18 12 L32 24 Z" fill="#1a2438" />
+      <path d="M54 26 L62 10 L48 24 Z" fill="#1a2438" />
+      <path d="M20 14 L24 22" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+      <path d="M58 12 L54 22" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+      <ellipse cx="36" cy="40" rx="3" ry="2.2" fill="#c9d6ef" opacity="0.35" />
       <path
-        d="M28 40 C26 28 32 18 42 16 C50 14 56 18 58 26 L78 36 L74 42 L58 38 C54 46 44 48 34 46 C30 44 28 42 28 40 Z"
-        fill="#1a2438"
-      />
-      <path d="M34 20 L28 2 L40 16 Z" fill="#1a2438" />
-      <path d="M48 16 L56 0 L46 18 Z" fill="#1a2438" />
-      <path d="M30 6 L34 16" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
-      <path d="M52 4 L48 16" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
-      <ellipse cx="44" cy="28" rx="2.4" ry="1.8" fill="#c9d6ef" opacity="0.45" />
-      <path
-        d="M58 30 C64 28 70 32 74 36"
-        fill="none"
-        stroke="#e8f0ff"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        opacity="0.4"
-      />
-      {/* Bushy tail sweeping left/up */}
-      <path
-        d="M20 72 C4 78 -12 68 -16 50 C-18 40 -6 38 2 46 C10 54 16 64 24 70 Z"
+        d="M26 70 C8 78 -6 70 -10 52 C-12 42 -2 40 6 48 C14 56 20 64 28 70 Z"
         fill="#1a2438"
       />
       <path
-        d="M-12 54 C-18 46 -6 38 2 44"
+        d="M-8 54 C-14 48 -4 40 2 46"
         fill="none"
         stroke="#e8f0ff"
         strokeWidth="1.8"
         strokeLinecap="round"
         opacity="0.4"
       />
-      <path d="M34 68 L32 84 L38 84 L40 70 Z" fill="#1a2438" />
-      <path d="M46 66 L48 84 L54 84 L50 68 Z" fill="#1a2438" />
+      <path
+        d="M40 24 C48 20 58 28 62 38 C64 46 58 52 52 48"
+        fill="none"
+        stroke="#e8f0ff"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+      <path d="M48 56 L58 72 L52 74 L44 62 Z" fill="#1a2438" />
+      <path d="M34 58 L30 76 L36 76 L40 60 Z" fill="#1a2438" />
     </g>
   )
 }
