@@ -312,7 +312,24 @@ export async function previewHtml(store: GiftStore, id: string): Promise<string 
   if (!isGiftId(id)) return null
   const record = await store.get(id)
   if (!record) return null
-  return record.previewHtml
+  // Always render from the current template so ribbon script and chrome fixes apply to older gifts.
+  const defaults = templateDefaults(record.templateId)
+  const fields = {
+    ...defaults,
+    recipientName: record.recipientName,
+    note: record.note,
+    businessName: record.businessName || defaults.businessName,
+    tagline: record.tagline || defaults.tagline,
+    summary: record.summary || defaults.summary,
+    highlight1: record.highlights[0] || defaults.highlight1,
+    highlight2: record.highlights[1] || defaults.highlight2,
+    highlight3: record.highlights[2] || defaults.highlight3,
+    body1: record.body1 || defaults.body1,
+    body2: record.body2 || defaults.body2,
+    body3: record.body3 || defaults.body3,
+    ctaLabel: record.ctaLabel || defaults.ctaLabel,
+  }
+  return renderGiftPreview(record.templateId, fields, record.businessIdea, record.senderName || "", record.hero ?? null)
 }
 
 function renderGiftPreview(templateId: TemplateId, fields: SiteFields, seedText: string, sender = "", hero: HeroImage | null = null): string {

@@ -131,10 +131,10 @@ function ArtDefs({ id }: { id: string }) {
   )
 }
 
-/** Hand-drawn navy outline balloon (GiftArt local coords, body centered ~58,36). */
+/** Hand-drawn navy outline balloon (GiftArt local coords, body centered ~58,36). Soft paper fill keeps the navy stroke readable on dark create panels. */
 function RetroBalloonPaths() {
   return (
-    <g fill="none" stroke={NAVY} strokeLinecap="round" strokeLinejoin="round">
+    <g stroke={NAVY} strokeLinecap="round" strokeLinejoin="round">
       <path
         d="M58 6
            C72 7 83 18 82 36
@@ -142,14 +142,15 @@ function RetroBalloonPaths() {
            C55 67 52 66 50 64
            C42 58 35 48 34 34
            C33 18 44 5 58 6 Z"
+        fill={IVORY}
         strokeWidth="2.7"
       />
-      <path d="M44 28 C42 34 42 42 44 50" strokeWidth="1.7" />
-      <path d="M48 24 C46 32 46 42 48 52" strokeWidth="1.6" />
-      <path d="M40 34 C39 40 39 46 41 51" strokeWidth="1.5" />
-      <path d="M52 26 C50 34 50 44 51 52" strokeWidth="1.5" />
-      <path d="M50 64 C52 68 56 72 58 72 C60 72 64 68 66 64 C62 66 54 66 50 64 Z" strokeWidth="2.2" fill="none" />
-      <path d="M58 72 C50 90 44 100 50 112 C56 124 70 128 78 138" strokeWidth="1.8" />
+      <path d="M44 28 C42 34 42 42 44 50" fill="none" strokeWidth="1.7" />
+      <path d="M48 24 C46 32 46 42 48 52" fill="none" strokeWidth="1.6" />
+      <path d="M40 34 C39 40 39 46 41 51" fill="none" strokeWidth="1.5" />
+      <path d="M52 26 C50 34 50 44 51 52" fill="none" strokeWidth="1.5" />
+      <path d="M50 64 C52 68 56 72 58 72 C60 72 64 68 66 64 C62 66 54 66 50 64 Z" fill="none" strokeWidth="2.2" />
+      <path d="M58 72 C50 90 44 100 50 112 C56 124 70 128 78 138" fill="none" strokeWidth="1.8" />
     </g>
   )
 }
