@@ -605,8 +605,7 @@ main { flex: 1; }
   border-radius: 12px;
 }
 
-.create-panel h1,
-.create-card h1 {
+.create-panel h1 {
   color: inherit;
 }
 
@@ -616,6 +615,33 @@ main { flex: 1; }
 .create-panel legend,
 .create-panel .field {
   color: inherit;
+}
+
+/* Cream overlay card keeps dark ink even when nested in the night hero page. */
+.create-card {
+  --ink: #1c241f;
+  --muted: #5c675f;
+  --line: #ddd4c6;
+  color: var(--ink);
+}
+
+.create-card h1,
+.create-card .quiet,
+.create-card .lede,
+.create-card legend,
+.create-card .field,
+.create-card .choice-row label,
+.create-card .thumb {
+  color: var(--ink);
+}
+
+.create-card .quiet,
+.create-card .lede {
+  color: var(--muted);
+}
+
+.create-card .eyebrow {
+  color: var(--berry);
 }
 
 .create-panel .quiet,
