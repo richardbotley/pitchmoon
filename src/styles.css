@@ -462,6 +462,11 @@ main { flex: 1; }
   background: #090d16;
 }
 
+/* Desktop compose card sits over the hero snow (z-index 9). */
+.parallax-hero-shell > .create-card {
+  z-index: 11;
+}
+
 .parallax-hero {
   position: absolute;
   inset: 0;
@@ -600,8 +605,7 @@ main { flex: 1; }
   border-radius: 12px;
 }
 
-.create-panel h1,
-.create-card h1 {
+.create-panel h1 {
   color: inherit;
 }
 
@@ -611,6 +615,33 @@ main { flex: 1; }
 .create-panel legend,
 .create-panel .field {
   color: inherit;
+}
+
+/* Cream overlay card keeps dark ink even when nested in the night hero page. */
+.create-card {
+  --ink: #1c241f;
+  --muted: #5c675f;
+  --line: #ddd4c6;
+  color: var(--ink);
+}
+
+.create-card h1,
+.create-card .quiet,
+.create-card .lede,
+.create-card legend,
+.create-card .field,
+.create-card .choice-row label,
+.create-card .thumb {
+  color: var(--ink);
+}
+
+.create-card .quiet,
+.create-card .lede {
+  color: var(--muted);
+}
+
+.create-card .eyebrow {
+  color: var(--berry);
 }
 
 .create-panel .quiet,
@@ -938,7 +969,8 @@ main { flex: 1; }
 }
 
 .landing-scene.is-receive .landing-flight.is-landed {
-  transform: translate(90px, 110px) scale(0.9);
+  /* Higher than before so the parcel stays above the unwrap card / viewport bottom. */
+  transform: translate(50px, -40px) scale(0.9);
 }
 
 .spirit-spot.is-waiting {
@@ -976,7 +1008,7 @@ main { flex: 1; }
 
 @keyframes gift-fall-receive {
   0% { transform: translate(-280px, -210px) scale(0.5); opacity: 0.85; }
-  100% { transform: translate(90px, 110px) scale(0.9); opacity: 1; }
+  100% { transform: translate(50px, -40px) scale(0.9); opacity: 1; }
 }
 
 @keyframes spirit-pulse {
@@ -1046,7 +1078,7 @@ main { flex: 1; }
   }
   .landing-scene.is-receive .landing-flight.is-descending,
   .landing-scene.is-receive .landing-flight.is-landed {
-    transform: translate(90px, 110px) scale(0.9);
+    transform: translate(50px, -40px) scale(0.9);
   }
 }
 
@@ -1110,6 +1142,24 @@ main { flex: 1; }
   min-width: 0;
   padding: 7px 6px;
   font-size: 0.82rem;
+}
+.create-card .choice-row.starters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.create-card .choice-row.starters label {
+  flex: unset;
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 .snow {
@@ -1182,18 +1232,18 @@ main { flex: 1; }
 }
 
 @keyframes snow-blizzard-far {
-  from { transform: translate3d(0, 0, 0); opacity: 0.5; }
-  to { transform: translate3d(calc(var(--wind, 0) * 36px), 110vh, 0); opacity: 0.05; }
+  from { transform: translate3d(calc(var(--drift, 0) * 0.4px), 0, 0); opacity: 0.5; }
+  to { transform: translate3d(calc(var(--wind, 0) * 36px * var(--sway, 1) + var(--drift, 0) * 1px), 110vh, 0); opacity: 0.05; }
 }
 
 @keyframes snow-blizzard-mid {
-  from { transform: translate3d(calc(var(--wind, 0) * -28px), 0, 0); opacity: 0.8; }
-  to { transform: translate3d(calc(var(--wind, 0) * 130px), 110vh, 0); opacity: 0.06; }
+  from { transform: translate3d(calc(var(--wind, 0) * -28px * var(--sway, 1) + var(--drift, 0) * 0.5px), 0, 0); opacity: 0.8; }
+  to { transform: translate3d(calc(var(--wind, 0) * 130px * var(--sway, 1) + var(--drift, 0) * 1.8px), 110vh, 0); opacity: 0.06; }
 }
 
 @keyframes snow-blizzard-near {
-  from { transform: translate3d(calc(var(--wind, 0) * -60px), 0, 0); opacity: 0.98; }
-  to { transform: translate3d(calc(var(--wind, 0) * 240px), 118vh, 0); opacity: 0.05; }
+  from { transform: translate3d(calc(var(--wind, 0) * -60px * var(--sway, 1) + var(--drift, 0) * 1px), 0, 0); opacity: 0.98; }
+  to { transform: translate3d(calc(var(--wind, 0) * 240px * var(--sway, 1) + var(--drift, 0) * 2.6px), 118vh, 0); opacity: 0.05; }
 }
 
 @media (min-width: 900px) {

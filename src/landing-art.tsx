@@ -379,31 +379,12 @@ export function LandingScene({
               d="M-80 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 245 L720 255 L820 250 L900 235 L960 240 L1040 245 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-far)`}
             />
-            {/* Snow caps seated on real crest highs: ~230/90, ~390/110, ~80/120 */}
-            <path
-              d="M200 108 L230 90 L262 112"
-              fill="none"
-              stroke="#c9d6ef"
-              strokeWidth="3"
-              strokeLinecap="round"
-              opacity="0.32"
-            />
-            <path
-              d="M360 128 L390 110 L418 130"
-              fill="none"
-              stroke="#c9d6ef"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              opacity="0.26"
-            />
-            <path
-              d="M58 136 L80 120 L104 138"
-              fill="none"
-              stroke="#c9d6ef"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              opacity="0.22"
-            />
+            {/* Snow wedges: tip + base on ridge edges. Peaks ~80/120, 230/90, 390/110, 550/150 (moon-side). */}
+            <path d="M46 148 L80 120 L105 148 Z" fill="#e4ecf6" opacity="0.55" />
+            <path d="M205 124 L230 90 L260 124 Z" fill="#eef3fb" opacity="0.7" />
+            <path d="M217 108 L230 90 L246 108 Z" fill="#f7fbff" opacity="0.5" />
+            <path d="M351 144 L390 110 L420 144 Z" fill="#e8f0f8" opacity="0.62" />
+            <path d="M505 178 L550 150 L577 178 Z" fill="#e8f0f8" opacity="0.58" />
           </g>
         </svg>
       </Layer>
@@ -423,31 +404,10 @@ export function LandingScene({
               d="M-80 325 L70 210 L150 248 L210 178 L300 238 L360 205 L440 248 L520 228 L590 262 L660 248 L740 288 L820 270 L900 300 L960 308 L1040 312 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-mid)`}
             />
-            {/* Caps on mid crests: ~210/178, ~360/205, ~660/248 */}
-            <path
-              d="M180 194 L210 178 L242 198"
-              fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              opacity="0.4"
-            />
-            <path
-              d="M334 220 L360 205 L388 224"
-              fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="3"
-              strokeLinecap="round"
-              opacity="0.32"
-            />
-            <path
-              d="M632 262 L660 248 L688 266"
-              fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              opacity="0.28"
-            />
+            {/* Filled snow wedges on mid crests: ~210/178, ~360/205, ~660/248 */}
+            <path d="M186 206 L210 178 L252 206 Z" fill="#e8f0ff" opacity="0.48" />
+            <path d="M316 229 L360 205 L405 229 Z" fill="#dfe8f6" opacity="0.4" />
+            <path d="M640 252 L660 248 L678 257 Z" fill="#dfe8f6" opacity="0.36" />
           </g>
         </svg>
       </Layer>
@@ -533,15 +493,6 @@ export function LandingScene({
             />
             {/* Near hill: paints over the masked river cut. */}
             <path d={nearHillPath} fill="#2f425a" />
-            {/* Single subtle crest stroke; no snow ovals. */}
-            <path
-              d="M640 352 C690 338 740 342 790 358 C820 370 850 388 880 410"
-              fill="none"
-              stroke="#d5e2f4"
-              strokeWidth="3"
-              strokeLinecap="round"
-              opacity="0.28"
-            />
             {/* Near-bank pines clear of water. */}
             <Pine x={25} y={400} h={34} shape="tall" />
             <Pine x={55} y={418} h={26} shape="bushy" />
@@ -551,7 +502,8 @@ export function LandingScene({
             <Pine x={225} y={425} h={22} />
             <Pine x={265} y={412} h={38} shape="tall" />
             <Pine x={310} y={428} h={30} shape="bushy" />
-            <Pine x={350} y={405} h={44} />
+            {/* Two trees right of the fox balloon; base was on the ice at y=405. */}
+            <Pine x={350} y={442} h={44} />
             <Pine x={395} y={420} h={26} shape="tall" />
             <Pine x={440} y={410} h={36} shape="bushy" />
             <Pine x={485} y={425} h={24} />
@@ -561,7 +513,8 @@ export function LandingScene({
             <Pine x={250} y={438} h={18} />
             <Pine x={420} y={432} h={15} shape="tall" />
             {/* Near-hill flanks only: low on left approach and right base; open middle clear. */}
-            <Pine x={575} y={400} h={28} shape="tall" />
+            {/* Base was on the ice at y=400; sit it south of the ribbon so the trunk clears the river. */}
+            <Pine x={575} y={438} h={28} shape="tall" />
             <Pine x={600} y={412} h={22} shape="bushy" />
             <Pine x={625} y={405} h={30} />
             <Pine x={645} y={418} h={18} shape="bushy" />
@@ -841,18 +794,37 @@ type Flake = {
 
 function buildFlakes(count: number): Flake[] {
   return Array.from({ length: count }, (_, index) => {
-    const seed = (index * 47) % 97
+    // Independent mixes so left / delay / duration / drift are not index-locked together.
+    const mixA = (index * 67 + 13) % 97
+    const mixB = (index * 41 + 29) % 89
+    const mixC = (index * 53 + 7) % 83
     const depth: Flake["depth"] = index % 3 === 0 ? "near" : index % 2 === 0 ? "mid" : "far"
-    const size = depth === "near" ? 10 + (seed % 10) : depth === "mid" ? 4.5 + (seed % 5) : 1.4 + (seed % 4) * 0.4
-    // ~1/3 of near flakes get a simple 6-arm asterisk; rest stay soft circles.
-    const crystal = depth === "near" && index % 9 === 0
+    const size =
+      depth === "near" ? 10 + (mixA % 10) : depth === "mid" ? 4.5 + (mixB % 5) : 1.4 + (mixC % 4) * 0.4
+    // Sparse crystals; offset off the circle lanes so they do not march beside a disc.
+    const crystal = depth === "near" && index % 11 === 0
+    const left =
+      crystal
+        ? (mixB * 1.13 + mixC * 0.71 + 19) % 100
+        : (mixA * 1.03 + index * 2.3 + mixC * 0.17) % 100
+    const delay = crystal ? (mixC % 53) * 0.41 + 1.2 : (mixA % 47) * 0.33 + (mixB % 9) * 0.07
+    const duration =
+      depth === "near"
+        ? crystal
+          ? 8.4 + (mixB % 9) * 0.55
+          : 6.5 + (mixA % 8) * 0.45 + (mixC % 5) * 0.12
+        : depth === "mid"
+          ? 11 + (mixB % 9) * 0.55
+          : 16 + (mixC % 12) * 0.5
+    // Horizontal path scale; crystals get a different sway so they do not twin with discs.
+    const sway = crystal ? 0.55 + (mixC % 10) * 0.12 : depth === "near" ? 0.75 + (mixB % 8) * 0.08 : depth === "mid" ? 0.45 + (mixA % 6) * 0.05 : 0.15 + (mixC % 4) * 0.04
     return {
-      left: (index * 4.7) % 100,
-      delay: (seed % 40) * 0.3,
+      left,
+      delay,
       size,
-      duration: depth === "near" ? 7 + (seed % 5) : depth === "mid" ? 12 + (seed % 7) : 18 + (seed % 10),
+      duration,
       depth,
-      sway: depth === "near" ? 1 : depth === "mid" ? 0.6 : 0.2,
+      sway,
       crystal,
     }
   })
@@ -948,6 +920,7 @@ export function Snow() {
               width: `${flake.size}px`,
               height: `${flake.size}px`,
               ["--sway" as string]: String(flake.sway),
+              ["--drift" as string]: `${((index * 37) % 61) - 30}`,
             }}
           >
             <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
@@ -967,6 +940,7 @@ export function Snow() {
               width: `${flake.size}px`,
               height: `${flake.size}px`,
               ["--sway" as string]: String(flake.sway),
+              ["--drift" as string]: `${((index * 53) % 71) - 35}`,
             }}
           />
         ),
@@ -976,10 +950,22 @@ export function Snow() {
 }
 
 function FoxSilhouette() {
-  // Upright alert fox facing slightly right (toward river / moon on send).
+  // Upright alert fox facing slightly right (toward river / moon on send),
+  // holding a berry balloon on a short gold string.
   return (
     <g className="parallax-fox" transform="translate(188 432)">
       <ellipse cx="42" cy="78" rx="28" ry="10" fill="#dfe8f6" opacity="0.5" />
+      {/* Berry balloon above/ahead of the fox (toward river / moon); ~3.5x prior size. */}
+      <circle cx="68" cy="-24" r="38" fill="#8d3a45" />
+      <circle cx="54" cy="-36" r="11" fill="#f6f1e7" opacity="0.38" />
+      <path
+        d="M68 14 C66 26 60 40 54 52"
+        fill="none"
+        stroke="#c6a15b"
+        strokeWidth="0.8"
+        strokeLinecap="round"
+        opacity="0.3"
+      />
       <path
         d="M28 72 C18 58 16 40 24 28 C28 22 34 20 40 24 C46 18 54 18 58 26 C66 30 70 42 66 56 C62 68 52 76 40 78 C34 78 30 76 28 72 Z"
         fill="#1a2438"

@@ -1,6 +1,6 @@
 import { useT } from "./i18n.tsx"
 
-export const HIRE_HREF = "https://richardbotley.com/?ref=pitchmoon"
+export const HIRE_HREF = "https://richardbotley.com/"
 
 export function HireMeLink() {
   const t = useT()

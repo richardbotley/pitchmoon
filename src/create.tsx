@@ -8,17 +8,24 @@ import { LandingScene, Snow } from "./landing-art.tsx"
 import { translateQuestion } from "./messages.ts"
 import { Shell } from "./shell.tsx"
 import type { ColourId, PackageChoice, PaperId } from "./server/package.ts"
-import type { GiftResponse, TemplateChoice } from "./types.ts"
+import type { GiftResponse, TemplateId } from "./types.ts"
 import "./styles.css"
 
 type CreateLayout = "below" | "overlay"
 
-const CHOICES: Array<{ id: TemplateChoice; labelKey: MessageKey }> = [
+const CHOICES: Array<{ id: TemplateId; labelKey: MessageKey }> = [
   { id: "shop", labelKey: "template.shop" },
   { id: "portfolio", labelKey: "template.portfolio" },
   { id: "business", labelKey: "template.business" },
   { id: "blog", labelKey: "template.blog" },
 ]
+
+const IDEA_HINTS: Record<TemplateId, MessageKey> = {
+  shop: "brief.ideaHint.shop",
+  portfolio: "brief.ideaHint.portfolio",
+  business: "brief.ideaHint.business",
+  blog: "brief.ideaHint.blog",
+}
 
 const PAPERS = [
   ["pattern", "pack.pattern"],
@@ -63,6 +70,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const alertRef = useRef<HTMLParagraphElement>(null)
   const continueCueRef = useRef<HTMLDivElement>(null)
   const [heroFaded, setHeroFaded] = useState(false)
+  const [composeOpen, setComposeOpen] = useState(false)
   const [narrow, setNarrow] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches : false,
   )
@@ -70,7 +78,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const [senderName, setSenderName] = useState("")
   const [businessIdea, setBusinessIdea] = useState("")
   const [note, setNote] = useState("")
-  const [template, setTemplate] = useState<TemplateChoice>("shop")
+  const [template, setTemplate] = useState<TemplateId>("shop")
   const [questions, setQuestions] = useState<string[]>([])
   const [answers, setAnswers] = useState<string[]>([])
   const [askIndex, setAskIndex] = useState(0)
@@ -274,7 +282,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   }
 
   useEffect(() => {
-    if (viewLayout !== "below") return
+    // Desktop compose stays on the hero; only phones still scroll to a below-fold form.
+    if (viewLayout !== "below" || !narrow) return
     const onScroll = () => {
       // Fade early so the hero title never stacks under fixed Pitch Moon + volume chrome.
       const faded = window.scrollY > 36
@@ -283,7 +292,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
-  }, [viewLayout])
+  }, [viewLayout, narrow])
 
   useEffect(() => {
     if (!error) return
@@ -301,10 +310,6 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     }
     if (businessIdea.trim().length < IDEA_MIN) {
       setError(t("err.ideaShort"))
-      return
-    }
-    if (!note.trim()) {
-      setError(t("err.addNote"))
       return
     }
     setPending(true)
@@ -328,7 +333,23 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   }
 
   function nextAfterQuestions() {
-    setStep(giftCards ? "card" : "package")
+    // Note (and optional gift card) always come after the questions.
+    setStep("card")
+  }
+
+  function selectTemplate(next: TemplateId) {
+    // Hint text lives in the textarea placeholder only; do not fill the value.
+    setTemplate(next)
+    setError("")
+  }
+
+  function continueFromCard() {
+    setError("")
+    if (!note.trim()) {
+      setError(t("err.addNote"))
+      return
+    }
+    setStep("package")
   }
 
   async function copyLink() {
@@ -350,6 +371,11 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const showParcelPreview = showParcel && !rising
   const skyWatching = rising
   const giftReady = finished && Boolean(done)
+  const desktopCompose = !narrow && composeOpen && !skyWatching && !giftReady
+
+  useEffect(() => {
+    if (skyWatching || giftReady) setComposeOpen(false)
+  }, [skyWatching, giftReady])
 
   useEffect(() => {
     if (!skyWatching) return
@@ -368,7 +394,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const scene = (
     <LandingScene
       variant="send"
-      parallax={viewLayout === "overlay" ? "pointer" : "scroll+pointer"}
+      parallax={viewLayout === "overlay" || desktopCompose || !narrow ? "pointer" : "scroll+pointer"}
       flight={flight}
       pack={pack}
       showParcel={showParcel}
@@ -429,6 +455,23 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     <input type="text" value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder={t("brief.placeholderSender")} />
                   </label>
                 </div>
+                <fieldset className="choices">
+                  <legend>{t("brief.starter")}</legend>
+                  <div className="choice-row starters">
+                    {CHOICES.map((choice) => (
+                      <label key={choice.id}>
+                        <input
+                          type="radio"
+                          name="template"
+                          value={choice.id}
+                          checked={template === choice.id}
+                          onChange={() => selectTemplate(choice.id)}
+                        />
+                        {t(choice.labelKey)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <label className="field">
                   {t("brief.idea")}
                   <textarea
@@ -438,24 +481,9 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     maxLength={600}
                     minLength={IDEA_MIN}
                     required
-                    placeholder={t("brief.placeholderIdea")}
+                    placeholder={t(IDEA_HINTS[template])}
                   />
                 </label>
-                <label className="field">
-                  {t("brief.note")}
-                  <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder={t("brief.placeholderNote")} />
-                </label>
-                <fieldset className="choices">
-                  <legend>{t("brief.starter")}</legend>
-                  <div className="choice-row">
-                    {CHOICES.map((choice) => (
-                      <label key={choice.id}>
-                        <input type="radio" name="template" value={choice.id} checked={template === choice.id} onChange={() => setTemplate(choice.id)} />
-                        {t(choice.labelKey)}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
                 <div className="continue-cue" ref={continueCueRef}>
                   {error ? (
                     <p className="alert is-inline" role="alert">
@@ -519,34 +547,36 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <h1>{t("card.title")}</h1>
               <p className="lede">{t("card.lede")}</p>
               <label className="field">
-                {t("card.label")}
-                <input value={cardLabel} onChange={(event) => setCardLabel(event.target.value)} maxLength={80} placeholder={t("card.placeholderLabel")} />
+                {t("brief.note")}
+                <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder={t("brief.placeholderNote")} />
               </label>
-              <label className="field">
-                {t("card.link")}
-                <input value={cardLink} onChange={(event) => setCardLink(event.target.value)} maxLength={400} placeholder="https://" inputMode="url" />
-              </label>
-              <label className="field">
-                {t("card.code")}
-                <input value={cardCode} onChange={(event) => setCardCode(event.target.value)} maxLength={200} autoComplete="off" />
-              </label>
+              {giftCards ? (
+                <>
+                  <p className="quiet">{t("card.giftOptional")}</p>
+                  <label className="field">
+                    {t("card.label")}
+                    <input value={cardLabel} onChange={(event) => setCardLabel(event.target.value)} maxLength={80} placeholder={t("card.placeholderLabel")} />
+                  </label>
+                  <label className="field">
+                    {t("card.link")}
+                    <input value={cardLink} onChange={(event) => setCardLink(event.target.value)} maxLength={400} placeholder="https://" inputMode="url" />
+                  </label>
+                  <label className="field">
+                    {t("card.code")}
+                    <input value={cardCode} onChange={(event) => setCardCode(event.target.value)} maxLength={200} autoComplete="off" />
+                  </label>
+                </>
+              ) : null}
+              {error ? (
+                <p className="alert is-inline" role="alert">
+                  {error}
+                </p>
+              ) : null}
               <div className="actions">
                 <button className="secondary" type="button" onClick={() => setStep("ask")}>
                   {t("ask.back")}
                 </button>
-                <button
-                  className="secondary"
-                  type="button"
-                  onClick={() => {
-                    setCardLink("")
-                    setCardCode("")
-                    setCardLabel("")
-                    setStep("package")
-                  }}
-                >
-                  {t("ask.skip")}
-                </button>
-                <button className="primary" type="button" onClick={() => setStep("package")}>
+                <button className="primary" type="button" onClick={continueFromCard}>
                   {t("brief.continue")}
                 </button>
               </div>
@@ -582,7 +612,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                 onChange={(balloon) => setPack({ ...pack, balloon })}
               />
               <div className="actions">
-                <button className="secondary" type="button" onClick={() => setStep(giftCards ? "card" : "ask")}>
+                <button className="secondary" type="button" onClick={() => setStep("card")}>
                   {t("ask.back")}
                 </button>
                 <button className="primary" type="button" onClick={() => setStep("send")}>
@@ -650,11 +680,11 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   return (
     <Shell wide create>
       {audio}
-      <div className={`create-page is-below${skyWatching ? " is-watching" : ""}`}>
+      <div className={`create-page is-below${skyWatching ? " is-watching" : ""}${desktopCompose ? " is-composing" : ""}`}>
         <section className="parallax-hero-shell" aria-label={t("hero.valley")}>
           {scene}
           <Snow />
-          {!skyWatching && !giftReady ? (
+          {!skyWatching && !giftReady && !desktopCompose ? (
             <div className={`hero-copy${heroFaded ? " is-faded" : ""}`}>
               <p className="hero-brand">Pitch Moon</p>
               <h1 className="hero-title">{t("hero.title")}</h1>
@@ -662,19 +692,23 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <button
                 className="primary hero-cta"
                 type="button"
-                onClick={() => document.getElementById("create")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                onClick={() => {
+                  if (narrow) {
+                    document.getElementById("create")?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    return
+                  }
+                  setComposeOpen(true)
+                }}
               >
                 {t("hero.cta")}
               </button>
-              <p className="layout-switch hero-switch">
-                <a href="/overlay">{t("layout.overlay")}</a>
-              </p>
             </div>
           ) : null}
+          {desktopCompose ? <div className="create-card">{formBody}</div> : null}
           {skyWatching ? <p className="sky-status">{skyStatus}</p> : null}
           {giftReady ? readyStrip : null}
         </section>
-        {!skyWatching && !giftReady ? (
+        {narrow && !skyWatching && !giftReady ? (
           <section id="create" className="create-below">
             <div className="create-panel">{formBody}</div>
           </section>
