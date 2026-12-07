@@ -8,24 +8,24 @@ import { LandingScene, Snow } from "./landing-art.tsx"
 import { translateQuestion } from "./messages.ts"
 import { Shell } from "./shell.tsx"
 import type { ColourId, PackageChoice, PaperId } from "./server/package.ts"
-import type { GiftResponse, TemplateChoice } from "./types.ts"
+import type { GiftResponse, TemplateChoice, TemplateId } from "./types.ts"
 import "./styles.css"
 
 type CreateLayout = "below" | "overlay"
 
-const CHOICES: Array<{ id: TemplateChoice; labelKey: MessageKey }> = [
+const CHOICES: Array<{ id: TemplateId; labelKey: MessageKey }> = [
   { id: "shop", labelKey: "template.shop" },
   { id: "portfolio", labelKey: "template.portfolio" },
   { id: "business", labelKey: "template.business" },
   { id: "blog", labelKey: "template.blog" },
 ]
 
-const IDEA_HINTS = {
+const IDEA_HINTS: Record<TemplateId, MessageKey> = {
   shop: "brief.ideaHint.shop",
   portfolio: "brief.ideaHint.portfolio",
   business: "brief.ideaHint.business",
   blog: "brief.ideaHint.blog",
-} as const satisfies Record<(typeof CHOICES)[number]["id"], MessageKey>
+}
 
 const PAPERS = [
   ["pattern", "pack.pattern"],
@@ -77,7 +77,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const [senderName, setSenderName] = useState("")
   const [businessIdea, setBusinessIdea] = useState("")
   const [note, setNote] = useState("")
-  const [template, setTemplate] = useState<TemplateChoice>("shop")
+  const [template, setTemplate] = useState<TemplateId>("shop")
   const [questions, setQuestions] = useState<string[]>([])
   const [answers, setAnswers] = useState<string[]>([])
   const [askIndex, setAskIndex] = useState(0)
@@ -335,7 +335,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     setStep("card")
   }
 
-  function selectTemplate(next: TemplateChoice) {
+  function selectTemplate(next: TemplateId) {
     const hints = CHOICES.map((choice) => t(IDEA_HINTS[choice.id]))
     const current = businessIdea.trim()
     if (!current || hints.includes(current)) {
