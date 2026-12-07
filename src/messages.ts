@@ -24,7 +24,7 @@ export const en = {
   "layout.below": "Try the below-fold layout",
   "layout.overlay": "Try the overlay layout",
 
-  "brief.eyebrow": "A festive gift",
+  "brief.eyebrow": "A festive surprise",
   "brief.lede":
     "Give a gentle push toward a small business or hobby they love, with a website and support to follow their dreams this festive season.",
   "brief.theirName": "Their name",
@@ -224,7 +224,7 @@ const ptBR = {
   "layout.below": "Experimentar o layout abaixo da dobra",
   "layout.overlay": "Experimentar o layout em sobreposição",
 
-  "brief.eyebrow": "Um presente festivo",
+  "brief.eyebrow": "Uma surpresa festiva",
   "brief.lede":
     "Dê um empurrãozinho gentil em direção a um pequeno negócio ou hobby que a pessoa ama, com um site e apoio para seguir os sonhos nesta época festiva.",
   "brief.theirName": "O nome dela",
@@ -429,7 +429,7 @@ const es = {
   "layout.below": "Probar el diseño bajo el pliegue",
   "layout.overlay": "Probar el diseño superpuesto",
 
-  "brief.eyebrow": "Un regalo festivo",
+  "brief.eyebrow": "Una sorpresa festiva",
   "brief.lede":
     "Da un empujoncito hacia un pequeño negocio o hobby que aman, con un sitio web y apoyo para seguir sus sueños esta temporada festiva.",
   "brief.theirName": "Su nombre",
@@ -634,7 +634,7 @@ const de = {
   "layout.below": "Layout unterhalb des Sichtbereichs ausprobieren",
   "layout.overlay": "Überlagerungs-Layout ausprobieren",
 
-  "brief.eyebrow": "Ein festliches Geschenk",
+  "brief.eyebrow": "Eine festliche Überraschung",
   "brief.lede":
     "Gib einen sanften Anstoß zu einem kleinen Geschäft oder Hobby, das sie lieben, mit einer Website und Unterstützung, ihren Träumen in dieser festlichen Zeit zu folgen.",
   "brief.theirName": "Ihr Name",
