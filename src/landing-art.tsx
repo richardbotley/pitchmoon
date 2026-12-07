@@ -379,34 +379,36 @@ export function LandingScene({
               d="M-80 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 245 L720 255 L820 250 L900 235 L960 240 L1040 245 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-far)`}
             />
-            {/* Filled snow wedges on highest tips only: ~230/90, ~390/110, ~80/120 */}
-            <path d="M210 118 L230 90 L255 118 Z" fill="#d4e0f5" opacity="0.42" />
-            <path d="M218 110 L230 90 L242 110 Z" fill="#e8f0ff" opacity="0.35" />
-            <path d="M360 136 L390 110 L413 136 Z" fill="#c9d6ef" opacity="0.38" />
-            <path d="M53 142 L80 120 L99 142 Z" fill="#c9d6ef" opacity="0.32" />
+            {/* Filled snow wedges on highest tips; larger/whiter so 2px blur still reads. */}
+            <path d="M198 132 L230 90 L264 132 Z" fill="#eef3fb" opacity="0.72" />
+            <path d="M214 116 L230 90 L246 116 Z" fill="#f7fbff" opacity="0.55" />
+            <path d="M348 150 L390 110 L430 150 Z" fill="#e8f0f8" opacity="0.65" />
+            <path d="M42 156 L80 120 L114 156 Z" fill="#e4ecf6" opacity="0.58" />
           </g>
         </svg>
       </Layer>
 
-      <Layer index={3} setLayer={setLayer} z={4} className="is-blur">
+      {/* Mid ridge stays sharp (no is-blur) so the band and snow tips read against far peaks. */}
+      <Layer index={3} setLayer={setLayer} z={4}>
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <defs>
             <linearGradient id={`${uid}-mid`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#243552" />
-              <stop offset="45%" stopColor="#1f2f4a" />
-              <stop offset="100%" stopColor="#121c33" />
+              <stop offset="0%" stopColor="#3a516c" />
+              <stop offset="40%" stopColor="#2c4058" />
+              <stop offset="100%" stopColor="#1a283c" />
             </linearGradient>
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
-            {/* Mid ridge: a bit lower and less bulbous. */}
+            {/* Mid ridge: lighter crest than far peaks so the exposed strip reads as its own band. */}
             <path
               d="M-80 325 L70 210 L150 248 L210 178 L300 238 L360 205 L440 248 L520 228 L590 262 L660 248 L740 288 L820 270 L900 300 L960 308 L1040 312 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-mid)`}
             />
-            {/* Filled snow wedges on mid crests: ~210/178, ~360/205, ~660/248 */}
-            <path d="M186 206 L210 178 L252 206 Z" fill="#e8f0ff" opacity="0.48" />
-            <path d="M316 229 L360 205 L405 229 Z" fill="#dfe8f6" opacity="0.4" />
-            <path d="M640 252 L660 248 L678 257 Z" fill="#dfe8f6" opacity="0.36" />
+            {/* Filled snow wedges on mid crests: brighter, larger area. */}
+            <path d="M168 222 L210 178 L262 222 Z" fill="#f5f8fc" opacity="0.88" />
+            <path d="M188 208 L210 178 L236 208 Z" fill="#ffffff" opacity="0.45" />
+            <path d="M298 248 L360 205 L422 248 Z" fill="#f0f4fa" opacity="0.82" />
+            <path d="M618 278 L660 248 L712 280 Z" fill="#eef3f9" opacity="0.78" />
           </g>
         </svg>
       </Layer>
