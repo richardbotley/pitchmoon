@@ -33,9 +33,20 @@ export function AudioDock({ musicOn, windOn, volume, onMusic, onWind, onVolume }
       </button>
       <button className="audio-icon" type="button" aria-label="Snowstorm sound" aria-pressed={windOn} onClick={onWind}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M4 8 C8 5 12 5 16 8 C18 9.5 20 9.5 22 8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M3 12 C8 9 13 9 18 12 C19.5 13 21 13 22 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M4 16 C9 13 14 13 19 16 C20.2 16.8 21.2 16.8 22 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <path
+            d="M12 3.5 V20.5 M5.5 7.5 L18.5 16.5 M18.5 7.5 L5.5 16.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M12 6.2 L10.2 4.8 M12 6.2 L13.8 4.8 M12 17.8 L10.2 19.2 M12 17.8 L13.8 19.2 M7.4 9.2 L5.4 8.6 M7.4 9.2 L6.6 11.2 M16.6 14.8 L18.6 15.4 M16.6 14.8 L17.4 12.8 M16.6 9.2 L18.6 8.6 M16.6 9.2 L17.4 11.2 M7.4 14.8 L5.4 15.4 M7.4 14.8 L6.6 12.8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
           {!windOn ? <path d="M4 4 L20 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /> : null}
         </svg>
       </button>

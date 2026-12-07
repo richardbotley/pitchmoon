@@ -1002,7 +1002,8 @@ main { flex: 1; }
 .parallax-hero-shell .snow {
   position: absolute;
   inset: -8% -12%;
-  z-index: 3;
+  /* Above scenery / flight (8); under sky-status and ready-strip (12). */
+  z-index: 9;
 }
 
 .flake {
@@ -1121,6 +1122,22 @@ main { flex: 1; }
     bottom: 12px;
     max-width: min(280px, calc(100vw - 24px));
   }
+  /* Homepage: About under the form, not a fixed overlay over inputs. */
+  .scene-shell:has(.create-page.is-below) {
+    display: flex;
+    flex-direction: column;
+  }
+  .scene-shell:has(.create-page.is-below) .scene-main {
+    order: 1;
+  }
+  .scene-shell:has(.create-page.is-below) .about-corner {
+    position: static;
+    order: 2;
+    left: auto;
+    bottom: auto;
+    margin: 0 14px 28px;
+    max-width: none;
+  }
   .create-card {
     width: min(26rem, calc(100% - 24px));
     margin: 0 12px 64px;
@@ -1141,7 +1158,7 @@ main { flex: 1; }
     font-size: clamp(1.65rem, 7.5vw, 2.1rem);
   }
   .create-below {
-    padding: 28px 14px 120px;
+    padding: 28px 14px 36px;
     color: #e8eef8;
   }
   .create-panel {
@@ -1180,9 +1197,6 @@ main { flex: 1; }
   }
   .layout-switch.hero-switch {
     display: none;
-  }
-  .about-corner {
-    bottom: 72px;
   }
   /* Mild pan on top of xMax moon crop; builds finish before the 32s climb loop. */
   .landing-scene.is-rising .scene-chase {

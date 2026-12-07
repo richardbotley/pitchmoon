@@ -412,13 +412,14 @@ export function LandingScene({
             </linearGradient>
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            {/* Mid ridge: a bit lower and less bulbous. */}
             <path
-              d="M-80 310 L70 180 L140 260 L210 140 L290 250 L360 170 L430 260 L500 200 L560 280 L620 230 L680 300 L740 250 L800 310 L880 270 L960 300 L1040 305 L1040 640 L-80 640 Z"
+              d="M-80 325 L70 210 L150 248 L210 178 L300 238 L360 205 L440 248 L520 228 L590 262 L660 248 L740 288 L820 270 L900 300 L960 308 L1040 312 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-mid)`}
             />
-            {/* Caps on mid crests: ~210/140, ~360/170, ~620/230 */}
+            {/* Caps on mid crests: ~210/178, ~360/205, ~660/248 */}
             <path
-              d="M178 158 L210 140 L244 162"
+              d="M180 194 L210 178 L242 198"
               fill="none"
               stroke="#e8f0ff"
               strokeWidth="3.5"
@@ -426,7 +427,7 @@ export function LandingScene({
               opacity="0.4"
             />
             <path
-              d="M332 188 L360 170 L390 192"
+              d="M334 220 L360 205 L388 224"
               fill="none"
               stroke="#e8f0ff"
               strokeWidth="3"
@@ -434,7 +435,7 @@ export function LandingScene({
               opacity="0.32"
             />
             <path
-              d="M592 246 L620 230 L650 250"
+              d="M632 262 L660 248 L688 266"
               fill="none"
               stroke="#e8f0ff"
               strokeWidth="3.2"
@@ -461,7 +462,7 @@ export function LandingScene({
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
             <path
-              d="M-80 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 340 670 310 C730 280 790 330 860 370 C910 400 940 420 1040 435 L1040 640 L-80 640 Z"
+              d="M-80 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 355 670 345 C730 335 790 350 860 380 C910 400 940 420 1040 435 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-valley)`}
             />
             {/* Far bank pines (bases north of the river / toward the mountains). */}
@@ -481,17 +482,17 @@ export function LandingScene({
             <Pine x={660} y={288} h={16} pale shape="bushy" />
             <Pine x={880} y={355} h={24} pale />
             <Pine x={920} y={365} h={30} pale shape="tall" />
-            {/* Natural meander on the valley floor → saddle under the moon. */}
+            {/* Valley-floor meander; stays low and ends under the near hill. */}
             <path
               className="parallax-river"
-              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 680 300 725 286 C742 278 758 274 780 272"
+              d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C600 376 620 372 640 370"
               fill="none"
               stroke={`url(#${uid}-river)`}
               strokeWidth="18"
               strokeLinecap="round"
             />
             <path
-              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 680 300 725 286 C742 278 758 274 780 272"
+              d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C600 376 620 372 640 370"
               fill="none"
               stroke="#c5d4e8"
               strokeWidth="7"
@@ -499,42 +500,39 @@ export function LandingScene({
               opacity="0.35"
             />
             <path
-              d="M-40 362 C55 348 125 385 200 370 C275 356 325 392 405 376 C470 362 530 388 590 350 C635 322 675 302 720 288 C740 280 758 276 775 274"
+              d="M-40 375 C55 360 125 395 200 382 C275 368 325 402 405 388 C470 374 525 396 570 386 C595 378 615 374 635 372"
               fill="none"
               stroke="#eef4fc"
               strokeWidth="2.2"
               strokeLinecap="round"
               opacity="0.28"
             />
-            {/* Whisper brand-gold specular on water */}
             <path
-              d="M200 370 C275 356 325 392 405 376 C470 362 530 388 590 350"
+              d="M200 382 C275 368 325 402 405 388 C470 374 525 396 570 386"
               fill="none"
               stroke="#c6a15b"
               strokeWidth="1.6"
               strokeLinecap="round"
               opacity="0.15"
             />
+            {/* Mid apron over the river tip so the ridge hides it into the mountains. */}
             <path
-              d="M640 318 C675 305 710 292 740 282 C755 278 768 275 780 272"
-              fill="none"
-              stroke="#d8e4f4"
-              strokeWidth="2"
-              strokeLinecap="round"
-              opacity="0.15"
+              d="M560 335 L620 295 L700 305 L780 298 L850 325 L880 350 L820 358 L720 355 L640 360 L580 350 Z"
+              fill="#1f2f4a"
+              opacity="0.95"
             />
-            {/* Near hill: slightly darker crest so snow ridge reads nearer. */}
+            {/* Near hill: lower, flatter ridge; covers the river tip. */}
             <path
-              d="M480 410 C540 340 620 275 720 258 C780 262 840 290 900 340 C960 390 1000 420 1040 435 L1040 510 L460 490 C470 450 480 420 480 410 Z"
+              d="M560 445 C620 390 680 355 740 345 C800 350 850 372 900 400 C945 422 985 432 1040 438 L1040 520 L540 510 C550 480 560 455 560 445 Z"
               fill="#2f425a"
             />
             <path
-              d="M640 290 C700 265 760 260 820 285"
+              d="M700 355 C750 348 800 352 840 368"
               fill="none"
               stroke="#e8f0ff"
-              strokeWidth="3"
+              strokeWidth="2.4"
               strokeLinecap="round"
-              opacity="0.32"
+              opacity="0.22"
             />
             {/* Near-bank / mid pines (bases south of the river; may obscure water). */}
             <Pine x={25} y={400} h={34} shape="tall" />
