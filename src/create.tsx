@@ -576,20 +576,6 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                 <button className="secondary" type="button" onClick={() => setStep("ask")}>
                   {t("ask.back")}
                 </button>
-                {giftCards ? (
-                  <button
-                    className="secondary"
-                    type="button"
-                    onClick={() => {
-                      setCardLink("")
-                      setCardCode("")
-                      setCardLabel("")
-                      continueFromCard()
-                    }}
-                  >
-                    {t("card.skipGift")}
-                  </button>
-                ) : null}
                 <button className="primary" type="button" onClick={continueFromCard}>
                   {t("brief.continue")}
                 </button>

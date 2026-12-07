@@ -66,7 +66,6 @@ export const en = {
   "card.lede":
     "Write a short note they will see when they unwrap. You can also add an optional gift card link or code for a domain or hosting. Pitch Moon does not process payments.",
   "card.giftOptional": "Optional gift card",
-  "card.skipGift": "Skip gift card",
   "card.label": "Label",
   "card.link": "Link",
   "card.code": "Code",
@@ -269,7 +268,6 @@ const ptBR = {
   "card.lede":
     "Escreva uma nota curta que a pessoa verá ao desembrulhar. Você também pode adicionar um link ou código opcional de cartão-presente para domínio ou hospedagem. O Pitch Moon não processa pagamentos.",
   "card.giftOptional": "Cartão-presente opcional",
-  "card.skipGift": "Pular cartão-presente",
   "card.label": "Rótulo",
   "card.link": "Link",
   "card.code": "Código",
@@ -478,7 +476,6 @@ const es = {
   "card.lede":
     "Escribe una nota corta que verán al desenvolver. También puedes añadir un enlace o código opcional de tarjeta regalo para un dominio o el alojamiento. Pitch Moon no procesa pagos.",
   "card.giftOptional": "Tarjeta regalo opcional",
-  "card.skipGift": "Omitir tarjeta regalo",
   "card.label": "Etiqueta",
   "card.link": "Enlace",
   "card.code": "Código",
@@ -688,7 +685,6 @@ const de = {
   "card.lede":
     "Schreibe eine kurze Notiz, die sie beim Auspacken sehen. Du kannst auch optional einen Geschenkkarten-Link oder Code für Domain oder Hosting ergänzen. Pitch Moon verarbeitet keine Zahlungen.",
   "card.giftOptional": "Optionale Geschenkkarte",
-  "card.skipGift": "Geschenkkarte überspringen",
   "card.label": "Bezeichnung",
   "card.link": "Link",
   "card.code": "Code",
