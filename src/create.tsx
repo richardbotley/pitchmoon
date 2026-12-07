@@ -70,6 +70,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const alertRef = useRef<HTMLParagraphElement>(null)
   const continueCueRef = useRef<HTMLDivElement>(null)
   const [heroFaded, setHeroFaded] = useState(false)
+  const [composeOpen, setComposeOpen] = useState(false)
   const [narrow, setNarrow] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches : false,
   )
@@ -281,7 +282,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   }
 
   useEffect(() => {
-    if (viewLayout !== "below") return
+    // Desktop compose stays on the hero; only phones still scroll to a below-fold form.
+    if (viewLayout !== "below" || !narrow) return
     const onScroll = () => {
       // Fade early so the hero title never stacks under fixed Pitch Moon + volume chrome.
       const faded = window.scrollY > 36
@@ -290,7 +292,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
-  }, [viewLayout])
+  }, [viewLayout, narrow])
 
   useEffect(() => {
     if (!error) return
@@ -373,6 +375,11 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const showParcelPreview = showParcel && !rising
   const skyWatching = rising
   const giftReady = finished && Boolean(done)
+  const desktopCompose = !narrow && composeOpen && !skyWatching && !giftReady
+
+  useEffect(() => {
+    if (skyWatching || giftReady) setComposeOpen(false)
+  }, [skyWatching, giftReady])
 
   useEffect(() => {
     if (!skyWatching) return
@@ -391,7 +398,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const scene = (
     <LandingScene
       variant="send"
-      parallax={viewLayout === "overlay" ? "pointer" : "scroll+pointer"}
+      parallax={viewLayout === "overlay" || desktopCompose || !narrow ? "pointer" : "scroll+pointer"}
       flight={flight}
       pack={pack}
       showParcel={showParcel}
@@ -691,11 +698,11 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   return (
     <Shell wide create>
       {audio}
-      <div className={`create-page is-below${skyWatching ? " is-watching" : ""}`}>
+      <div className={`create-page is-below${skyWatching ? " is-watching" : ""}${desktopCompose ? " is-composing" : ""}`}>
         <section className="parallax-hero-shell" aria-label={t("hero.valley")}>
           {scene}
           <Snow />
-          {!skyWatching && !giftReady ? (
+          {!skyWatching && !giftReady && !desktopCompose ? (
             <div className={`hero-copy${heroFaded ? " is-faded" : ""}`}>
               <p className="hero-brand">Pitch Moon</p>
               <h1 className="hero-title">{t("hero.title")}</h1>
@@ -703,19 +710,23 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <button
                 className="primary hero-cta"
                 type="button"
-                onClick={() => document.getElementById("create")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                onClick={() => {
+                  if (narrow) {
+                    document.getElementById("create")?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    return
+                  }
+                  setComposeOpen(true)
+                }}
               >
                 {t("hero.cta")}
               </button>
-              <p className="layout-switch hero-switch">
-                <a href="/overlay">{t("layout.overlay")}</a>
-              </p>
             </div>
           ) : null}
+          {desktopCompose ? <div className="create-card">{formBody}</div> : null}
           {skyWatching ? <p className="sky-status">{skyStatus}</p> : null}
           {giftReady ? readyStrip : null}
         </section>
-        {!skyWatching && !giftReady ? (
+        {narrow && !skyWatching && !giftReady ? (
           <section id="create" className="create-below">
             <div className="create-panel">{formBody}</div>
           </section>

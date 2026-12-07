@@ -462,6 +462,11 @@ main { flex: 1; }
   background: #090d16;
 }
 
+/* Desktop compose card sits over the hero snow (z-index 9). */
+.parallax-hero-shell > .create-card {
+  z-index: 11;
+}
+
 .parallax-hero {
   position: absolute;
   inset: 0;
