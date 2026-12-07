@@ -67,10 +67,13 @@ export function LandingScene({
   const scroll = useRef(0)
   const raf = useRef(0)
   const releaseSound = useRef<HTMLAudioElement | null>(null)
+  const moonSound = useRef<HTMLAudioElement | null>(null)
+  const easeSound = useRef<HTMLAudioElement | null>(null)
   const released = useRef(false)
   const steerKeys = useRef({ left: false, right: false })
   const pointerSteer = useRef(0)
   const pointerOrigin = useRef<number | null>(null)
+  const steerPointerStart = useRef<{ x: number; y: number } | null>(null)
   const [drift, setDrift] = useState(0)
   const [reduceMotion, setReduceMotion] = useState(false)
   const [phone, setPhone] = useState(false)
@@ -205,16 +208,20 @@ export function LandingScene({
 
   useEffect(() => {
     if (releaseSound.current) releaseSound.current.volume = volume
+    if (moonSound.current) moonSound.current.volume = volume
+    if (easeSound.current) easeSound.current.volume = volume
   }, [volume])
+
+  function playCue(audio: HTMLAudioElement | null) {
+    if (!soundOn || volume <= 0 || !audio) return
+    audio.currentTime = 0
+    void audio.play().catch(() => undefined)
+  }
 
   useEffect(() => {
     if (flight === "rising" && !released.current) {
       released.current = true
-      const audio = releaseSound.current
-      if (soundOn && audio && volume > 0) {
-        audio.currentTime = 0
-        void audio.play().catch(() => undefined)
-      }
+      playCue(releaseSound.current)
     }
     if (flight === "idle") {
       released.current = false
@@ -222,6 +229,7 @@ export function LandingScene({
       steerKeys.current = { left: false, right: false }
       pointerSteer.current = 0
       pointerOrigin.current = null
+      steerPointerStart.current = null
     }
   }, [flight, soundOn, volume])
 
@@ -299,6 +307,7 @@ export function LandingScene({
   function onSteerPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (!climbing || reduceMotion) return
     pointerOrigin.current = event.clientX
+    steerPointerStart.current = { x: event.clientX, y: event.clientY }
     steerFromPointer(event)
     event.currentTarget.setPointerCapture(event.pointerId)
   }
@@ -309,8 +318,16 @@ export function LandingScene({
   }
 
   function onSteerPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+    const start = steerPointerStart.current
+    if (start) {
+      const dx = event.clientX - start.x
+      const dy = event.clientY - start.y
+      // Short tap (not a steer drag) plays the balloon ease cue.
+      if (dx * dx + dy * dy < 100) playCue(easeSound.current)
+    }
     pointerOrigin.current = null
     pointerSteer.current = 0
+    steerPointerStart.current = null
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
@@ -322,6 +339,8 @@ export function LandingScene({
       className={`parallax-hero landing-scene ${mirror ? "is-receive" : ""} ${climbing ? "is-rising" : ""} ${flight === "settled" ? "is-settled" : ""} ${className}`.trim()}
     >
       <audio ref={releaseSound} src="/sounds/release.mp3" preload="none" />
+      <audio ref={moonSound} src="/sounds/moon.mp3" preload="none" />
+      <audio ref={easeSound} src="/sounds/ease.mp3" preload="none" />
       <div className="scene-chase">
       <Layer index={0} setLayer={setLayer} z={1}>
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
@@ -348,7 +367,7 @@ export function LandingScene({
       </Layer>
 
       <Layer index={1} setLayer={setLayer} z={2}>
-        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice}>
           <defs>
             <radialGradient id={`${uid}-moon-glow`} cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#e8f0ff" stopOpacity="0.55" />
@@ -361,11 +380,25 @@ export function LandingScene({
               <stop offset="100%" stopColor="#aebcd8" />
             </radialGradient>
           </defs>
-          <circle cx={moonCx} cy="112" r="210" fill={`url(#${uid}-moon-glow)`} />
-          <circle cx={moonCx} cy="112" r="118" fill={`url(#${uid}-moon-face)`} />
-          <circle cx={moonCx + 32} cy="88" r="26" fill="#c4d0e8" opacity="0.35" />
-          <circle cx={moonCx - 40} cy="130" r="16" fill="#c4d0e8" opacity="0.22" />
-          <circle cx={moonCx - 10} cy="152" r="10" fill="#c4d0e8" opacity="0.18" />
+          <circle cx={moonCx} cy="112" r="210" fill={`url(#${uid}-moon-glow)`} aria-hidden="true" />
+          <g
+            className="landing-moon"
+            role="button"
+            tabIndex={0}
+            aria-label="Moon. Click to hear a soft chime."
+            onClick={() => playCue(moonSound.current)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault()
+                playCue(moonSound.current)
+              }
+            }}
+          >
+            <circle cx={moonCx} cy="112" r="118" fill={`url(#${uid}-moon-face)`} />
+            <circle cx={moonCx + 32} cy="88" r="26" fill="#c4d0e8" opacity="0.35" />
+            <circle cx={moonCx - 40} cy="130" r="16" fill="#c4d0e8" opacity="0.22" />
+            <circle cx={moonCx - 10} cy="152" r="10" fill="#c4d0e8" opacity="0.18" />
+          </g>
         </svg>
       </Layer>
 
