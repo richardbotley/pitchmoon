@@ -279,7 +279,7 @@ export function LandingScene({
   return (
     <div
       ref={rootRef}
-      className={`parallax-hero landing-scene ${mirror ? "is-receive" : ""} ${climbing ? "is-rising" : ""} ${className}`.trim()}
+      className={`parallax-hero landing-scene ${mirror ? "is-receive" : ""} ${climbing ? "is-rising" : ""} ${flight === "settled" ? "is-settled" : ""} ${className}`.trim()}
     >
       <audio ref={releaseSound} src="/sounds/release.mp3" preload="none" />
       <div className="scene-chase">

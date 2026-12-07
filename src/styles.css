@@ -1168,8 +1168,16 @@ main { flex: 1; }
   .layout-switch.hero-switch {
     display: none;
   }
+  .about-corner {
+    bottom: 72px;
+  }
+  /* Fast chase: builds often finish well before the 32s climb loop. */
   .landing-scene.is-rising .scene-chase {
-    animation: scene-chase-moon var(--gift-climb-duration, 32s) ease-in-out forwards;
+    animation: scene-chase-moon 5s ease-out forwards;
+  }
+  .landing-scene.is-settled .scene-chase {
+    animation: none;
+    transform: translate3d(-18%, -6%, 0) scale(1.12);
   }
   .scene-wordmark,
   .audio-dock {
@@ -1212,7 +1220,8 @@ main { flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-scene.is-rising .scene-chase {
+  .landing-scene.is-rising .scene-chase,
+  .landing-scene.is-settled .scene-chase {
     animation: none;
     transform: translate3d(-14%, -4%, 0) scale(1.08);
   }
