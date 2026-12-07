@@ -969,7 +969,8 @@ main { flex: 1; }
 }
 
 .landing-scene.is-receive .landing-flight.is-landed {
-  transform: translate(90px, 110px) scale(0.9);
+  /* Higher than before so the parcel stays above the unwrap card / viewport bottom. */
+  transform: translate(50px, -40px) scale(0.9);
 }
 
 .spirit-spot.is-waiting {
@@ -1007,7 +1008,7 @@ main { flex: 1; }
 
 @keyframes gift-fall-receive {
   0% { transform: translate(-280px, -210px) scale(0.5); opacity: 0.85; }
-  100% { transform: translate(90px, 110px) scale(0.9); opacity: 1; }
+  100% { transform: translate(50px, -40px) scale(0.9); opacity: 1; }
 }
 
 @keyframes spirit-pulse {
@@ -1077,7 +1078,7 @@ main { flex: 1; }
   }
   .landing-scene.is-receive .landing-flight.is-descending,
   .landing-scene.is-receive .landing-flight.is-landed {
-    transform: translate(90px, 110px) scale(0.9);
+    transform: translate(50px, -40px) scale(0.9);
   }
 }
 

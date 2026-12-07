@@ -245,9 +245,7 @@ function UnwrapPage() {
                 <p className="quiet">{t("unwrap.watchSettle")}</p>
               ) : gift.gift.status === "building" ? (
                 <p className="quiet">{t("unwrap.waitOrUnwrap")}</p>
-              ) : (
-                <p className="quiet">{narrow ? t("unwrap.skyBehind") : t("unwrap.valleyBehind")}</p>
-              )}
+              ) : null}
               <div className="actions">
                 {phase === "landed" ? (
                   <button className="primary" type="button" onClick={openGift}>

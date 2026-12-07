@@ -122,8 +122,6 @@ export const en = {
   "unwrap.watchSettle": "Watch it settle under the winter sky.",
   "unwrap.waitOrUnwrap":
     "You can wait a moment, or unwrap when you are ready. The preview updates when the page is ready.",
-  "unwrap.skyBehind": "The winter sky sits behind this card. Unwrap when you are ready.",
-  "unwrap.valleyBehind": "A moonlit valley waits behind this card. Unwrap when you are ready.",
   "unwrap.openGift": "Open the gift",
   "unwrap.opening": "Opening",
   "unwrap.unwrap": "Unwrap",
@@ -324,9 +322,6 @@ const ptBR = {
   "unwrap.watchSettle": "Veja pousar sob o céu de inverno.",
   "unwrap.waitOrUnwrap":
     "Você pode esperar um momento, ou desembrulhar quando estiver pronto. A prévia atualiza quando a página estiver pronta.",
-  "unwrap.skyBehind": "O céu de inverno fica atrás deste cartão. Desembrulhe quando estiver pronto.",
-  "unwrap.valleyBehind":
-    "Um vale ao luar espera atrás deste cartão. Desembrulhe quando estiver pronto.",
   "unwrap.openGift": "Abrir o presente",
   "unwrap.opening": "Abrindo",
   "unwrap.unwrap": "Desembrulhar",
@@ -532,10 +527,6 @@ const es = {
   "unwrap.watchSettle": "Mira cómo se asienta bajo el cielo de invierno.",
   "unwrap.waitOrUnwrap":
     "Puedes esperar un momento, o desenvolver cuando estés listo. La vista previa se actualiza cuando la página está lista.",
-  "unwrap.skyBehind":
-    "El cielo de invierno queda detrás de esta tarjeta. Desenvuelve cuando estés listo.",
-  "unwrap.valleyBehind":
-    "Un valle a la luz de la luna espera detrás de esta tarjeta. Desenvuelve cuando estés listo.",
   "unwrap.openGift": "Abrir el regalo",
   "unwrap.opening": "Abriendo",
   "unwrap.unwrap": "Desenvolver",
@@ -741,10 +732,6 @@ const de = {
   "unwrap.watchSettle": "Sieh zu, wie es sich unter dem Winterhimmel setzt.",
   "unwrap.waitOrUnwrap":
     "Du kannst einen Moment warten oder auspacken, wenn du bereit bist. Die Vorschau aktualisiert sich, wenn die Seite bereit ist.",
-  "unwrap.skyBehind":
-    "Der Winterhimmel liegt hinter dieser Karte. Packe aus, wenn du bereit bist.",
-  "unwrap.valleyBehind":
-    "Ein mondbeschienenes Tal wartet hinter dieser Karte. Packe aus, wenn du bereit bist.",
   "unwrap.openGift": "Geschenk öffnen",
   "unwrap.opening": "Wird geöffnet",
   "unwrap.unwrap": "Auspacken",
