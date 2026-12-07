@@ -206,7 +206,12 @@ main { flex: 1; }
 
 .scene-chase {
   position: absolute;
-  inset: 0;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  left: -6%;
+  top: -6%;
+  transform-origin: 70% 35%;
 }
 
 .sky-status {
@@ -778,8 +783,8 @@ main { flex: 1; }
 }
 
 @keyframes scene-chase-moon {
-  0% { transform: translate3d(0, 0, 0) scale(1.05); }
-  100% { transform: translate3d(-34%, -10%, 0) scale(1.28); }
+  0% { transform: translate3d(0, 0, 0) scale(1.04); }
+  100% { transform: translate3d(-6%, -8%, 0) scale(1.16); }
 }
 
 .landing-flight.is-descending {
@@ -1170,16 +1175,16 @@ main { flex: 1; }
   .about-corner {
     bottom: 72px;
   }
-  /* Fast chase: builds often finish well before the 32s climb loop. */
+  /* Mild pan on top of xMax moon crop; builds finish before the 32s climb loop. */
   .landing-scene.is-rising .scene-chase {
     animation: scene-chase-moon 4s ease-out forwards;
   }
   .landing-scene.is-settled .scene-chase {
     animation: none;
-    transform: translate3d(-34%, -10%, 0) scale(1.28);
+    transform: translate3d(-6%, -8%, 0) scale(1.16);
   }
   .landing-flight.is-settled {
-    transform: translate(200px, -200px) scale(0.62);
+    transform: translate(220px, -190px) scale(0.64);
   }
   body[data-sky="watch"] .about-corner {
     display: none;
@@ -1228,7 +1233,7 @@ main { flex: 1; }
   .landing-scene.is-rising .scene-chase,
   .landing-scene.is-settled .scene-chase {
     animation: none;
-    transform: translate3d(-28%, -8%, 0) scale(1.2);
+    transform: translate3d(-4%, -6%, 0) scale(1.1);
   }
 }
 
