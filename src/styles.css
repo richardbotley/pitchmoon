@@ -208,33 +208,89 @@ main { flex: 1; }
 }
 
 .language-picker {
+  position: relative;
   display: inline-flex;
   align-items: center;
   margin: 0;
 }
 
-.language-picker select {
+.language-picker-trigger {
   appearance: none;
-  max-width: min(11.5rem, 42vw);
+  min-width: 3rem;
   min-height: 36px;
-  padding: 6px 28px 6px 10px;
+  padding: 6px 26px 6px 10px;
   border-radius: 12px;
   border: 1px solid rgba(243, 238, 228, 0.22);
   background: rgba(9, 13, 22, 0.72)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 L6 6.5 L11 1.5' fill='none' stroke='%23f6f1e7' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
-    no-repeat right 10px center;
+    no-repeat right 9px center;
   color: #f6f1e7;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   backdrop-filter: blur(8px);
   cursor: pointer;
 }
 
-.language-picker.is-ink select {
+.language-picker.is-ink .language-picker-trigger {
   border-color: var(--line);
   background-color: rgba(255, 252, 247, 0.96);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 L6 6.5 L11 1.5' fill='none' stroke='%231c241f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
   color: var(--ink);
+}
+
+.language-picker-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 11.5rem;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 238, 228, 0.22);
+  background: rgba(9, 13, 22, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 28px rgba(8, 12, 20, 0.35);
+}
+
+.language-picker-menu button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #f6f1e7;
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.language-picker-menu button:hover,
+.language-picker-menu button:focus-visible,
+.language-picker-menu button.is-active {
+  background: rgba(246, 241, 231, 0.12);
+}
+
+.language-picker.is-ink .language-picker-menu {
+  border-color: var(--line);
+  background: rgba(255, 252, 247, 0.98);
+  box-shadow: 0 12px 28px rgba(16, 36, 28, 0.16);
+}
+
+.language-picker.is-ink .language-picker-menu button {
+  color: var(--ink);
+}
+
+.language-picker.is-ink .language-picker-menu button:hover,
+.language-picker.is-ink .language-picker-menu button:focus-visible,
+.language-picker.is-ink .language-picker-menu button.is-active {
+  background: rgba(28, 36, 31, 0.08);
 }
 
 .audio-dock {
@@ -363,10 +419,10 @@ main { flex: 1; }
 }
 
 .site-header .language-picker {
-  position: static;
+  position: relative;
 }
 
-.site-header .language-picker select {
+.site-header .language-picker-trigger {
   min-height: 40px;
 }
 
@@ -859,7 +915,7 @@ main { flex: 1; }
 
 .landing-flight.is-settled {
   animation: none;
-  transform: translate(310px, -220px) scale(0.55);
+  transform: translate(370px, -195px) scale(0.38);
   opacity: 1;
 }
 
@@ -895,19 +951,19 @@ main { flex: 1; }
 
 @keyframes gift-climb {
   0% { transform: translate(40px, 40px) scale(0.95); }
-  35% { transform: translate(180px, -90px) scale(0.72); }
-  70% { transform: translate(280px, -180px) scale(0.58); }
-  100% { transform: translate(240px, -150px) scale(0.62); }
+  30% { transform: translate(160px, -70px) scale(0.72); }
+  60% { transform: translate(280px, -150px) scale(0.52); }
+  100% { transform: translate(370px, -195px) scale(0.38); }
 }
 
 @keyframes gift-climb-phone {
   0% { transform: translate(360px, 30px) scale(0.9); }
-  40% { transform: translate(400px, -120px) scale(0.68); }
-  100% { transform: translate(430px, -190px) scale(0.58); }
+  40% { transform: translate(400px, -110px) scale(0.62); }
+  100% { transform: translate(445px, -205px) scale(0.36); }
 }
 
 @keyframes gift-fall {
-  0% { transform: translate(300px, -210px) scale(0.5); opacity: 0.85; }
+  0% { transform: translate(370px, -195px) scale(0.38); opacity: 0.85; }
   100% { transform: translate(40px, 40px) scale(0.9); opacity: 1; }
 }
 
@@ -975,7 +1031,7 @@ main { flex: 1; }
     filter: none;
   }
   .landing-flight.is-rising {
-    transform: translate(250px, -160px) scale(0.6);
+    transform: translate(370px, -195px) scale(0.38);
   }
   .landing-flight.is-descending,
   .landing-flight.is-landed {
@@ -1172,10 +1228,13 @@ main { flex: 1; }
     right: 10px;
     gap: 6px;
   }
-  .language-picker select {
-    font-size: 0.78rem;
-    max-width: min(9.5rem, 38vw);
-    padding-right: 24px;
+  .language-picker-trigger {
+    min-width: 2.85rem;
+    font-size: 0.74rem;
+    padding-right: 22px;
+  }
+  .language-picker-menu {
+    min-width: 10.5rem;
   }
   .audio-dock {
     top: 10px;
@@ -1284,7 +1343,7 @@ main { flex: 1; }
     animation-name: gift-climb-phone;
   }
   .landing-flight.is-settled {
-    transform: translate(420px, -200px) scale(0.58);
+    transform: translate(445px, -205px) scale(0.36);
   }
   body[data-sky="watch"] .about-corner {
     display: none;

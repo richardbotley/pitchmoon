@@ -9,6 +9,13 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   de: "Deutsch",
 }
 
+export const LOCALE_SHORT: Record<Locale, string> = {
+  en: "EN",
+  "pt-BR": "PT",
+  es: "ES",
+  de: "DE",
+}
+
 const KEY = "pitchmoon-lang"
 
 export function isLocale(value: string | null | undefined): value is Locale {

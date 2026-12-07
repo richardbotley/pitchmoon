@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { catalogs, type MessageKey } from "./messages.ts"
-import { LOCALE_LABELS, LOCALES, readLocale, writeLocale, type Locale } from "./locale-prefs.ts"
+import { LOCALE_LABELS, LOCALE_SHORT, LOCALES, readLocale, writeLocale, type Locale } from "./locale-prefs.ts"
 
 export type { Locale, MessageKey }
-export { LOCALE_LABELS, LOCALES }
+export { LOCALE_LABELS, LOCALE_SHORT, LOCALES }
 
 type Vars = Record<string, string | number>
 
