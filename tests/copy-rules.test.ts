@@ -50,7 +50,7 @@ describe("copy rules", () => {
       text = text.replaceAll("Built on Netlify", "")
       text = text.replaceAll("A live preview, hosted on Netlify.", "")
       text = text.replaceAll(
-        "Deploy the page into your own Netlify account and it becomes yours. Netlify hosts it for you, and when you want a domain you can buy one there and Netlify connects it.",
+        "This gift is a website starter you can edit yourself. Deploy it into your own Netlify account, change the copy and layout, and Netlify hosts it for you. Add a domain there whenever you are ready.",
         "",
       )
       text = text.replaceAll(
@@ -103,7 +103,7 @@ describe("copy rules", () => {
     assert.doesNotMatch(shell, /Made by Richard Botley/)
     assert.doesNotMatch(missing, /Built by Richard Botley/)
     assert.match(credit, /Hire me/)
-    assert.match(credit, /richardbotley\.netlify\.app\/\?ref=pitchmoon/)
+    assert.match(credit, /richardbotley\.com\/\?ref=pitchmoon/)
     assert.match(unwrap, /Netlify Unwrapped card/)
     assert.match(unwrap, /Not used for this gift\. The starter copy was used\./)
     assert.doesNotMatch(unwrap, /questions coming from the Runner/i)

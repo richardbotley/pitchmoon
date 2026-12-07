@@ -6,7 +6,6 @@ import { LandingScene, Snow } from "./landing-art.tsx"
 import { parsePackage } from "./server/package.ts"
 import { Shell } from "./shell.tsx"
 import type { GiftResponse } from "./types.ts"
-import { HireMeLink, UNWRAPPED_LINE, UnwrappedFooter } from "./unwrapped-credit.tsx"
 import "./styles.css"
 
 type Phase = "wrapped" | "opening" | "landed" | "open"
@@ -305,8 +304,8 @@ function Opened({
           )}
         </section>
         <section className="host-note">
-          <h2>Keep it</h2>
-          <p className="lede">Deploy the page into your own Netlify account and it becomes yours. Netlify hosts it for you, and when you want a domain you can buy one there and Netlify connects it.</p>
+          <h2>Now make it yours</h2>
+          <p className="lede">This gift is a website starter you can edit yourself. Deploy it into your own Netlify account, change the copy and layout, and Netlify hosts it for you. Add a domain there whenever you are ready.</p>
           <p className="quiet">This needs a free Netlify account. Netlify will ask you to sign in with GitHub.</p>
           {gift.gift.deployUrl ? (
             <a className="deploy" href={gift.gift.deployUrl} target="_blank" rel="noopener noreferrer" onClick={onClaim}>
@@ -324,11 +323,7 @@ function Opened({
           Want to send a winter gift of your own?{" "}
           <a href="/">Make a Pitch Moon gift</a>
         </p>
-        <p className="send-along-hire">
-          <HireMeLink />
-        </p>
       </aside>
-      <UnwrappedFooter />
     </div>
   )
 }
@@ -387,7 +382,6 @@ function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
               </li>
             ) : null}
           </ul>
-          <p className="quiet how-made-close">{UNWRAPPED_LINE}</p>
         </>
       )}
     </details>

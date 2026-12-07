@@ -98,10 +98,18 @@
     </footer>
     <script>
       const bar = document.getElementById("gift-ribbon")
+      const btn = document.getElementById("ribbon-dismiss")
       const key = "pitchmoon-ribbon"
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+      function readDismissed() {
+        try { return localStorage.getItem(key) } catch { return null }
+      }
+      function writeDismissed() {
+        try { localStorage.setItem(key, "1") } catch { /* opaque / blocked storage */ }
+      }
       function dismissRibbon(animated) {
-        localStorage.setItem(key, "1")
+        writeDismissed()
+        if (!bar) return
         if (!animated || reduce) {
           bar.hidden = true
           return
@@ -109,9 +117,9 @@
         bar.classList.add("is-out")
         setTimeout(() => { bar.hidden = true }, 400)
       }
-      if (localStorage.getItem(key)) bar.hidden = true
-      document.getElementById("ribbon-dismiss").addEventListener("click", () => dismissRibbon(true))
-      if (!localStorage.getItem(key) && !reduce) setTimeout(() => dismissRibbon(true), 6000)
+      if (readDismissed() && bar) bar.hidden = true
+      btn?.addEventListener("click", () => dismissRibbon(true))
+      if (!readDismissed() && !reduce) setTimeout(() => dismissRibbon(true), 6000)
     </script>
   </body>
 </html>

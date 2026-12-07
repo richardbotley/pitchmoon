@@ -1,8 +1,8 @@
 export const PAPERS = ["pattern", "printed", "cream", "forest", "berry", "gold"] as const
 export const SHAPES = ["small", "tall", "round", "long"] as const
-/** Current balloon ids are berry, gold, ivory. ink/plum/slate remain as aliases for older gifts. */
-export const COLOURS = ["berry", "gold", "cream", "forest", "copper", "ivory", "ink", "plum", "slate"] as const
-export const BALLOON_COLOURS = ["berry", "gold", "ivory"] as const
+/** Current balloon ids are berry, gold, retro. ivory/ink/plum/slate/cream remain aliases for older gifts. */
+export const COLOURS = ["berry", "gold", "cream", "forest", "copper", "ivory", "retro", "ink", "plum", "slate"] as const
+export const BALLOON_COLOURS = ["berry", "gold", "retro"] as const
 
 export type PaperId = (typeof PAPERS)[number]
 export type ShapeId = (typeof SHAPES)[number]
@@ -33,10 +33,10 @@ export function parsePackage(value: unknown, seed: number): PackageChoice {
   }
 }
 
-/** Map legacy balloon ids to the Sprint 4 palette for rendering. */
-export function resolveBalloonColour(id: string): "berry" | "gold" | "ivory" {
+/** Map legacy balloon ids to the current palette for rendering. */
+export function resolveBalloonColour(id: string): "berry" | "gold" | "retro" {
   if (id === "gold" || id === "plum") return "gold"
-  if (id === "ivory" || id === "slate" || id === "cream") return "ivory"
+  if (id === "retro" || id === "ivory" || id === "slate" || id === "cream") return "retro"
   return "berry"
 }
 

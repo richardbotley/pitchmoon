@@ -9,6 +9,7 @@ const GOLD = "#c6a15b"
 const CREAM = "#f3eee4"
 const COPPER = "#a3482d"
 const IVORY = "#f6f1e7"
+const NAVY = "#1a2744"
 
 const PAPER: Record<string, string> = {
   pattern: IVORY_PAPER,
@@ -26,10 +27,11 @@ const TONE: Record<string, string> = {
   forest: FOREST,
   copper: COPPER,
   ivory: IVORY,
-  // Legacy balloon aliases → Sprint 4 fills.
+  // Legacy balloon aliases → current fills / outline.
   ink: BERRY,
   plum: GOLD,
   slate: IVORY,
+  retro: NAVY,
 }
 
 type ArtProps = {
@@ -66,7 +68,17 @@ export function RibbonSwatch({ ribbon }: { ribbon: ColourId | string }) {
 }
 
 export function BalloonSwatch({ balloon }: { balloon: ColourId | string }) {
-  const tone = TONE[resolveBalloonColour(balloon)] ?? BERRY
+  const kind = resolveBalloonColour(balloon)
+  if (kind === "retro") {
+    return (
+      <svg className="part-swatch" viewBox="0 0 56 40" aria-hidden="true">
+        <g transform="translate(28 18) scale(0.42) translate(-58 -40)">
+          <RetroBalloonPaths />
+        </g>
+      </svg>
+    )
+  }
+  const tone = TONE[kind] ?? BERRY
   return (
     <svg className="part-swatch" viewBox="0 0 56 40" aria-hidden="true">
       <ellipse cx="28" cy="16" rx="14" ry="16" fill={tone} stroke={INK} strokeWidth="1.5" />
@@ -119,10 +131,35 @@ function ArtDefs({ id }: { id: string }) {
   )
 }
 
+/** Hand-drawn navy outline balloon (GiftArt local coords, body centered ~58,36). Soft paper fill keeps the navy stroke readable on dark create panels. */
+function RetroBalloonPaths() {
+  return (
+    <g stroke={NAVY} strokeLinecap="round" strokeLinejoin="round">
+      <path
+        d="M58 6
+           C72 7 83 18 82 36
+           C81 52 72 62 60 66
+           C55 67 52 66 50 64
+           C42 58 35 48 34 34
+           C33 18 44 5 58 6 Z"
+        fill={IVORY}
+        strokeWidth="2.7"
+      />
+      <path d="M44 28 C42 34 42 42 44 50" fill="none" strokeWidth="1.7" />
+      <path d="M48 24 C46 32 46 42 48 52" fill="none" strokeWidth="1.6" />
+      <path d="M40 34 C39 40 39 46 41 51" fill="none" strokeWidth="1.5" />
+      <path d="M52 26 C50 34 50 44 51 52" fill="none" strokeWidth="1.5" />
+      <path d="M50 64 C52 68 56 72 58 72 C60 72 64 68 66 64 C62 66 54 66 50 64 Z" fill="none" strokeWidth="2.2" />
+      <path d="M58 72 C50 90 44 100 50 112 C56 124 70 128 78 138" fill="none" strokeWidth="1.8" />
+    </g>
+  )
+}
+
 function ArtShapes({ id, choice, tag, from }: { id: string; choice: PackageChoice; tag: string; from: string }) {
   const paper = PAPER[choice.paper] ?? IVORY_PAPER
   const ribbon = TONE[choice.ribbon] ?? GOLD
-  const balloon = TONE[resolveBalloonColour(choice.balloon)] ?? BERRY
+  const kind = resolveBalloonColour(choice.balloon)
+  const balloon = TONE[kind] ?? BERRY
   const wrap =
     choice.paper === "forest" ? `url(#${id}-forest)` : choice.paper === "berry" ? `url(#${id}-berry)` : `url(#${id}-dots)`
   const label = tag.trim().slice(0, 10)
@@ -130,10 +167,16 @@ function ArtShapes({ id, choice, tag, from }: { id: string; choice: PackageChoic
   return (
     <g className="gift-parts">
       <g className="balloon-sway" filter={`url(#${id}-shade)`}>
-        <ellipse cx="58" cy="36" rx="24" ry="30" fill={balloon} stroke={INK} strokeWidth="1.5" />
-        <path d="M46 30 C50 18 66 16 72 30" fill="none" stroke={IVORY} strokeWidth="2" strokeLinecap="round" opacity="0.95" />
-        <path d="M50 64 L58 72 L66 64 Z" fill={balloon} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M58 72 C64 96 46 108 52 124" fill="none" stroke={INK} strokeWidth="1.5" strokeLinecap="round" />
+        {kind === "retro" ? (
+          <RetroBalloonPaths />
+        ) : (
+          <>
+            <ellipse cx="58" cy="36" rx="24" ry="30" fill={balloon} stroke={INK} strokeWidth="1.5" />
+            <path d="M46 30 C50 18 66 16 72 30" fill="none" stroke={IVORY} strokeWidth="2" strokeLinecap="round" opacity="0.95" />
+            <path d="M50 64 L58 72 L66 64 Z" fill={balloon} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+            <path d="M58 72 C64 96 46 108 52 124" fill="none" stroke={INK} strokeWidth="1.5" strokeLinecap="round" />
+          </>
+        )}
       </g>
       <g filter={`url(#${id}-shade)`}>
         <rect x="22" y="108" width="76" height="40" rx="3" fill={paper} stroke={INK} strokeWidth="1.5" />

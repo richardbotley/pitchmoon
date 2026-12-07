@@ -6,7 +6,6 @@ import { LandingScene, Snow } from "./landing-art.tsx"
 import { Shell } from "./shell.tsx"
 import type { ColourId, PackageChoice, PaperId } from "./server/package.ts"
 import type { GiftResponse, TemplateChoice } from "./types.ts"
-import { UnwrappedFooter } from "./unwrapped-credit.tsx"
 import "./styles.css"
 
 type CreateLayout = "below" | "overlay"
@@ -33,7 +32,7 @@ const RIBBONS = [
 const BALLOONS = [
   ["berry", "Berry"],
   ["gold", "Gold"],
-  ["ivory", "Ivory"],
+  ["retro", "Retro"],
 ] as const satisfies ReadonlyArray<readonly [ColourId, string]>
 
 type Step = "brief" | "ask" | "card" | "package" | "send"
@@ -549,7 +548,6 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
             <p className="layout-switch">
               <a href="/">Try the below-fold layout</a>
             </p>
-            <UnwrappedFooter />
           </div>
         </div>
       </Shell>
@@ -582,7 +580,6 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
         <section id="create" className="create-below">
           <div className="create-panel">
             {formBody}
-            <UnwrappedFooter />
           </div>
         </section>
       </div>
