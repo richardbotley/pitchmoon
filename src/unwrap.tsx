@@ -163,7 +163,7 @@ function UnwrapPage() {
             parallax="pointer"
             flight={flight}
             pack={pack}
-            showParcel={(phase === "opening" || phase === "wrapped" || phase === "landed") && Boolean(pack)}
+            showParcel={(phase === "opening" || phase === "wrapped") && Boolean(pack)}
             tag={gift?.gift.recipientName ?? ""}
             from={gift?.gift.senderName ?? ""}
             soundOn={ambient.volume > 0}
