@@ -537,30 +537,30 @@ export function LandingScene({
             />
             {/* Near hill: paints over the masked river cut. */}
             <path d={nearHillPath} fill="#2f425a" />
-            {/* Cooler mid-tone snow on the near hill (a step back from foreground white). */}
+            {/* Cooler mid-tone snow patches on the near hill (short crest marks, not river stripes). */}
             <path
-              d="M620 400 C670 365 720 348 780 345 C820 348 860 362 895 385"
+              d="M680 358 C720 348 760 350 800 362"
               fill="none"
               stroke="#d5e2f4"
-              strokeWidth="4"
+              strokeWidth="3.2"
               strokeLinecap="round"
-              opacity="0.55"
+              opacity="0.48"
             />
             <path
-              d="M700 352 C745 346 790 350 835 365"
+              d="M730 352 C755 346 780 348 805 358"
               fill="none"
               stroke="#d5e2f4"
-              strokeWidth="2.6"
+              strokeWidth="2.2"
               strokeLinecap="round"
-              opacity="0.42"
+              opacity="0.36"
             />
             <path
-              d="M760 368 C790 360 820 365 848 378"
+              d="M790 365 C812 358 832 360 850 370"
               fill="none"
               stroke="#c8d7ec"
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinecap="round"
-              opacity="0.35"
+              opacity="0.3"
             />
             {/* Near-bank / mid pines (bases south of the river; clear of the water). */}
             <Pine x={25} y={400} h={34} shape="tall" />
@@ -679,7 +679,7 @@ export function LandingScene({
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
             {/* Clear near pine: trunk + stacked branch tiers (repoussoir), shifted in-frame. */}
-            <g transform="translate(58 0)">
+            <g transform="translate(48 0)">
               <rect x="8" y="40" width="28" height="620" fill="#0a101c" />
               <rect x="14" y="80" width="14" height="560" fill="#121c30" />
               <path d="M22 20 L78 95 L55 95 L95 155 L60 155 L110 220 L58 220 L100 290 L52 290 L22 200 Z" fill="#0c1422" />
