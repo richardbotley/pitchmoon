@@ -794,18 +794,37 @@ type Flake = {
 
 function buildFlakes(count: number): Flake[] {
   return Array.from({ length: count }, (_, index) => {
-    const seed = (index * 47) % 97
+    // Independent mixes so left / delay / duration / drift are not index-locked together.
+    const mixA = (index * 67 + 13) % 97
+    const mixB = (index * 41 + 29) % 89
+    const mixC = (index * 53 + 7) % 83
     const depth: Flake["depth"] = index % 3 === 0 ? "near" : index % 2 === 0 ? "mid" : "far"
-    const size = depth === "near" ? 10 + (seed % 10) : depth === "mid" ? 4.5 + (seed % 5) : 1.4 + (seed % 4) * 0.4
-    // ~1/3 of near flakes get a simple 6-arm asterisk; rest stay soft circles.
-    const crystal = depth === "near" && index % 9 === 0
+    const size =
+      depth === "near" ? 10 + (mixA % 10) : depth === "mid" ? 4.5 + (mixB % 5) : 1.4 + (mixC % 4) * 0.4
+    // Sparse crystals; offset off the circle lanes so they do not march beside a disc.
+    const crystal = depth === "near" && index % 11 === 0
+    const left =
+      crystal
+        ? (mixB * 1.13 + mixC * 0.71 + 19) % 100
+        : (mixA * 1.03 + index * 2.3 + mixC * 0.17) % 100
+    const delay = crystal ? (mixC % 53) * 0.41 + 1.2 : (mixA % 47) * 0.33 + (mixB % 9) * 0.07
+    const duration =
+      depth === "near"
+        ? crystal
+          ? 8.4 + (mixB % 9) * 0.55
+          : 6.5 + (mixA % 8) * 0.45 + (mixC % 5) * 0.12
+        : depth === "mid"
+          ? 11 + (mixB % 9) * 0.55
+          : 16 + (mixC % 12) * 0.5
+    // Horizontal path scale; crystals get a different sway so they do not twin with discs.
+    const sway = crystal ? 0.55 + (mixC % 10) * 0.12 : depth === "near" ? 0.75 + (mixB % 8) * 0.08 : depth === "mid" ? 0.45 + (mixA % 6) * 0.05 : 0.15 + (mixC % 4) * 0.04
     return {
-      left: (index * 4.7) % 100,
-      delay: (seed % 40) * 0.3,
+      left,
+      delay,
       size,
-      duration: depth === "near" ? 7 + (seed % 5) : depth === "mid" ? 12 + (seed % 7) : 18 + (seed % 10),
+      duration,
       depth,
-      sway: depth === "near" ? 1 : depth === "mid" ? 0.6 : 0.2,
+      sway,
       crystal,
     }
   })
@@ -901,6 +920,7 @@ export function Snow() {
               width: `${flake.size}px`,
               height: `${flake.size}px`,
               ["--sway" as string]: String(flake.sway),
+              ["--drift" as string]: `${((index * 37) % 61) - 30}`,
             }}
           >
             <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
@@ -920,6 +940,7 @@ export function Snow() {
               width: `${flake.size}px`,
               height: `${flake.size}px`,
               ["--sway" as string]: String(flake.sway),
+              ["--drift" as string]: `${((index * 53) % 71) - 35}`,
             }}
           />
         ),
