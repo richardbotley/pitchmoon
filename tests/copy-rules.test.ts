@@ -62,6 +62,9 @@ describe("copy rules", () => {
         "",
       )
       text = text.replaceAll("Netlify Server", "")
+      text = text.replaceAll("Netlify Unwrapped card", "")
+      text = text.replaceAll("Netlify Unwrapped 2026", "")
+      text = text.replaceAll("Agent Runners", "")
       text = text.replaceAll(
         "Names, notes, and the idea are stored in Netlify Blobs so the gift link can open. An email is saved only if someone asks for GitHub help, and it is used to send that guidance. A gift card link or code, if added, stays hidden until the recipient unwraps it. Nothing is sold.",
         "",
@@ -92,10 +95,17 @@ describe("copy rules", () => {
   it("credits the footer exactly once per screen shell", () => {
     const shell = readFileSync(join(root, "src/shell.tsx"), "utf8")
     const missing = readFileSync(join(root, "public/404.html"), "utf8")
+    const credit = readFileSync(join(root, "src/unwrapped-credit.tsx"), "utf8")
+    const unwrap = readFileSync(join(root, "src/unwrap.tsx"), "utf8")
     assert.match(shell, /Made by Richard/)
     assert.match(missing, /Built by Richard/)
     assert.equal((shell.match(/Made by Richard/g) ?? []).length, 1)
     assert.doesNotMatch(shell, /Made by Richard Botley/)
     assert.doesNotMatch(missing, /Built by Richard Botley/)
+    assert.match(credit, /Hire me/)
+    assert.match(credit, /richardbotley\.netlify\.app\/\?ref=pitchmoon/)
+    assert.match(unwrap, /Netlify Unwrapped card/)
+    assert.match(unwrap, /Not used for this gift\. The starter copy was used\./)
+    assert.doesNotMatch(unwrap, /questions coming from the Runner/i)
   })
 })
