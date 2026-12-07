@@ -152,6 +152,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     started.current = true
     const began = Date.now()
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    // Read volume once at send start. Do not put ambient.volume in deps: changing
+    // the slider would cancel this effect and never restart polling.
     if (ambient.volume > 0 && riseSound.current) {
       riseSound.current.currentTime = 0
       void riseSound.current.play().catch(() => undefined)
@@ -194,9 +196,11 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
           try {
             const statusResponse = await fetch(`/api/gifts/${body.gift.id}`)
             const statusBody = (await statusResponse.json()) as GiftResponse & { error?: string }
-            if (!statusResponse.ok || cancelled) return
-            setDone(statusBody)
-            if (statusBody.gift.status === "ready" || statusBody.gift.status === "fallback") return
+            if (cancelled) return
+            if (statusResponse.ok) {
+              setDone(statusBody)
+              if (statusBody.gift.status === "ready" || statusBody.gift.status === "fallback") return
+            }
           } catch {
             // Keep polling through transient failures.
           }
@@ -215,7 +219,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       cancelled = true
       if (pollTimer) window.clearTimeout(pollTimer)
     }
-  }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, ambient.volume, template])
+    // ambient.volume intentionally omitted: slider changes must not cancel polling.
+  }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, template])
 
   async function loadQuestions(): Promise<PrefetchCache | null> {
     const idea = businessIdea.trim()
