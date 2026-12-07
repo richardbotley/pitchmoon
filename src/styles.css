@@ -910,10 +910,23 @@ main { flex: 1; }
   animation: mist-breathe 12s ease-in-out infinite alternate;
 }
 
+.landing-fox {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+}
+
+.landing-fox:focus-visible {
+  filter: drop-shadow(0 0 4px rgba(232, 240, 255, 0.55));
+}
+
 .landing-fox .fox-tail {
   transform-box: fill-box;
-  transform-origin: left center;
-  animation: fox-tail 3.6s ease-in-out infinite;
+  transform-origin: right center;
+}
+
+.landing-fox.is-wagging .fox-tail {
+  animation: fox-tail 0.5s ease-in-out 3;
 }
 
 .landing-flight {
@@ -1032,8 +1045,8 @@ main { flex: 1; }
 }
 
 @keyframes fox-tail {
-  0%, 100% { transform: rotate(-4deg); }
-  50% { transform: rotate(6deg); }
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(12deg); }
 }
 
 @keyframes moon-breathe {
@@ -1061,7 +1074,7 @@ main { flex: 1; }
   .landing-river,
   .landing-aurora,
   .landing-moon,
-  .landing-fox .fox-tail,
+  .landing-fox.is-wagging .fox-tail,
   .spirit-spot.is-waiting,
   .spirit-rider {
     animation: none;

@@ -950,10 +950,38 @@ export function Snow() {
 }
 
 function FoxSilhouette() {
-  // Upright alert fox facing slightly right (toward river / moon on send),
-  // holding a berry balloon on a short gold string.
+  // Upright alert fox facing away / slightly right (toward river / moon on send),
+  // holding a berry balloon on a short gold string. Click to wag the tail.
+  const [wagging, setWagging] = useState(false)
+
+  const wag = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    setWagging(false)
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setWagging(true))
+    })
+  }
+
   return (
-    <g className="parallax-fox" transform="translate(188 432)">
+    <g
+      className={`landing-fox${wagging ? " is-wagging" : ""}`}
+      transform="translate(188 432)"
+      role="button"
+      tabIndex={0}
+      aria-label="Fox. Click to wag its tail."
+      onClick={wag}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          wag()
+        }
+      }}
+      onAnimationEnd={(event) => {
+        if (event.target !== event.currentTarget && (event.target as Element).classList.contains("fox-tail")) {
+          setWagging(false)
+        }
+      }}
+    >
       <ellipse cx="42" cy="78" rx="28" ry="10" fill="#dfe8f6" opacity="0.5" />
       {/* Berry balloon above/ahead of the fox (toward river / moon); ~3.5x prior size. */}
       <circle cx="68" cy="-24" r="38" fill="#8d3a45" />
@@ -970,31 +998,39 @@ function FoxSilhouette() {
         d="M28 72 C18 58 16 40 24 28 C28 22 34 20 40 24 C46 18 54 18 58 26 C66 30 70 42 66 56 C62 68 52 76 40 78 C34 78 30 76 28 72 Z"
         fill="#1a2438"
       />
+      {/* Ears: tip + bases; pale rims sit on the medial (inner) edge of each triangle. */}
       <path d="M24 28 L18 12 L32 24 Z" fill="#1a2438" />
       <path d="M54 26 L62 10 L48 24 Z" fill="#1a2438" />
-      <path d="M20 14 L24 22" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
-      <path d="M58 12 L54 22" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
-      <ellipse cx="36" cy="40" rx="3" ry="2.2" fill="#c9d6ef" opacity="0.35" />
       <path
-        d="M26 70 C8 78 -6 70 -10 52 C-12 42 -2 40 6 48 C14 56 20 64 28 70 Z"
-        fill="#1a2438"
-      />
-      <path
-        d="M-8 54 C-14 48 -4 40 2 46"
+        d="M20.1 13.8 L28.5 21"
         fill="none"
         stroke="#e8f0ff"
-        strokeWidth="1.8"
+        strokeWidth="1.4"
         strokeLinecap="round"
-        opacity="0.4"
+        opacity="0.55"
       />
       <path
-        d="M40 24 C48 20 58 28 62 38 C64 46 58 52 52 48"
+        d="M59.9 12.1 L51.5 20.5"
         fill="none"
         stroke="#e8f0ff"
-        strokeWidth="2.2"
+        strokeWidth="1.4"
         strokeLinecap="round"
-        opacity="0.45"
+        opacity="0.55"
       />
+      <g className="fox-tail">
+        <path
+          d="M26 70 C8 78 -6 70 -10 52 C-12 42 -2 40 6 48 C14 56 20 64 28 70 Z"
+          fill="#1a2438"
+        />
+        <path
+          d="M-8 54 C-14 48 -4 40 2 46"
+          fill="none"
+          stroke="#e8f0ff"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          opacity="0.4"
+        />
+      </g>
       <path d="M48 56 L58 72 L52 74 L44 62 Z" fill="#1a2438" />
       <path d="M34 58 L30 76 L36 76 L40 60 Z" fill="#1a2438" />
     </g>
