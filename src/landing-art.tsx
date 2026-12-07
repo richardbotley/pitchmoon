@@ -479,23 +479,23 @@ export function LandingScene({
               d="M-80 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 355 670 345 C730 335 790 350 860 380 C910 400 940 420 1040 435 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-valley)`}
             />
-            {/* Far bank pines (bases north of the river / toward the mountains). */}
-            <Pine x={30} y={332} h={20} pale shape="bushy" />
-            <Pine x={70} y={340} h={28} pale shape="tall" />
-            <Pine x={115} y={328} h={24} pale />
-            <Pine x={160} y={345} h={32} pale shape="bushy" />
-            <Pine x={210} y={335} h={22} pale shape="tall" />
-            <Pine x={255} y={348} h={30} pale />
-            <Pine x={305} y={338} h={26} pale shape="bushy" />
-            <Pine x={355} y={350} h={20} pale />
-            <Pine x={410} y={342} h={28} pale shape="tall" />
-            <Pine x={460} y={330} h={22} pale />
-            <Pine x={515} y={318} h={26} pale shape="bushy" />
-            <Pine x={565} y={308} h={18} pale shape="tall" />
-            <Pine x={615} y={298} h={22} pale />
-            <Pine x={660} y={288} h={16} pale shape="bushy" />
-            <Pine x={880} y={355} h={24} pale />
-            <Pine x={920} y={365} h={30} pale shape="tall" />
+            {/* Far bank pines (bases north of the river / toward the mountains). ~45% smaller for depth. */}
+            <Pine x={30} y={332} h={11} pale shape="bushy" />
+            <Pine x={70} y={340} h={15} pale shape="tall" />
+            <Pine x={115} y={328} h={13} pale />
+            <Pine x={160} y={345} h={18} pale shape="bushy" />
+            <Pine x={210} y={335} h={12} pale shape="tall" />
+            <Pine x={255} y={348} h={16} pale />
+            <Pine x={305} y={338} h={14} pale shape="bushy" />
+            <Pine x={355} y={350} h={11} pale />
+            <Pine x={410} y={342} h={15} pale shape="tall" />
+            <Pine x={460} y={330} h={12} pale />
+            <Pine x={515} y={318} h={14} pale shape="bushy" />
+            <Pine x={565} y={308} h={10} pale shape="tall" />
+            <Pine x={615} y={298} h={12} pale />
+            <Pine x={660} y={288} h={9} pale shape="bushy" />
+            <Pine x={880} y={355} h={13} pale />
+            <Pine x={920} y={365} h={16} pale shape="tall" />
             {/* Frozen ice ribbon; masked so the near hill hard-cuts the tip under the hill body. */}
             <g mask={`url(#${uid}-river-cut)`} className="parallax-river">
               <path d={riverRibbon} fill="#7a94b4" />
