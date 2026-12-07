@@ -249,8 +249,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   useEffect(() => {
     if (!error) return
     const node = continueCueRef.current ?? alertRef.current
-    // Keep the validation copy and Continue button together in the card viewport.
-    node?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    // Scroll the alert + Continue group into the create-card viewport together.
+    node?.scrollIntoView({ behavior: "smooth", block: "end" })
   }, [error])
 
   async function onBrief(event: FormEvent<HTMLFormElement>) {
