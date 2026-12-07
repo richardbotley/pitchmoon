@@ -338,11 +338,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   }
 
   function selectTemplate(next: TemplateId) {
-    const hints = CHOICES.map((choice) => t(IDEA_HINTS[choice.id]))
-    const current = businessIdea.trim()
-    if (!current || hints.includes(current)) {
-      setBusinessIdea(t(IDEA_HINTS[next]))
-    }
+    // Hint text lives in the textarea placeholder only; do not fill the value.
     setTemplate(next)
     setError("")
   }
