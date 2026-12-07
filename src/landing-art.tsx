@@ -74,6 +74,7 @@ export function LandingScene({
   const [drift, setDrift] = useState(0)
   const [steering, setSteering] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
+  const [phone, setPhone] = useState(false)
   const uid = variant === "receive" ? "recv" : "send"
   const moonCx = variant === "receive" ? 200 : 760
   const mirror = variant === "receive"
@@ -88,10 +89,21 @@ export function LandingScene({
           : flight === "landed"
             ? "is-landed"
             : "is-held"
+  // Portrait crop: lock to the moon side while the balloon climbs or rests there.
+  const chaseCrop = phone && !mirror && (climbing || flight === "settled")
+  const slice = chaseCrop ? "xMaxYMid slice" : "xMidYMid slice"
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
     const sync = () => setReduceMotion(media.matches)
+    sync()
+    media.addEventListener("change", sync)
+    return () => media.removeEventListener("change", sync)
+  }, [])
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)")
+    const sync = () => setPhone(media.matches)
     sync()
     media.addEventListener("change", sync)
     return () => media.removeEventListener("change", sync)
@@ -279,11 +291,12 @@ export function LandingScene({
   return (
     <div
       ref={rootRef}
-      className={`parallax-hero landing-scene ${mirror ? "is-receive" : ""} ${className}`.trim()}
+      className={`parallax-hero landing-scene ${mirror ? "is-receive" : ""} ${climbing ? "is-rising" : ""} ${flight === "settled" ? "is-settled" : ""} ${className}`.trim()}
     >
       <audio ref={releaseSound} src="/sounds/release.mp3" preload="none" />
+      <div className="scene-chase">
       <Layer index={0} setLayer={setLayer} z={1}>
-        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <defs>
             <linearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#090d16" />
@@ -307,7 +320,7 @@ export function LandingScene({
       </Layer>
 
       <Layer index={1} setLayer={setLayer} z={2}>
-        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <defs>
             <radialGradient id={`${uid}-moon-glow`} cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#e8f0ff" stopOpacity="0.55" />
@@ -329,7 +342,7 @@ export function LandingScene({
       </Layer>
 
       <Layer index={2} setLayer={setLayer} z={3} className="is-blur">
-        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <defs>
             <linearGradient id={`${uid}-far`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#2c3f5c" />
@@ -373,7 +386,7 @@ export function LandingScene({
       </Layer>
 
       <Layer index={3} setLayer={setLayer} z={4} className="is-blur">
-        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <defs>
             <linearGradient id={`${uid}-mid`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#243552" />
@@ -416,7 +429,7 @@ export function LandingScene({
       </Layer>
 
       <Layer index={4} setLayer={setLayer} z={5}>
-        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <defs>
             <linearGradient id={`${uid}-valley`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#324560" />
@@ -538,7 +551,7 @@ export function LandingScene({
       </Layer>
 
       <Layer index={5} setLayer={setLayer} z={6}>
-        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <defs>
             <linearGradient id={`${uid}-ridge`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#d8e4f4" />
@@ -620,7 +633,7 @@ export function LandingScene({
       </Layer>
 
       <Layer index={6} setLayer={setLayer} z={7} className="is-framing">
-        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
             {/* Clear near pine: trunk + stacked branch tiers (repoussoir). */}
             <rect x="8" y="40" width="28" height="620" fill="#0a101c" />
@@ -646,7 +659,7 @@ export function LandingScene({
 
       {showParcel && pack ? (
         <div className="landing-flight-layer" aria-hidden={flight === "idle"}>
-          <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice">
+          <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice}>
             {flight === "idle" ? (
               <g className="landing-flight is-held">
                 <GiftArtInline choice={pack} tag={tag} from={from} x={250} y={280} />
@@ -672,6 +685,7 @@ export function LandingScene({
           ) : null}
         </div>
       ) : null}
+      </div>
     </div>
   )
 }
@@ -815,20 +829,23 @@ function buildFlakes(count: number): Flake[] {
 }
 
 const FLAKES_DESKTOP = buildFlakes(150)
-const FLAKES_MOBILE = buildFlakes(48)
+const FLAKES_MOBILE = buildFlakes(18)
 
 export function Snow() {
   const snowRef = useRef<HTMLDivElement>(null)
   const [flakes, setFlakes] = useState(FLAKES_DESKTOP)
   const [reduceMotion, setReduceMotion] = useState(false)
+  const [lightSnow, setLightSnow] = useState(false)
 
   useEffect(() => {
     const coarse = window.matchMedia("(pointer: coarse)")
     const narrow = window.matchMedia("(max-width: 640px)")
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
     const sync = () => {
+      const light = coarse.matches || narrow.matches
       setReduceMotion(reduce.matches)
-      setFlakes(coarse.matches || narrow.matches ? FLAKES_MOBILE : FLAKES_DESKTOP)
+      setLightSnow(light)
+      setFlakes(light ? FLAKES_MOBILE : FLAKES_DESKTOP)
     }
     sync()
     coarse.addEventListener("change", sync)
@@ -842,7 +859,11 @@ export function Snow() {
   }, [])
 
   useEffect(() => {
-    if (reduceMotion) return
+    // Skip the perpetual wind loop on phones; CSS snow still drifts with a fixed --wind.
+    if (reduceMotion || lightSnow) {
+      document.documentElement.style.setProperty("--wind", "0.35")
+      return () => document.documentElement.style.removeProperty("--wind")
+    }
     const root = document.documentElement
     const target = snowRef.current
     let cancelled = false
@@ -881,7 +902,7 @@ export function Snow() {
       observer?.disconnect()
       root.style.removeProperty("--wind")
     }
-  }, [reduceMotion])
+  }, [reduceMotion, lightSnow])
 
   return (
     <div ref={snowRef} className="snow" aria-hidden="true">
