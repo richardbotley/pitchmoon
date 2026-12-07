@@ -1111,6 +1111,24 @@ main { flex: 1; }
   padding: 7px 6px;
   font-size: 0.82rem;
 }
+.create-card .choice-row.starters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.create-card .choice-row.starters label {
+  flex: unset;
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
 
 .snow {
   pointer-events: none;

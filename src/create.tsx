@@ -20,6 +20,13 @@ const CHOICES: Array<{ id: TemplateChoice; labelKey: MessageKey }> = [
   { id: "blog", labelKey: "template.blog" },
 ]
 
+const IDEA_HINTS: Record<TemplateChoice, MessageKey> = {
+  shop: "brief.ideaHint.shop",
+  portfolio: "brief.ideaHint.portfolio",
+  business: "brief.ideaHint.business",
+  blog: "brief.ideaHint.blog",
+}
+
 const PAPERS = [
   ["pattern", "pack.pattern"],
   ["forest", "pack.forest"],
@@ -303,10 +310,6 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       setError(t("err.ideaShort"))
       return
     }
-    if (!note.trim()) {
-      setError(t("err.addNote"))
-      return
-    }
     setPending(true)
     try {
       const cached = await loadQuestions()
@@ -328,7 +331,27 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   }
 
   function nextAfterQuestions() {
-    setStep(giftCards ? "card" : "package")
+    // Note (and optional gift card) always come after the questions.
+    setStep("card")
+  }
+
+  function selectTemplate(next: TemplateChoice) {
+    const hints = CHOICES.map((choice) => t(IDEA_HINTS[choice.id]))
+    const current = businessIdea.trim()
+    if (!current || hints.includes(current)) {
+      setBusinessIdea(t(IDEA_HINTS[next]))
+    }
+    setTemplate(next)
+    setError("")
+  }
+
+  function continueFromCard() {
+    setError("")
+    if (!note.trim()) {
+      setError(t("err.addNote"))
+      return
+    }
+    setStep("package")
   }
 
   async function copyLink() {
@@ -429,6 +452,23 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     <input type="text" value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder={t("brief.placeholderSender")} />
                   </label>
                 </div>
+                <fieldset className="choices">
+                  <legend>{t("brief.starter")}</legend>
+                  <div className="choice-row starters">
+                    {CHOICES.map((choice) => (
+                      <label key={choice.id}>
+                        <input
+                          type="radio"
+                          name="template"
+                          value={choice.id}
+                          checked={template === choice.id}
+                          onChange={() => selectTemplate(choice.id)}
+                        />
+                        {t(choice.labelKey)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <label className="field">
                   {t("brief.idea")}
                   <textarea
@@ -438,24 +478,9 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     maxLength={600}
                     minLength={IDEA_MIN}
                     required
-                    placeholder={t("brief.placeholderIdea")}
+                    placeholder={t(IDEA_HINTS[template])}
                   />
                 </label>
-                <label className="field">
-                  {t("brief.note")}
-                  <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder={t("brief.placeholderNote")} />
-                </label>
-                <fieldset className="choices">
-                  <legend>{t("brief.starter")}</legend>
-                  <div className="choice-row">
-                    {CHOICES.map((choice) => (
-                      <label key={choice.id}>
-                        <input type="radio" name="template" value={choice.id} checked={template === choice.id} onChange={() => setTemplate(choice.id)} />
-                        {t(choice.labelKey)}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
                 <div className="continue-cue" ref={continueCueRef}>
                   {error ? (
                     <p className="alert is-inline" role="alert">
@@ -519,34 +544,50 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <h1>{t("card.title")}</h1>
               <p className="lede">{t("card.lede")}</p>
               <label className="field">
-                {t("card.label")}
-                <input value={cardLabel} onChange={(event) => setCardLabel(event.target.value)} maxLength={80} placeholder={t("card.placeholderLabel")} />
+                {t("brief.note")}
+                <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder={t("brief.placeholderNote")} />
               </label>
-              <label className="field">
-                {t("card.link")}
-                <input value={cardLink} onChange={(event) => setCardLink(event.target.value)} maxLength={400} placeholder="https://" inputMode="url" />
-              </label>
-              <label className="field">
-                {t("card.code")}
-                <input value={cardCode} onChange={(event) => setCardCode(event.target.value)} maxLength={200} autoComplete="off" />
-              </label>
+              {giftCards ? (
+                <>
+                  <p className="quiet">{t("card.giftOptional")}</p>
+                  <label className="field">
+                    {t("card.label")}
+                    <input value={cardLabel} onChange={(event) => setCardLabel(event.target.value)} maxLength={80} placeholder={t("card.placeholderLabel")} />
+                  </label>
+                  <label className="field">
+                    {t("card.link")}
+                    <input value={cardLink} onChange={(event) => setCardLink(event.target.value)} maxLength={400} placeholder="https://" inputMode="url" />
+                  </label>
+                  <label className="field">
+                    {t("card.code")}
+                    <input value={cardCode} onChange={(event) => setCardCode(event.target.value)} maxLength={200} autoComplete="off" />
+                  </label>
+                </>
+              ) : null}
+              {error ? (
+                <p className="alert is-inline" role="alert">
+                  {error}
+                </p>
+              ) : null}
               <div className="actions">
                 <button className="secondary" type="button" onClick={() => setStep("ask")}>
                   {t("ask.back")}
                 </button>
-                <button
-                  className="secondary"
-                  type="button"
-                  onClick={() => {
-                    setCardLink("")
-                    setCardCode("")
-                    setCardLabel("")
-                    setStep("package")
-                  }}
-                >
-                  {t("ask.skip")}
-                </button>
-                <button className="primary" type="button" onClick={() => setStep("package")}>
+                {giftCards ? (
+                  <button
+                    className="secondary"
+                    type="button"
+                    onClick={() => {
+                      setCardLink("")
+                      setCardCode("")
+                      setCardLabel("")
+                      continueFromCard()
+                    }}
+                  >
+                    {t("card.skipGift")}
+                  </button>
+                ) : null}
+                <button className="primary" type="button" onClick={continueFromCard}>
                   {t("brief.continue")}
                 </button>
               </div>
@@ -582,7 +623,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                 onChange={(balloon) => setPack({ ...pack, balloon })}
               />
               <div className="actions">
-                <button className="secondary" type="button" onClick={() => setStep(giftCards ? "card" : "ask")}>
+                <button className="secondary" type="button" onClick={() => setStep("card")}>
                   {t("ask.back")}
                 </button>
                 <button className="primary" type="button" onClick={() => setStep("send")}>
