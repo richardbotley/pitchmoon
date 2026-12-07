@@ -453,36 +453,38 @@ main { flex: 1; }
 }
 
 .create-below button.secondary,
-.create-panel button.secondary,
-.create-card button.secondary {
+.create-panel button.secondary {
   color: #e8eef8;
   border-color: rgba(180, 198, 228, 0.35);
 }
 
 .create-below a.inline,
-.create-panel a.inline,
-.create-card a.inline {
+.create-panel a.inline {
   color: #e8c98a;
 }
 
 .create-below .layout-switch,
-.create-panel .layout-switch,
-.create-card .layout-switch {
+.create-panel .layout-switch {
   color: rgba(200, 214, 236, 0.75);
 }
 
 .create-below .layout-switch a,
-.create-panel .layout-switch a,
-.create-card .layout-switch a {
+.create-panel .layout-switch a {
   color: #dce6f8;
 }
 
 .create-below .alert,
-.create-panel .alert,
-.create-card .alert {
+.create-panel .alert {
   border-left-color: #c06a72;
   background: rgba(141, 58, 69, 0.28);
   color: #f6e8ea;
+  border-radius: 0 10px 10px 0;
+}
+
+.create-card .alert {
+  border-left-color: var(--berry);
+  background: #f8ecec;
+  color: var(--ink);
   border-radius: 0 10px 10px 0;
 }
 
@@ -1045,14 +1047,15 @@ main { flex: 1; }
   .hero-copy {
     left: 18px;
     right: 18px;
-    top: 88px;
+    top: 96px;
     max-width: none;
   }
   .hero-brand {
-    font-size: clamp(2.1rem, 10vw, 2.8rem);
+    /* Chrome already carries the wordmark; keep hero brand quieter on phones. */
+    font-size: clamp(1.65rem, 7.5vw, 2.1rem);
   }
   .create-below {
-    padding: 36px 16px 96px;
+    padding: 36px 16px 120px;
     color: #e8eef8;
   }
   .create-panel {

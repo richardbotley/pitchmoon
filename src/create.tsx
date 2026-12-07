@@ -237,7 +237,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   useEffect(() => {
     if (layout !== "below") return
     const onScroll = () => {
-      const faded = window.scrollY > Math.min(120, window.innerHeight * 0.18)
+      // Fade early so the hero title never stacks under fixed Pitch Moon + volume chrome.
+      const faded = window.scrollY > 36
       setHeroFaded(faded)
     }
     onScroll()
@@ -389,15 +390,15 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <p className="eyebrow">A festive gift</p>
               <h1>Gift a Dream</h1>
               <p className="lede">Give a gentle push toward a small business or hobby they love, with a website and support to follow their dreams this festive season.</p>
-              <form onSubmit={onBrief}>
+              <form onSubmit={onBrief} noValidate>
                 <div className="name-row">
                   <label className="field">
                     Their name
-                    <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={80} required placeholder="Mai" />
+                    <input type="text" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={80} required placeholder="Mai" />
                   </label>
                   <label className="field">
                     Your name
-                    <input value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder="Richard (optional)" />
+                    <input type="text" value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder="Richard (optional)" />
                   </label>
                 </div>
                 <label className="field">
