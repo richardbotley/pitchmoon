@@ -77,6 +77,13 @@ export function LandingScene({
   const uid = variant === "receive" ? "recv" : "send"
   const moonCx = variant === "receive" ? 200 : 760
   const mirror = variant === "receive"
+  // Shared by the river mask and the near-hill fill so the hard cut stays locked.
+  const nearHillPath =
+    "M520 460 C585 400 650 348 730 340 C800 345 850 372 900 400 C945 422 985 432 1040 438 L1040 520 L500 520 C510 490 520 470 520 460 Z"
+  const riverPath =
+    "M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C620 378 680 376 740 375 C790 374 840 373 890 372"
+  const riverSheen =
+    "M-40 375 C55 360 125 395 200 382 C275 368 325 402 405 388 C470 374 525 396 570 386 C615 379 675 377 735 376 C780 375 835 374 885 373"
   const climbing = flight === "rising"
   const flightClass =
     flight === "rising"
@@ -451,14 +458,22 @@ export function LandingScene({
               <stop offset="0%" stopColor="#324560" />
               <stop offset="100%" stopColor="#7a91b0" />
             </linearGradient>
-            <linearGradient id={`${uid}-river`} x1="0" y1="0" x2="1" y2="0.15">
-              <stop offset="0%" stopColor="#6f86a8" stopOpacity="0.45" />
-              <stop offset="40%" stopColor="#a8bdd8" stopOpacity="0.7" />
-              <stop offset="75%" stopColor="#d0dceb" stopOpacity="0.55" />
-              <stop offset="100%" stopColor="#8fa4c2" stopOpacity="0.25" />
-            </linearGradient>
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            {/* Mask lives in the same mirrored space as the hill so the cut stays aligned. */}
+            <defs>
+              <mask
+                id={`${uid}-river-cut`}
+                maskUnits="userSpaceOnUse"
+                x="-80"
+                y="0"
+                width="1120"
+                height="640"
+              >
+                <rect x="-80" y="0" width="1120" height="640" fill="#fff" />
+                <path d={nearHillPath} fill="#000" />
+              </mask>
+            </defs>
             <path
               d="M-80 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 355 670 345 C730 335 790 350 860 380 C910 400 940 420 1040 435 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-valley)`}
@@ -480,59 +495,74 @@ export function LandingScene({
             <Pine x={660} y={288} h={16} pale shape="bushy" />
             <Pine x={880} y={355} h={24} pale />
             <Pine x={920} y={365} h={30} pale shape="tall" />
-            {/* Valley-floor meander; stays low and ends under the near hill. */}
-            <path
-              className="parallax-river"
-              d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C600 376 620 372 640 370"
-              fill="none"
-              stroke={`url(#${uid}-river)`}
-              strokeWidth="18"
-              strokeLinecap="round"
-            />
-            <path
-              d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C600 376 620 372 640 370"
-              fill="none"
-              stroke="#c5d4e8"
-              strokeWidth="7"
-              strokeLinecap="round"
-              opacity="0.35"
-            />
-            <path
-              d="M-40 375 C55 360 125 395 200 382 C275 368 325 402 405 388 C470 374 525 396 570 386 C595 378 615 374 635 372"
-              fill="none"
-              stroke="#eef4fc"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              opacity="0.28"
-            />
-            <path
-              d="M200 382 C275 368 325 402 405 388 C470 374 525 396 570 386"
-              fill="none"
-              stroke="#c6a15b"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              opacity="0.15"
-            />
-            {/* Mid apron over the river tip so the ridge hides it into the mountains. */}
+            {/* Opaque valley-floor meander; masked so the near hill hard-cuts the tip. */}
+            <g mask={`url(#${uid}-river-cut)`}>
+              <path
+                className="parallax-river"
+                d={riverPath}
+                fill="none"
+                stroke="#9eb4d0"
+                strokeWidth="20"
+                strokeLinecap="round"
+              />
+              <path
+                d={riverPath}
+                fill="none"
+                stroke="#c5d4e8"
+                strokeWidth="10"
+                strokeLinecap="round"
+              />
+              <path
+                d={riverSheen}
+                fill="none"
+                stroke="#e8f0fc"
+                strokeWidth="3"
+                strokeLinecap="round"
+                opacity="0.85"
+              />
+              <path
+                d="M200 382 C275 368 325 402 405 388 C470 374 525 396 570 386 C615 379 670 377 720 376"
+                fill="none"
+                stroke="#d7e2f2"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                opacity="0.55"
+              />
+            </g>
+            {/* Mid apron over the buried river tip so the ridge hides it into the mountains. */}
             <path
               d="M560 335 L620 295 L700 305 L780 298 L850 325 L880 350 L820 358 L720 355 L640 360 L580 350 Z"
               fill="#1f2f4a"
               opacity="0.95"
             />
-            {/* Near hill: lower, flatter ridge; covers the river tip. */}
+            {/* Near hill: paints over the masked river cut. */}
+            <path d={nearHillPath} fill="#2f425a" />
+            {/* Cooler mid-tone snow on the near hill (a step back from foreground white). */}
             <path
-              d="M560 445 C620 390 680 355 740 345 C800 350 850 372 900 400 C945 422 985 432 1040 438 L1040 520 L540 510 C550 480 560 455 560 445 Z"
-              fill="#2f425a"
-            />
-            <path
-              d="M700 355 C750 348 800 352 840 368"
+              d="M620 400 C670 365 720 348 780 345 C820 348 860 362 895 385"
               fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="2.4"
+              stroke="#d5e2f4"
+              strokeWidth="4"
               strokeLinecap="round"
-              opacity="0.22"
+              opacity="0.55"
             />
-            {/* Near-bank / mid pines (bases south of the river; may obscure water). */}
+            <path
+              d="M700 352 C745 346 790 350 835 365"
+              fill="none"
+              stroke="#d5e2f4"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              opacity="0.42"
+            />
+            <path
+              d="M760 368 C790 360 820 365 848 378"
+              fill="none"
+              stroke="#c8d7ec"
+              strokeWidth="2"
+              strokeLinecap="round"
+              opacity="0.35"
+            />
+            {/* Near-bank / mid pines (bases south of the river; clear of the water). */}
             <Pine x={25} y={400} h={34} shape="tall" />
             <Pine x={55} y={418} h={26} shape="bushy" />
             <Pine x={95} y={405} h={42} />
@@ -545,20 +575,20 @@ export function LandingScene({
             <Pine x={395} y={420} h={26} shape="tall" />
             <Pine x={440} y={410} h={36} shape="bushy" />
             <Pine x={485} y={425} h={24} />
-            <Pine x={525} y={400} h={32} shape="tall" />
-            <Pine x={565} y={385} h={28} />
-            <Pine x={605} y={370} h={22} shape="bushy" />
-            <Pine x={645} y={355} h={26} shape="tall" />
-            <Pine x={680} y={340} h={18} />
-            <Pine x={720} y={330} h={20} shape="bushy" />
-            <Pine x={760} y={345} h={24} />
+            <Pine x={525} y={408} h={32} shape="tall" />
+            <Pine x={565} y={402} h={28} />
+            <Pine x={605} y={398} h={22} shape="bushy" />
+            <Pine x={645} y={392} h={26} shape="tall" />
+            <Pine x={680} y={388} h={18} />
+            <Pine x={720} y={385} h={20} shape="bushy" />
+            <Pine x={760} y={390} h={24} />
             <Pine x={845} y={415} h={40} shape="tall" />
             <Pine x={885} y={428} h={32} shape="bushy" />
             <Pine x={925} y={412} h={46} />
             <Pine x={80} y={435} h={16} shape="bushy" />
             <Pine x={250} y={438} h={18} />
             <Pine x={420} y={432} h={15} shape="tall" />
-            <Pine x={560} y={408} h={16} shape="bushy" />
+            <Pine x={560} y={418} h={16} shape="bushy" />
           </g>
         </svg>
       </Layer>
@@ -648,24 +678,29 @@ export function LandingScene({
       <Layer index={6} setLayer={setLayer} z={7} className="is-framing">
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
-            {/* Clear near pine: trunk + stacked branch tiers (repoussoir). */}
-            <rect x="8" y="40" width="28" height="620" fill="#0a101c" />
-            <rect x="14" y="80" width="14" height="560" fill="#121c30" />
-            <path d="M22 20 L78 95 L55 95 L95 155 L60 155 L110 220 L58 220 L100 290 L52 290 L22 200 Z" fill="#0c1422" />
-            <path d="M22 160 L70 230 L50 230 L88 295 L48 295 L22 250 Z" fill="#101828" />
-            <path d="M22 250 L85 330 L58 330 L105 400 L55 400 L22 345 Z" fill="#0c1422" />
-            <path d="M22 340 L75 415 L52 415 L92 475 L48 475 L22 420 Z" fill="#101828" />
-            <path d="M22 450 L68 515 L50 515 L82 565 L46 565 L22 520 Z" fill="#0c1422" />
-            {/* Needle ticks on outer branch tips */}
-            <path
-              d="M95 155 L112 148 M95 155 L110 162 M110 220 L128 212 M110 220 L126 228 M105 400 L122 392 M105 400 L120 408"
-              fill="none"
-              stroke="#1a2740"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <path d="M18 55 L42 78 L30 78 Z" fill="#151f32" />
-            <path d="M16 120 L48 148 L28 148 Z" fill="#151f32" />
+            {/* Clear near pine: trunk + stacked branch tiers (repoussoir), shifted in-frame. */}
+            <g transform="translate(58 0)">
+              <rect x="8" y="40" width="28" height="620" fill="#0a101c" />
+              <rect x="14" y="80" width="14" height="560" fill="#121c30" />
+              <path d="M22 20 L78 95 L55 95 L95 155 L60 155 L110 220 L58 220 L100 290 L52 290 L22 200 Z" fill="#0c1422" />
+              <path d="M22 160 L70 230 L50 230 L88 295 L48 295 L22 250 Z" fill="#101828" />
+              <path d="M22 250 L85 330 L58 330 L105 400 L55 400 L22 345 Z" fill="#0c1422" />
+              <path d="M22 340 L75 415 L52 415 L92 475 L48 475 L22 420 Z" fill="#101828" />
+              <path d="M22 450 L68 515 L50 515 L82 565 L46 565 L22 520 Z" fill="#0c1422" />
+              {/* Extra outer tiers so more branch mass reads inside the frame. */}
+              <path d="M58 220 L125 275 L95 275 L140 335 L90 335 L58 290 Z" fill="#0c1422" />
+              <path d="M55 400 L130 455 L98 455 L148 515 L92 515 L55 470 Z" fill="#101828" />
+              {/* Needle ticks on outer branch tips */}
+              <path
+                d="M95 155 L112 148 M95 155 L110 162 M110 220 L128 212 M110 220 L126 228 M125 275 L142 268 M125 275 L140 282 M105 400 L122 392 M105 400 L120 408 M140 335 L158 328 M140 335 L156 342 M148 515 L166 508 M148 515 L164 522"
+                fill="none"
+                stroke="#1a2740"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+              <path d="M18 55 L42 78 L30 78 Z" fill="#151f32" />
+              <path d="M16 120 L48 148 L28 148 Z" fill="#151f32" />
+            </g>
           </g>
         </svg>
       </Layer>
@@ -959,41 +994,49 @@ export function Snow() {
 }
 
 function FoxSilhouette() {
-  // Upright alert fox facing slightly right (toward river / moon on send).
+  // Straighter sitting fox, alert, facing slightly right (toward river / moon on send).
   return (
-    <g className="parallax-fox" transform="translate(188 432)">
-      <ellipse cx="42" cy="78" rx="28" ry="10" fill="#dfe8f6" opacity="0.5" />
+    <g className="parallax-fox" transform="translate(198 418)">
+      <ellipse cx="36" cy="92" rx="26" ry="9" fill="#dfe8f6" opacity="0.5" />
+      {/* Body upright on haunches */}
       <path
-        d="M28 72 C18 58 16 40 24 28 C28 22 34 20 40 24 C46 18 54 18 58 26 C66 30 70 42 66 56 C62 68 52 76 40 78 C34 78 30 76 28 72 Z"
+        d="M22 88 C18 70 20 52 28 40 C34 32 44 30 52 36 C60 42 64 56 60 72 C56 84 46 92 34 94 C28 94 24 92 22 88 Z"
         fill="#1a2438"
       />
-      <path d="M24 28 L18 12 L32 24 Z" fill="#1a2438" />
-      <path d="M54 26 L62 10 L48 24 Z" fill="#1a2438" />
-      <path d="M20 14 L24 22" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
-      <path d="M58 12 L54 22" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
-      <ellipse cx="36" cy="40" rx="3" ry="2.2" fill="#c9d6ef" opacity="0.35" />
+      {/* Head higher on the shoulders */}
       <path
-        d="M26 70 C8 78 -6 70 -10 52 C-12 42 -2 40 6 48 C14 56 20 64 28 70 Z"
+        d="M30 42 C28 30 32 20 42 16 C50 14 58 18 60 28 C62 36 56 44 48 46 C40 48 32 46 30 42 Z"
+        fill="#1a2438"
+      />
+      <path d="M34 22 L28 4 L42 18 Z" fill="#1a2438" />
+      <path d="M52 18 L62 2 L48 20 Z" fill="#1a2438" />
+      <path d="M30 8 L34 18" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+      <path d="M58 6 L52 18" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+      <ellipse cx="40" cy="28" rx="2.6" ry="2" fill="#c9d6ef" opacity="0.4" />
+      <path
+        d="M48 30 C54 26 62 30 64 38"
+        fill="none"
+        stroke="#e8f0ff"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+      {/* Tail sweeping back, not curled into a sleep pile */}
+      <path
+        d="M24 78 C8 82 -8 72 -12 54 C-14 44 -4 42 4 50 C12 58 18 68 26 76 Z"
         fill="#1a2438"
       />
       <path
-        d="M-8 54 C-14 48 -4 40 2 46"
+        d="M-10 58 C-16 50 -4 42 4 48"
         fill="none"
         stroke="#e8f0ff"
         strokeWidth="1.8"
         strokeLinecap="round"
         opacity="0.4"
       />
-      <path
-        d="M40 24 C48 20 58 28 62 38 C64 46 58 52 52 48"
-        fill="none"
-        stroke="#e8f0ff"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        opacity="0.45"
-      />
-      <path d="M48 56 L58 72 L52 74 L44 62 Z" fill="#1a2438" />
-      <path d="M34 58 L30 76 L36 76 L40 60 Z" fill="#1a2438" />
+      {/* Vertical legs under the body */}
+      <path d="M30 78 L28 96 L34 96 L36 80 Z" fill="#1a2438" />
+      <path d="M42 76 L44 96 L50 96 L48 78 Z" fill="#1a2438" />
     </g>
   )
 }
