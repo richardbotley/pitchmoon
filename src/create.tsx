@@ -8,7 +8,7 @@ import { LandingScene, Snow } from "./landing-art.tsx"
 import { translateQuestion } from "./messages.ts"
 import { Shell } from "./shell.tsx"
 import type { ColourId, PackageChoice, PaperId } from "./server/package.ts"
-import type { GiftResponse, TemplateChoice, TemplateId } from "./types.ts"
+import type { GiftResponse, TemplateId } from "./types.ts"
 import "./styles.css"
 
 type CreateLayout = "below" | "overlay"
