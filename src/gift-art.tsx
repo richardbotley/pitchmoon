@@ -1,20 +1,19 @@
 import { useId } from "react"
-import type { PackageChoice, PaperId, ColourId } from "./server/package.ts"
+import { resolveBalloonColour, type PackageChoice, type PaperId, type ColourId } from "./server/package.ts"
 
 const INK = "#1c241f"
-const IVORY = "#f4e8d0"
+const IVORY_PAPER = "#f4e8d0"
 const FOREST = "#1b3a2f"
 const BERRY = "#8d3a45"
 const GOLD = "#c6a15b"
 const CREAM = "#f3eee4"
 const COPPER = "#a3482d"
-const PLUM = "#6e3a4c"
-const SLATE = "#3e4c59"
+const IVORY = "#f6f1e7"
 
 const PAPER: Record<string, string> = {
-  pattern: IVORY,
-  printed: IVORY,
-  cream: IVORY,
+  pattern: IVORY_PAPER,
+  printed: IVORY_PAPER,
+  cream: IVORY_PAPER,
   forest: FOREST,
   berry: BERRY,
   gold: "#e4c36a",
@@ -26,19 +25,22 @@ const TONE: Record<string, string> = {
   cream: CREAM,
   forest: FOREST,
   copper: COPPER,
-  ink: INK,
-  plum: PLUM,
-  slate: SLATE,
+  ivory: IVORY,
+  // Legacy balloon aliases → Sprint 4 fills.
+  ink: BERRY,
+  plum: GOLD,
+  slate: IVORY,
 }
 
 type ArtProps = {
   choice: PackageChoice
   tag?: string
+  from?: string
 }
 
 export function PaperSwatch({ paper }: { paper: PaperId | string }) {
   const id = useId().replace(/:/g, "")
-  const fill = PAPER[paper] ?? IVORY
+  const fill = PAPER[paper] ?? IVORY_PAPER
   const wrap =
     paper === "forest" ? `url(#${id}-forest)` : paper === "berry" ? `url(#${id}-berry)` : `url(#${id}-dots)`
   return (
@@ -64,7 +66,7 @@ export function RibbonSwatch({ ribbon }: { ribbon: ColourId | string }) {
 }
 
 export function BalloonSwatch({ balloon }: { balloon: ColourId | string }) {
-  const tone = TONE[balloon] ?? INK
+  const tone = TONE[resolveBalloonColour(balloon)] ?? BERRY
   return (
     <svg className="part-swatch" viewBox="0 0 56 40" aria-hidden="true">
       <ellipse cx="28" cy="16" rx="14" ry="16" fill={tone} stroke={INK} strokeWidth="1.5" />
@@ -74,23 +76,23 @@ export function BalloonSwatch({ balloon }: { balloon: ColourId | string }) {
   )
 }
 
-export function GiftArt({ choice, tag = "" }: ArtProps) {
+export function GiftArt({ choice, tag = "", from = "" }: ArtProps) {
   const id = useId().replace(/:/g, "")
   return (
     <svg className="gift-art" viewBox="0 0 120 156" role="img" aria-label="Wrapped parcel">
       <ArtDefs id={id} />
-      <ArtShapes id={id} choice={choice} tag={tag} />
+      <ArtShapes id={id} choice={choice} tag={tag} from={from} />
     </svg>
   )
 }
 
 /** Nested into the landing scene SVG so the flight animation can move it. */
-export function GiftArtInline({ choice, tag = "", x, y }: ArtProps & { x: number; y: number }) {
+export function GiftArtInline({ choice, tag = "", from = "", x, y }: ArtProps & { x: number; y: number }) {
   const id = useId().replace(/:/g, "")
   return (
     <svg x={x} y={y} width="188" height="244" viewBox="0 0 120 156" overflow="visible">
       <ArtDefs id={id} />
-      <ArtShapes id={id} choice={choice} tag={tag} />
+      <ArtShapes id={id} choice={choice} tag={tag} from={from} />
     </svg>
   )
 }
@@ -102,7 +104,7 @@ function ArtDefs({ id }: { id: string }) {
         <feDropShadow dx="0" dy="2" stdDeviation="1.5" floodColor="#10241c" floodOpacity="0.22" />
       </filter>
       <pattern id={`${id}-dots`} width="10" height="10" patternUnits="userSpaceOnUse">
-        <rect width="10" height="10" fill={IVORY} />
+        <rect width="10" height="10" fill={IVORY_PAPER} />
         <circle cx="3" cy="3" r="1.15" fill="#6b3a1f" />
       </pattern>
       <pattern id={`${id}-forest`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
@@ -117,21 +119,22 @@ function ArtDefs({ id }: { id: string }) {
   )
 }
 
-function ArtShapes({ id, choice, tag }: { id: string; choice: PackageChoice; tag: string }) {
-  const paper = PAPER[choice.paper] ?? IVORY
+function ArtShapes({ id, choice, tag, from }: { id: string; choice: PackageChoice; tag: string; from: string }) {
+  const paper = PAPER[choice.paper] ?? IVORY_PAPER
   const ribbon = TONE[choice.ribbon] ?? GOLD
-  const balloon = TONE[choice.balloon] ?? INK
+  const balloon = TONE[resolveBalloonColour(choice.balloon)] ?? BERRY
   const wrap =
     choice.paper === "forest" ? `url(#${id}-forest)` : choice.paper === "berry" ? `url(#${id}-berry)` : `url(#${id}-dots)`
   const label = tag.trim().slice(0, 10)
+  const sender = from.trim().slice(0, 12)
   return (
     <g className="gift-parts">
-      <g filter={`url(#${id}-shade)`}>
+      <g className="balloon-sway" filter={`url(#${id}-shade)`}>
         <ellipse cx="58" cy="36" rx="24" ry="30" fill={balloon} stroke={INK} strokeWidth="1.5" />
-        <path d="M46 30 C50 18 66 16 72 30" fill="none" stroke={IVORY} strokeWidth="2" strokeLinecap="round" opacity="0.9" />
+        <path d="M46 30 C50 18 66 16 72 30" fill="none" stroke={IVORY} strokeWidth="2" strokeLinecap="round" opacity="0.95" />
         <path d="M50 64 L58 72 L66 64 Z" fill={balloon} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M58 72 C64 96 46 108 52 124" fill="none" stroke={INK} strokeWidth="1.5" strokeLinecap="round" />
       </g>
-      <path d="M58 72 C64 96 46 108 52 124" fill="none" stroke={INK} strokeWidth="1.5" strokeLinecap="round" />
       <g filter={`url(#${id}-shade)`}>
         <rect x="22" y="108" width="76" height="40" rx="3" fill={paper} stroke={INK} strokeWidth="1.5" />
         <rect x="22" y="108" width="76" height="40" rx="3" fill={wrap} />
@@ -145,12 +148,17 @@ function ArtShapes({ id, choice, tag }: { id: string; choice: PackageChoice; tag
           <rect x="0" y="0" width="28" height="34" rx="2" fill={IVORY} stroke={INK} strokeWidth="1.5" />
           <circle cx="14" cy="6" r="2" fill="none" stroke={INK} strokeWidth="1.2" />
           {label ? (
-            <text x="14" y="22" textAnchor="middle" fill={INK} fontSize="6.5" fontFamily="Georgia, serif">
+            <text x="14" y={sender ? 18 : 22} textAnchor="middle" fill={INK} fontSize="6.5" fontFamily="Georgia, serif">
               {label}
             </text>
           ) : (
             <path d="M6 18 H22 M6 23 H18" stroke={INK} strokeWidth="1" strokeLinecap="round" />
           )}
+          {sender ? (
+            <text x="14" y="26" textAnchor="middle" fill={INK} fontSize="4.5" fontFamily="Georgia, serif" opacity="0.8">
+              {`from ${sender}`}
+            </text>
+          ) : null}
         </g>
       </g>
     </g>

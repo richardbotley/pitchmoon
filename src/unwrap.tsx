@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react"
 import { createRoot } from "react-dom/client"
-import { AudioDock, readAudioPrefs, writeAudioPrefs } from "./audio-dock.tsx"
+import { AudioDock, useAmbientAudio } from "./audio-dock.tsx"
+import { GiftArt } from "./gift-art.tsx"
 import { LandingScene, Snow } from "./landing-art.tsx"
 import { parsePackage } from "./server/package.ts"
 import { Shell } from "./shell.tsx"
@@ -21,18 +22,14 @@ function UnwrapPage() {
   const [error, setError] = useState("")
   const [phase, setPhase] = useState<Phase>("wrapped")
   const [claimNote, setClaimNote] = useState("")
-  const [musicOn, setMusicOn] = useState(true)
-  const [volume, setVolume] = useState(0.7)
   const [narrow, setNarrow] = useState(false)
+  const [balloonPopped, setBalloonPopped] = useState(false)
   const unwrapSound = useRef<HTMLAudioElement | null>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
-  const musicSound = useRef<HTMLAudioElement | null>(null)
-  const windSound = useRef<HTMLAudioElement | null>(null)
+  const starSound = useRef<HTMLAudioElement | null>(null)
+  const ambient = useAmbientAudio({ enabled: phase !== "open" })
 
   useEffect(() => {
-    const prefs = readAudioPrefs()
-    setMusicOn(prefs.musicOn)
-    setVolume(prefs.volume)
     const media = window.matchMedia("(max-width: 640px)")
     const sync = () => setNarrow(media.matches)
     sync()
@@ -41,32 +38,10 @@ function UnwrapPage() {
   }, [])
 
   useEffect(() => {
-    writeAudioPrefs(musicOn, volume)
-  }, [musicOn, volume])
-
-  useEffect(() => {
-    const music = musicSound.current
-    const wind = windSound.current
-    if (!music || !wind) return
-    music.loop = true
-    music.volume = 0.32 * volume
-    wind.loop = true
-    wind.volume = 0.4 * volume
-    if (unwrapSound.current) unwrapSound.current.volume = volume
-    if (riseSound.current) riseSound.current.volume = volume
-    if (!musicOn || phase === "open") {
-      music.pause()
-      wind.pause()
-      return
-    }
-    // Music stays through opening and landed.
-    void music.play().catch(() => undefined)
-    void wind.play().catch(() => undefined)
-    return () => {
-      music.pause()
-      wind.pause()
-    }
-  }, [musicOn, volume, phase])
+    if (unwrapSound.current) unwrapSound.current.volume = ambient.volume
+    if (riseSound.current) riseSound.current.volume = ambient.volume
+    if (starSound.current) starSound.current.volume = ambient.volume
+  }, [ambient.volume])
 
   useEffect(() => {
     if (!id) {
@@ -114,7 +89,7 @@ function UnwrapPage() {
   }, [id])
 
   function play(audio: HTMLAudioElement | null) {
-    if (volume <= 0 || !audio) return
+    if (ambient.volume <= 0 || !audio) return
     audio.currentTime = 0
     void audio.play().catch(() => undefined)
   }
@@ -128,6 +103,13 @@ function UnwrapPage() {
 
   function openGift() {
     setPhase("open")
+  }
+
+  function popBalloon() {
+    if (phase !== "landed" || balloonPopped) return
+    setBalloonPopped(true)
+    play(starSound.current)
+    window.setTimeout(() => setBalloonPopped(false), 2000)
   }
 
   async function onClaim(event: MouseEvent<HTMLAnchorElement>) {
@@ -158,23 +140,21 @@ function UnwrapPage() {
     )
   }
 
+  const pack = gift ? parsePackage(gift.gift.packageChoice, 1) : null
+
   return (
     <Shell wide create>
       <audio ref={unwrapSound} src="/sounds/moon-jingle.ogg" preload="none" />
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
-      <audio ref={musicSound} src="/sounds/moonlit-tinsel.mp3" preload="none" loop />
-      <audio ref={windSound} src="/sounds/wind.mp3" preload="none" loop />
+      <audio ref={starSound} src="/sounds/star.mp3" preload="none" />
+      <audio ref={ambient.musicRef} src="/sounds/moonlit-tinsel.mp3" preload="none" loop />
+      <audio ref={ambient.windRef} src="/sounds/wind.mp3" preload="none" loop />
       <div className="create-scene is-overlay">
         <div className="create-sky">
           <LandingScene variant="receive" parallax="pointer" />
         </div>
         <Snow />
-        <AudioDock
-          musicOn={musicOn}
-          volume={volume}
-          onMusic={() => setMusicOn((value) => !value)}
-          onVolume={setVolume}
-        />
+        <AudioDock {...ambient.dock} />
         <div className="create-card">
           {!gift && !error ? <p className="quiet">Loading the gift.</p> : null}
           {error ? (
@@ -188,6 +168,7 @@ function UnwrapPage() {
           {gift ? (
             <>
               <p className="eyebrow">For {gift.gift.recipientName}</p>
+              {gift.gift.senderName ? <p className="quiet gift-from">from {gift.gift.senderName}</p> : null}
               <h1>
                 {phase === "landed"
                   ? "It has landed"
@@ -202,6 +183,25 @@ function UnwrapPage() {
                     ? "Their page is still being prepared."
                     : "A winter gift is waiting under the moon."}
               </p>
+              {phase === "landed" && pack ? (
+                <div className={`parcel-preview${balloonPopped ? " is-popped" : ""}`}>
+                  <button
+                    className="balloon-pop"
+                    type="button"
+                    aria-label="Pop the balloon"
+                    onClick={popBalloon}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault()
+                        popBalloon()
+                      }
+                    }}
+                  >
+                    <GiftArt choice={pack} tag={gift.gift.recipientName} from={gift.gift.senderName} />
+                    {balloonPopped ? <span className="balloon-confetti" aria-hidden="true" /> : null}
+                  </button>
+                </div>
+              ) : null}
               {phase === "landed" ? (
                 <p className="quiet">Take a breath. The gift page is one click away.</p>
               ) : gift.gift.status === "building" ? (
