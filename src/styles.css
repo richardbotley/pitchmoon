@@ -384,6 +384,7 @@ main { flex: 1; }
 }
 
 .audio-icon {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -401,6 +402,43 @@ main { flex: 1; }
 
 .audio-icon[aria-pressed="true"] {
   opacity: 1;
+}
+
+.audio-icon::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 40;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(243, 238, 228, 0.22);
+  background: rgba(9, 13, 22, 0.94);
+  color: #f6f1e7;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 120ms ease 0s;
+}
+
+.audio-icon:hover::after,
+.audio-icon:focus-visible::after {
+  opacity: 1;
+  transition-delay: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-icon::after {
+    transition: none;
+  }
+  .audio-icon:hover::after,
+  .audio-icon:focus-visible::after {
+    transition-delay: 0s;
+  }
 }
 
 .audio-volume {
@@ -1293,6 +1331,24 @@ main { flex: 1; }
 }
 
 @media (max-width: 640px) {
+  .scene-chrome {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    gap: 8px;
+  }
+  .scene-wordmark {
+    box-sizing: border-box;
+    min-height: 40px;
+    gap: 6px;
+    padding: 4px 8px 4px 4px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+  }
+  .scene-wordmark .logo {
+    width: 22px;
+    height: 22px;
+  }
   .top-right-chrome {
     top: 10px;
     right: 10px;

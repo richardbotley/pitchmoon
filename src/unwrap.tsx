@@ -435,12 +435,12 @@ function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
         <>
           <ul>
             <li>
-              <strong>{t("how.server")}</strong>
-              <span>{t("how.serverBody")}</span>
-            </li>
-            <li>
               <strong>{t("how.runner")}</strong>
               <span>{primitives?.agentRunner ? t("how.runnerYes") : t("how.runnerNo")}</span>
+            </li>
+            <li>
+              <strong>{t("how.server")}</strong>
+              <span>{t("how.serverBody")}</span>
             </li>
             {gateway ? (
               <li>
