@@ -388,10 +388,11 @@ describe("deploy links and site url", () => {
     }
   })
 
-  it("uses SITE_URL when it is set", () => {
+  it("prefers an https request origin over SITE_URL", () => {
     saveEnv()
-    process.env.SITE_URL = "https://pitchmoon.com/"
-    assert.equal(resolveSiteUrl("http://localhost:8888"), "https://pitchmoon.com")
+    process.env.SITE_URL = "https://pitchmoon-2883c1.netlify.app/"
+    assert.equal(resolveSiteUrl("https://pitchmoon.com"), "https://pitchmoon.com")
+    assert.equal(resolveSiteUrl("http://localhost:8888"), "https://pitchmoon-2883c1.netlify.app")
     delete process.env.SITE_URL
     assert.equal(resolveSiteUrl("http://localhost:8888/"), "http://localhost:8888")
   })

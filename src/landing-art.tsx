@@ -267,17 +267,34 @@ export function LandingScene({
     }
   }
 
+  function steerFromPointer(event: ReactPointerEvent<HTMLButtonElement>) {
+    const coarse = window.matchMedia("(pointer: coarse)").matches
+    if (coarse) {
+      const rect = event.currentTarget.getBoundingClientRect()
+      if (rect.width <= 0) {
+        pointerSteer.current = 0
+        return
+      }
+      const x = (event.clientX - rect.left) / rect.width
+      // Map finger X across the hit box: left = -2.8, center = 0, right = 2.8.
+      pointerSteer.current = Math.max(-2.8, Math.min(2.8, (x - 0.5) * 5.6))
+      return
+    }
+    if (pointerOrigin.current == null) return
+    const delta = event.clientX - pointerOrigin.current
+    pointerSteer.current = Math.max(-2.8, Math.min(2.8, delta / 48))
+  }
+
   function onSteerPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (!climbing || reduceMotion) return
     pointerOrigin.current = event.clientX
-    pointerSteer.current = 0
+    steerFromPointer(event)
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
   function onSteerPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
     if (pointerOrigin.current == null) return
-    const delta = event.clientX - pointerOrigin.current
-    pointerSteer.current = Math.max(-2.8, Math.min(2.8, delta / 48))
+    steerFromPointer(event)
   }
 
   function onSteerPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {

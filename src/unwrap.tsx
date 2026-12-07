@@ -278,7 +278,7 @@ function Opened({
       </aside>
       <HowThisWasMade gift={gift.gift} />
       <div className="opened-site">
-        <p className="eyebrow opened-kicker">{ready ? "Unwrapped" : building ? "Almost ready" : "A starter"}</p>
+        <p className="eyebrow opened-kicker">{ready ? "Website Gift Unwrapped" : building ? "Almost ready" : "A starter"}</p>
         <h1>{ready ? gift.gift.businessName : building ? "Preparing their page" : "A starter page"}</h1>
         {ready && gift.gift.tagline ? <p className="lede">{gift.gift.tagline}</p> : null}
         {building ? (
@@ -399,6 +399,15 @@ function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
               <strong>Blobs</strong>
               <span>Stored the gift record so this link keeps working.</span>
             </li>
+            {primitives?.domains ? (
+              <li>
+                <strong>Domains</strong>
+                <span>
+                  Checked which name ideas looked free, with DNS and registry lookup from Netlify Server, and cached the
+                  answers in Blobs.
+                </span>
+              </li>
+            ) : null}
             {duration ? (
               <li>
                 <strong>Build time</strong>

@@ -166,22 +166,20 @@ main { flex: 1; }
 }
 
 .hire-me {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid rgba(36, 21, 14, 0.28);
-  border-radius: 8px;
-  color: var(--ink);
+  display: inline;
+  color: var(--berry);
   font-size: 0.8rem;
-  text-decoration: none;
-  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 0;
 }
 
 .hire-me:hover,
 .hire-me:focus-visible {
-  border-color: rgba(36, 21, 14, 0.55);
+  color: var(--ink);
 }
 
 .scene-main {
@@ -716,8 +714,13 @@ main { flex: 1; }
   border: 0;
   padding: 0;
   margin: 0;
-  background: transparent;
+  /* Near-invisible fill so iOS still treats the control as hittable. */
+  background: rgba(255, 255, 255, 0.01);
   cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .sky-hit:disabled {
