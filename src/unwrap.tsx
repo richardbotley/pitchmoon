@@ -14,14 +14,6 @@ function giftIdFromPath(): string {
   return parts[0] === "g" ? (parts[1] ?? "") : ""
 }
 
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
-}
-
-function isNarrow(): boolean {
-  return window.matchMedia("(max-width: 640px)").matches
-}
-
 function UnwrapPage() {
   const id = giftIdFromPath()
   const [gift, setGift] = useState<GiftResponse | null>(null)
@@ -128,16 +120,9 @@ function UnwrapPage() {
 
   function unwrap() {
     if (phase !== "wrapped") return
-    const reduce = prefersReducedMotion()
-    const narrow = isNarrow()
     play(unwrapSound.current)
-    if (reduce || narrow) {
-      setPhase("landed")
-      return
-    }
-    setPhase("opening")
-    window.setTimeout(() => play(riseSound.current), 280)
-    window.setTimeout(() => setPhase("landed"), 3400)
+    // Atmosphere scene only this pass - no moon-fall flight.
+    setPhase("landed")
   }
 
   function openGift() {
@@ -162,17 +147,6 @@ function UnwrapPage() {
     if (!opened) window.location.assign(target)
   }
 
-  const pack = gift ? parsePackage(gift.gift.packageChoice, 1) : null
-  // Settled at the moon; opening falls toward the fox; landed holds the final pose.
-  const flight =
-    phase === "opening"
-      ? "descending"
-      : phase === "landed"
-        ? "landed"
-        : phase === "wrapped" && pack
-          ? "settled"
-          : "idle"
-
   if (phase === "open" && gift) {
     return (
       <Shell wide>
@@ -189,17 +163,9 @@ function UnwrapPage() {
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
       <audio ref={musicSound} src="/sounds/moonlit-tinsel.mp3" preload="none" loop />
       <audio ref={windSound} src="/sounds/wind.mp3" preload="none" loop />
-      <div className="create-scene">
+      <div className="create-scene is-overlay">
         <div className="create-sky">
-          <LandingScene
-            variant="receive"
-            flight={flight}
-            pack={pack}
-            showParcel={(phase === "opening" || phase === "wrapped" || phase === "landed") && Boolean(pack)}
-            soundOn={volume > 0}
-            volume={volume}
-            tag={gift?.gift.recipientName ?? ""}
-          />
+          <LandingScene variant="receive" parallax="pointer" />
         </div>
         <Snow />
         <AudioDock
@@ -243,7 +209,7 @@ function UnwrapPage() {
                 <p className="quiet">
                   {narrow
                     ? "The winter sky sits behind this card. Unwrap when you are ready."
-                    : "Watch the sky. The parcel floats down from the moon."}
+                    : "A moonlit valley waits behind this card. Unwrap when you are ready."}
                 </p>
               )}
               <div className="actions">

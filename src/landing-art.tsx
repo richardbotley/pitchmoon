@@ -1,52 +1,34 @@
-import { useEffect, useRef, useState } from "react"
-import { GiftArtInline } from "./gift-art.tsx"
-import type { PackageChoice } from "./server/package.ts"
+import { useEffect, useRef, type ReactNode } from "react"
 
-export type SceneFlight = "idle" | "rising" | "descending" | "settled" | "landed"
+export type ParallaxMode = "scroll+pointer" | "pointer" | "off"
 
 type LandingSceneProps = {
   variant?: "send" | "receive"
-  flight?: SceneFlight
-  pack?: PackageChoice | null
-  showParcel?: boolean
-  soundOn?: boolean
-  volume?: number
-  tag?: string
-  onSpiritJoin?: () => void
+  parallax?: ParallaxMode
+  className?: string
 }
 
-/** Moon disc in normalized scene coords (fraction of width / height). */
-const MOON = {
-  send: { x: 760 / 960, y: 150 / 640, r: 124 / 960 },
-  receive: { x: 200 / 960, y: 150 / 640, r: 124 / 960 },
-} as const
+const SPEEDS = [0, 0.05, 0.15, 0.3, 0.5, 0.8, 1.1] as const
+const MOUSE_MAX = 28
+const SCROLL_FACTOR = 0.22
 
-const SPIRIT_SPOTS = [
-  { cx: 430, cy: 340 },
-  { cx: 500, cy: 285 },
-  { cx: 570, cy: 230 },
-  { cx: 640, cy: 175 },
-] as const
-
-/** Drawn stars: hit radius about 2% of width. */
-const STARS: Array<{ cx: number; cy: number; r: number }> = [
-  { cx: 70, cy: 80, r: 1.4 },
-  { cx: 140, cy: 140, r: 1 },
-  { cx: 220, cy: 60, r: 1.2 },
-  { cx: 300, cy: 120, r: 0.9 },
-  { cx: 380, cy: 40, r: 1.3 },
-  { cx: 460, cy: 100, r: 0.8 },
-  { cx: 520, cy: 70, r: 1.1 },
-  { cx: 90, cy: 200, r: 0.9 },
-  { cx: 250, cy: 180, r: 1 },
-  { cx: 880, cy: 90, r: 1.2 },
-  { cx: 840, cy: 150, r: 0.9 },
-  { cx: 910, cy: 200, r: 1.1 },
-  { cx: 600, cy: 50, r: 0.8 },
-  { cx: 680, cy: 110, r: 1 },
+const STARS: Array<{ cx: number; cy: number; r: number; delay: number }> = [
+  { cx: 48, cy: 72, r: 1.2, delay: 0 },
+  { cx: 110, cy: 130, r: 0.9, delay: 0.4 },
+  { cx: 180, cy: 48, r: 1.1, delay: 1.1 },
+  { cx: 250, cy: 110, r: 0.8, delay: 0.7 },
+  { cx: 320, cy: 36, r: 1.3, delay: 1.6 },
+  { cx: 390, cy: 96, r: 0.7, delay: 0.2 },
+  { cx: 460, cy: 58, r: 1, delay: 2.1 },
+  { cx: 70, cy: 190, r: 0.8, delay: 1.4 },
+  { cx: 210, cy: 170, r: 0.9, delay: 0.9 },
+  { cx: 540, cy: 42, r: 0.8, delay: 1.8 },
+  { cx: 610, cy: 88, r: 1.1, delay: 0.5 },
+  { cx: 680, cy: 34, r: 0.7, delay: 2.4 },
+  { cx: 860, cy: 64, r: 1, delay: 1.2 },
+  { cx: 900, cy: 140, r: 0.9, delay: 0.3 },
+  { cx: 820, cy: 180, r: 0.8, delay: 1.9 },
 ]
-
-const STAR_HIT = 0.02
 
 export function LandingArt(props: LandingSceneProps = {}) {
   return <LandingScene {...props} />
@@ -54,444 +36,476 @@ export function LandingArt(props: LandingSceneProps = {}) {
 
 export function LandingScene({
   variant = "send",
-  flight = "idle",
-  pack = null,
-  showParcel = false,
-  soundOn = true,
-  volume = 0.7,
-  tag = "",
-  onSpiritJoin,
+  parallax = "pointer",
+  className = "",
 }: LandingSceneProps) {
-  const [boost, setBoost] = useState(0)
-  const [drift, setDrift] = useState(0)
-  const [joined, setJoined] = useState<number[]>([])
-  const [windSign, setWindSign] = useState(1)
-  const liftSound = useRef<HTMLAudioElement | null>(null)
-  const releaseSound = useRef<HTMLAudioElement | null>(null)
-  const spriteSound = useRef<HTMLAudioElement | null>(null)
-  const foxSound = useRef<HTMLAudioElement | null>(null)
-  const moonSound = useRef<HTMLAudioElement | null>(null)
-  const starSound = useRef<HTMLAudioElement | null>(null)
-  const released = useRef(false)
-  const onSpiritJoinRef = useRef(onSpiritJoin)
-  onSpiritJoinRef.current = onSpiritJoin
+  const rootRef = useRef<HTMLDivElement>(null)
+  const layerRefs = useRef<Array<HTMLDivElement | null>>([])
+  const mouse = useRef({ x: 0, y: 0 })
+  const scroll = useRef(0)
+  const raf = useRef(0)
   const uid = variant === "receive" ? "recv" : "send"
-  const moon = MOON[variant]
-  const flightClass =
-    flight === "rising"
-      ? "is-rising"
-      : flight === "descending"
-        ? "is-descending"
-        : flight === "settled"
-          ? "is-settled"
-          : flight === "landed"
-            ? "is-landed"
-            : "is-idle"
-  const climbing = flight === "rising"
-
-  useEffect(() => {
-    if (flight === "rising" && !released.current) {
-      released.current = true
-      play(releaseSound.current)
-    }
-    if (flight === "idle") {
-      released.current = false
-      setBoost(0)
-    }
-  }, [flight])
-
-  useEffect(() => {
-    if (!climbing || boost <= 0) return
-    const timer = window.setInterval(() => {
-      setBoost((value) => Math.max(0, value - 6))
-    }, 140)
-    return () => window.clearInterval(timer)
-  }, [climbing, boost])
-
-  useEffect(() => {
-    if (!climbing) return
-    const join = window.setInterval(() => {
-      setJoined((current) => {
-        if (current.length >= 4) return current
-        const next = current.length
-        play(spriteSound.current)
-        void fetch("/api/spirits", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ n: 1 }),
-        }).catch(() => undefined)
-        onSpiritJoinRef.current?.()
-        return [...current, next]
-      })
-    }, 4500)
-    const gust = window.setInterval(() => {
-      setDrift((value) => Math.max(-70, Math.min(70, value + windSign * 28)))
-    }, 9000)
-    return () => {
-      window.clearInterval(join)
-      window.clearInterval(gust)
-    }
-  }, [climbing, windSign])
-
-  useEffect(() => {
-    const root = document.documentElement
-    const readWind = () => {
-      const raw = getComputedStyle(root).getPropertyValue("--wind").trim()
-      const parsed = Number.parseFloat(raw)
-      if (Number.isFinite(parsed) && parsed !== 0) {
-        setWindSign(parsed < 0 ? -1 : 1)
-      }
-    }
-    readWind()
-    const timer = window.setInterval(readWind, 2000)
-    return () => window.clearInterval(timer)
-  }, [])
-
-  useEffect(() => {
-    for (const audio of [liftSound, releaseSound, spriteSound, foxSound, moonSound, starSound]) {
-      if (audio.current) audio.current.volume = volume
-    }
-  }, [volume])
-
-  function play(audio: HTMLAudioElement | null) {
-    if (!soundOn || !audio) return
-    audio.volume = volume
-    audio.currentTime = 0
-    void audio.play().catch(() => undefined)
-  }
-
-  function liftBalloon() {
-    if (!climbing) return
-    setDrift((value) => value * 0.35)
-    setBoost((value) => Math.min(48, value + 10))
-    play(liftSound.current)
-  }
-
-  function hitMoon(x: number, y: number) {
-    const dx = x - moon.x
-    const dy = (y - moon.y) * (640 / 960)
-    return dx * dx + dy * dy <= moon.r * moon.r
-  }
-
-  function hitStar(x: number, y: number) {
-    const hitR2 = STAR_HIT * STAR_HIT
-    for (const star of STARS) {
-      const sx = star.cx / 960
-      const sy = star.cy / 640
-      const dx = x - sx
-      const dy = (y - sy) * (640 / 960)
-      if (dx * dx + dy * dy <= hitR2) return true
-    }
-    return false
-  }
-
-  function hitFox(x: number, y: number) {
-    // Large upright fox sits in the foreground lower third.
-    if (variant === "receive") {
-      return x > 0.58 && x < 0.95 && y > 0.48 && y < 0.95
-    }
-    return x > 0.05 && x < 0.42 && y > 0.48 && y < 0.95
-  }
-
-  function onSky(event: { currentTarget: HTMLButtonElement; clientX: number; clientY: number }) {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const x = (event.clientX - rect.left) / rect.width
-    const y = (event.clientY - rect.top) / rect.height
-    if (hitMoon(x, y)) {
-      play(moonSound.current)
-      return
-    }
-    if (hitFox(x, y)) {
-      play(foxSound.current)
-      return
-    }
-    if (hitStar(x, y)) {
-      play(starSound.current)
-      return
-    }
-    liftBalloon()
-  }
-
   const moonCx = variant === "receive" ? 200 : 760
+  const mirror = variant === "receive"
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root || parallax === "off") return
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const coarse = window.matchMedia("(pointer: coarse)").matches
+    if (reduce) return
+
+    const useScroll = parallax === "scroll+pointer"
+    const usePointer = !coarse && (parallax === "pointer" || parallax === "scroll+pointer")
+
+    const onMove = (event: MouseEvent) => {
+      const rect = root.getBoundingClientRect()
+      mouse.current.x = ((event.clientX - rect.left) / rect.width - 0.5) * 2
+      mouse.current.y = ((event.clientY - rect.top) / rect.height - 0.5) * 2
+    }
+
+    const onScroll = () => {
+      const rect = root.getBoundingClientRect()
+      // How far the hero has scrolled up: 0 at top, positive as it leaves.
+      scroll.current = Math.max(0, -rect.top)
+    }
+
+    const tick = () => {
+      const sx = mouse.current.x * MOUSE_MAX
+      const sy = mouse.current.y * MOUSE_MAX * 0.65
+      const sc = useScroll ? scroll.current * SCROLL_FACTOR : 0
+      for (let i = 0; i < SPEEDS.length; i += 1) {
+        const el = layerRefs.current[i]
+        if (!el) continue
+        const speed = SPEEDS[i] ?? 0
+        const tx = usePointer ? sx * speed : 0
+        const ty = (usePointer ? sy * speed : 0) + sc * speed
+        el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`
+      }
+      raf.current = window.requestAnimationFrame(tick)
+    }
+
+    if (usePointer) window.addEventListener("mousemove", onMove, { passive: true })
+    if (useScroll) {
+      onScroll()
+      window.addEventListener("scroll", onScroll, { passive: true })
+    }
+    raf.current = window.requestAnimationFrame(tick)
+
+    return () => {
+      window.cancelAnimationFrame(raf.current)
+      window.removeEventListener("mousemove", onMove)
+      window.removeEventListener("scroll", onScroll)
+    }
+  }, [parallax])
+
+  function setLayer(index: number) {
+    return (node: HTMLDivElement | null) => {
+      layerRefs.current[index] = node
+    }
+  }
 
   return (
-    <div className={`landing-scene ${variant === "receive" ? "is-receive" : ""}`}>
-      <audio ref={liftSound} src="/sounds/ease.mp3" preload="none" />
-      <audio ref={releaseSound} src="/sounds/release.mp3" preload="none" />
-      <audio ref={spriteSound} src="/sounds/sprite.mp3" preload="none" />
-      <audio ref={foxSound} src="/sounds/fox.mp3" preload="none" />
-      <audio ref={moonSound} src="/sounds/moon.mp3" preload="none" />
-      <audio ref={starSound} src="/sounds/star.mp3" preload="none" />
-      <svg
-        className="landing-art"
-        viewBox="0 0 960 640"
-        preserveAspectRatio="xMidYMid slice"
-        role="img"
-        aria-label={
-          variant === "receive"
-            ? "A fox waits as a gift floats down from a large moon"
-            : "A fox holds a gift balloon under a large winter moon"
-        }
-      >
-        <defs>
-          <radialGradient id={`${uid}-sky`} cx={`${(moonCx / 960) * 100}%`} cy="22%" r="70%">
-            <stop offset="0%" stopColor="#3a5c48" />
-            <stop offset="40%" stopColor="#1a3328" />
-            <stop offset="100%" stopColor="#07120e" />
-          </radialGradient>
-          <radialGradient id={`${uid}-moon-glow`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fff8ee" stopOpacity="0.85" />
-            <stop offset="35%" stopColor="#f6f1e7" stopOpacity="0.45" />
-            <stop offset="70%" stopColor="#c6a15b" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#10241c" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id={`${uid}-spirit`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#e8f4ff" stopOpacity="1" />
-            <stop offset="45%" stopColor="#7eb6e8" stopOpacity="0.7" />
-            <stop offset="100%" stopColor="#2a5a7a" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id={`${uid}-mist`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f3eee4" stopOpacity="0" />
-            <stop offset="50%" stopColor="#f3eee4" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="#f3eee4" stopOpacity="0.04" />
-          </linearGradient>
-          <linearGradient id={`${uid}-ridge`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1b3a2f" />
-            <stop offset="100%" stopColor="#0a1612" />
-          </linearGradient>
-          <linearGradient id={`${uid}-river`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#b7d4c8" stopOpacity="0.65" />
-            <stop offset="55%" stopColor="#3a6a58" stopOpacity="0.75" />
-            <stop offset="100%" stopColor="#10241c" stopOpacity="0.9" />
-          </linearGradient>
-          <linearGradient id={`${uid}-aurora-a`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#3ecf9a" stopOpacity="0" />
-            <stop offset="35%" stopColor="#3ecf9a" stopOpacity="0.22" />
-            <stop offset="70%" stopColor="#6ec8e8" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="#6ec8e8" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id={`${uid}-aurora-b`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#7eb6e8" stopOpacity="0" />
-            <stop offset="40%" stopColor="#5ad4a2" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#5ad4a2" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-
-        <rect width="960" height="640" fill={`url(#${uid}-sky)`} />
-
-        <g
-          className="landing-aurora"
-          transform={variant === "receive" ? "translate(960 0) scale(-1 1)" : undefined}
-          opacity="0.9"
-        >
-          <path
-            d="M-40 40 C120 120 220 20 360 90 C480 150 520 40 620 100 C700 145 760 70 820 110"
-            fill="none"
-            stroke={`url(#${uid}-aurora-a)`}
-            strokeWidth="48"
-            strokeLinecap="round"
-          />
-          <path
-            d="M20 90 C160 20 260 130 400 60 C520 10 600 120 720 55 C800 15 880 95 980 50"
-            fill="none"
-            stroke={`url(#${uid}-aurora-b)`}
-            strokeWidth="34"
-            strokeLinecap="round"
-          />
-          <path
-            d="M60 130 C180 70 280 160 420 100 C540 50 640 150 780 90"
-            fill="none"
-            stroke="#7eb6e8"
-            strokeOpacity="0.12"
-            strokeWidth="22"
-            strokeLinecap="round"
-          />
-        </g>
-
-        <g className="landing-stars" opacity="0.7">
+    <div
+      ref={rootRef}
+      className={`parallax-hero landing-scene ${mirror ? "is-receive" : ""} ${className}`.trim()}
+    >
+      <Layer index={0} setLayer={setLayer} z={1}>
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#090d16" />
+              <stop offset="55%" stopColor="#121c33" />
+              <stop offset="100%" stopColor="#1b2845" />
+            </linearGradient>
+          </defs>
+          <rect width="960" height="640" fill={`url(#${uid}-sky)`} />
           {STARS.map((star, index) => (
-            <circle key={index} cx={star.cx} cy={star.cy} r={star.r} fill="#f6f1e7" />
+            <circle
+              key={index}
+              className="parallax-star"
+              cx={star.cx}
+              cy={star.cy}
+              r={star.r}
+              fill="#dce6f8"
+              style={{ animationDelay: `${star.delay}s` }}
+            />
           ))}
-        </g>
+        </svg>
+      </Layer>
 
-        {/* Far/mid peaks opposite the moon; valley saddle opens toward the moon. */}
-        <g
-          className="landing-mountains"
-          transform={variant === "receive" ? "translate(960 0) scale(-1 1)" : undefined}
-        >
-          <path
-            className="mountain mountain-far"
-            d="M0 220 L70 40 L130 160 L200 20 L280 140 L350 55 L430 150 L500 90 L580 210 L640 280 L700 250 L760 300 L820 280 L900 295 L960 280 L960 640 L0 640 Z"
-            fill="#0c1c16"
-            opacity="0.9"
-          />
-          <path
-            className="mountain mountain-mid"
-            d="M0 300 L90 110 L160 230 L240 80 L330 210 L410 120 L500 230 L560 290 L620 250 L700 310 L760 270 L840 330 L920 310 L960 320 L960 640 L0 640 Z"
-            fill="#132820"
-          />
-        </g>
+      <Layer index={1} setLayer={setLayer} z={2}>
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id={`${uid}-moon-glow`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#e8f0ff" stopOpacity="0.55" />
+              <stop offset="45%" stopColor="#b8c8e8" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#1b2845" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`${uid}-moon-face`} cx="38%" cy="36%" r="62%">
+              <stop offset="0%" stopColor="#f5f8ff" />
+              <stop offset="55%" stopColor="#d5dff2" />
+              <stop offset="100%" stopColor="#aebcd8" />
+            </radialGradient>
+          </defs>
+          <circle cx={moonCx} cy="132" r="210" fill={`url(#${uid}-moon-glow)`} />
+          <circle cx={moonCx} cy="132" r="118" fill={`url(#${uid}-moon-face)`} />
+          <circle cx={moonCx + 32} cy="108" r="26" fill="#c4d0e8" opacity="0.35" />
+          <circle cx={moonCx - 40} cy="150" r="16" fill="#c4d0e8" opacity="0.22" />
+          <circle cx={moonCx - 10} cy="172" r="10" fill="#c4d0e8" opacity="0.18" />
+        </svg>
+      </Layer>
 
-        <g className="landing-moon" style={{ transformOrigin: `${moonCx}px 150px` }}>
-          <circle cx={moonCx} cy="150" r="230" fill={`url(#${uid}-moon-glow)`} />
-          <circle cx={moonCx} cy="150" r="128" fill="#fff8ee" />
-          <circle cx={moonCx} cy="150" r="128" fill="none" stroke="#f6f1e7" strokeWidth="6" opacity="0.55" />
-          <circle cx={moonCx + 36} cy="118" r="30" fill="#e8dcc8" opacity="0.4" />
-          <circle cx={moonCx - 44} cy="172" r="18" fill="#e8dcc8" opacity="0.28" />
-          <circle cx={moonCx - 14} cy="196" r="11" fill="#e8dcc8" opacity="0.22" />
-        </g>
-
-        <g transform={variant === "receive" ? "translate(960 0) scale(-1 1)" : undefined}>
-          <path
-            className="mountain mountain-near"
-            d="M0 430 C80 380 150 410 240 395 C330 378 400 420 480 400 C560 378 620 350 680 320 C740 290 800 340 860 380 C910 410 940 430 960 440 L960 640 L0 640 Z"
-            fill={`url(#${uid}-ridge)`}
-          />
-          {/* Mid-left offscreen → center → climb toward the moon valley. */}
-          <path
-            className="landing-river"
-            d="M-48 348 C90 358 220 372 360 368 C470 364 540 350 600 310 C650 275 700 235 735 195"
-            fill="none"
-            stroke={`url(#${uid}-river)`}
-            strokeWidth="18"
-            strokeLinecap="round"
-          />
-          <path
-            d="M-48 348 C90 358 220 372 360 368 C470 364 540 350 600 310 C650 275 700 235 735 195"
-            fill="none"
-            stroke="#e8f4ff"
-            strokeOpacity="0.28"
-            strokeWidth="5"
-            strokeLinecap="round"
-          />
-          <g className="landing-trees" opacity="0.92">
-            <Tree x={40} y={360} h={48} />
-            <Tree x={110} y={368} h={36} pale />
-            <Tree x={190} y={355} h={58} />
-            <Tree x={270} y={372} h={40} />
-            <Tree x={340} y={348} h={52} />
-            <Tree x={420} y={358} h={34} pale />
-            <Tree x={500} y={340} h={44} />
-            <Tree x={560} y={318} h={30} pale />
-            <Tree x={620} y={300} h={38} />
-            <Tree x={680} y={275} h={28} pale />
-            <Tree x={820} y={390} h={42} />
-            <Tree x={900} y={405} h={50} />
+      <Layer index={2} setLayer={setLayer} z={3}>
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            {/* Solid far peaks - lighter fill, no alpha so any moon overlap is fully hidden. */}
+            <path
+              d="M0 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 245 L720 255 L820 250 L900 235 L960 240 L960 640 L0 640 Z"
+              fill="#354a68"
+            />
+            <path
+              d="M560 210 L640 175 L690 215"
+              fill="none"
+              stroke="#c9d6ef"
+              strokeWidth="3"
+              strokeLinecap="round"
+              opacity="0.28"
+            />
+            <path
+              d="M780 245 L850 220 L910 245"
+              fill="none"
+              stroke="#c9d6ef"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              opacity="0.22"
+            />
           </g>
-        </g>
+        </svg>
+      </Layer>
 
-        <rect className="landing-mist" y="360" width="960" height="180" fill={`url(#${uid}-mist)`} />
-        <path
-          d="M40 505 C180 485 280 520 420 498 C560 476 700 520 920 490"
-          fill="none"
-          stroke="#f3eee4"
-          strokeOpacity="0.18"
-          strokeWidth="10"
-          strokeLinecap="round"
-        />
-
-        <Fox variant={variant} released={flight !== "idle"} />
-
-        {showParcel && pack && flight === "idle" ? (
-          <g className="landing-flight is-held">
-            <GiftArtInline choice={pack} tag={tag} x={250} y={280} />
+      <Layer index={3} setLayer={setLayer} z={4}>
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id={`${uid}-mid`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#1a2740" />
+              <stop offset="70%" stopColor="#243552" />
+              <stop offset="100%" stopColor="#2f4466" />
+            </linearGradient>
+          </defs>
+          <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            <path
+              d="M0 310 L70 180 L140 260 L210 140 L290 250 L360 170 L430 260 L500 200 L560 280 L620 230 L680 300 L740 250 L800 310 L880 270 L960 300 L960 640 L0 640 Z"
+              fill={`url(#${uid}-mid)`}
+            />
+            {/* Small opaque ridge bite in front of the moon (lower-left of the disc only). */}
+            <path
+              d="M690 248 L725 208 L755 242 L748 268 L710 272 Z"
+              fill="#1e2d48"
+            />
+            <path
+              d="M710 220 L735 205 L748 228"
+              fill="none"
+              stroke="#e8f0ff"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              opacity="0.35"
+            />
+            <path
+              d="M620 235 L700 195 L760 245"
+              fill="none"
+              stroke="#e8f0ff"
+              strokeWidth="4"
+              strokeLinecap="round"
+              opacity="0.38"
+            />
+            <path
+              d="M780 265 L850 230 L920 275"
+              fill="none"
+              stroke="#e8f0ff"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              opacity="0.3"
+            />
+            <path
+              d="M200 175 L260 145 L310 190"
+              fill="none"
+              stroke="#e8f0ff"
+              strokeWidth="3"
+              strokeLinecap="round"
+              opacity="0.22"
+            />
           </g>
-        ) : null}
+        </svg>
+      </Layer>
 
-        <g className="spirit-lights">
-          {SPIRIT_SPOTS.map((spot, index) => {
-            const collected = joined.includes(index)
-            const s = collected ? 7 : 11
-            return (
-              <g key={index} className={`spirit-spot ${collected ? "is-joined" : "is-waiting"}`}>
-                <circle cx={spot.cx} cy={spot.cy} r={collected ? 16 : 20} fill={`url(#${uid}-spirit)`} opacity={collected ? 0.3 : 0.85} />
-                <path
-                  d={`M${spot.cx} ${spot.cy - s} L${spot.cx + s * 0.55} ${spot.cy} L${spot.cx} ${spot.cy + s} L${spot.cx - s * 0.55} ${spot.cy} Z`}
-                  fill="#e8f4ff"
-                  opacity={collected ? 0.4 : 0.95}
-                />
-                <circle cx={spot.cx} cy={spot.cy} r={collected ? 2 : 3} fill="#f5fbff" />
-              </g>
-            )
-          })}
-        </g>
-        {showParcel && pack && flight !== "idle" ? (
-          <g className={`landing-flight ${flightClass}`}>
-            <g style={{ transform: `translate(${drift}px, ${climbing ? -boost : 0}px)` }}>
-              <GiftArtInline choice={pack} tag={tag} x={300} y={250} />
-              {joined.map((index) => {
-                const cx = 348 + index * 18
-                const cy = 292
-                return (
-                  <g key={index} className="spirit-rider">
-                    <circle cx={cx} cy={cy} r="14" fill={`url(#${uid}-spirit)`} opacity="0.9" />
-                    <path d={`M${cx} ${cy - 7} L${cx + 4} ${cy} L${cx} ${cy + 7} L${cx - 4} ${cy} Z`} fill="#e8f4ff" />
-                    <circle cx={cx} cy={cy} r="2.2" fill="#f5fbff" />
-                  </g>
-                )
-              })}
-            </g>
+      <Layer index={4} setLayer={setLayer} z={5}>
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id={`${uid}-valley`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3d516e" />
+              <stop offset="100%" stopColor="#8fa4c2" />
+            </linearGradient>
+            <linearGradient id={`${uid}-river`} x1="0" y1="0" x2="1" y2="0.15">
+              <stop offset="0%" stopColor="#6f86a8" stopOpacity="0.45" />
+              <stop offset="40%" stopColor="#a8bdd8" stopOpacity="0.7" />
+              <stop offset="75%" stopColor="#d0dceb" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="#8fa4c2" stopOpacity="0.25" />
+            </linearGradient>
+          </defs>
+          <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            <path
+              d="M0 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 340 670 310 C730 280 790 330 860 370 C910 400 940 420 960 430 L960 640 L0 640 Z"
+              fill={`url(#${uid}-valley)`}
+            />
+            {/* Far bank pines (bases north of the river / toward the mountains). */}
+            <Pine x={30} y={332} h={20} pale />
+            <Pine x={70} y={340} h={28} pale />
+            <Pine x={115} y={328} h={24} pale />
+            <Pine x={160} y={345} h={32} pale />
+            <Pine x={210} y={335} h={22} pale />
+            <Pine x={255} y={348} h={30} pale />
+            <Pine x={305} y={338} h={26} pale />
+            <Pine x={355} y={350} h={20} pale />
+            <Pine x={410} y={342} h={28} pale />
+            <Pine x={460} y={330} h={22} pale />
+            <Pine x={515} y={318} h={26} pale />
+            <Pine x={565} y={308} h={18} pale />
+            <Pine x={615} y={298} h={22} pale />
+            <Pine x={660} y={288} h={16} pale />
+            <Pine x={880} y={355} h={24} pale />
+            <Pine x={920} y={365} h={30} pale />
+            {/* Natural meander on the valley floor → saddle under the moon. */}
+            <path
+              className="parallax-river"
+              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 675 305 712 298"
+              fill="none"
+              stroke={`url(#${uid}-river)`}
+              strokeWidth="18"
+              strokeLinecap="round"
+            />
+            <path
+              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 675 305 712 298"
+              fill="none"
+              stroke="#c5d4e8"
+              strokeWidth="7"
+              strokeLinecap="round"
+              opacity="0.35"
+            />
+            <path
+              d="M-40 362 C55 348 125 385 200 370 C275 356 325 392 405 376 C470 362 530 388 590 350 C635 322 668 308 700 302"
+              fill="none"
+              stroke="#eef4fc"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              opacity="0.28"
+            />
+            <path
+              d="M640 318 C675 308 695 302 712 298"
+              fill="none"
+              stroke="#d8e4f4"
+              strokeWidth="2"
+              strokeLinecap="round"
+              opacity="0.15"
+            />
+            {/* Near-bank / mid pines (bases south of the river; may obscure water). */}
+            <Pine x={25} y={400} h={34} />
+            <Pine x={55} y={418} h={26} />
+            <Pine x={95} y={405} h={42} />
+            <Pine x={140} y={422} h={28} />
+            <Pine x={180} y={408} h={48} />
+            <Pine x={225} y={425} h={22} />
+            <Pine x={265} y={412} h={38} />
+            <Pine x={310} y={428} h={30} />
+            <Pine x={350} y={405} h={44} />
+            <Pine x={395} y={420} h={26} />
+            <Pine x={440} y={410} h={36} />
+            <Pine x={485} y={425} h={24} />
+            <Pine x={525} y={400} h={32} />
+            <Pine x={565} y={385} h={28} />
+            <Pine x={605} y={370} h={22} />
+            <Pine x={645} y={355} h={26} />
+            <Pine x={680} y={340} h={18} />
+            <Pine x={845} y={415} h={40} />
+            <Pine x={885} y={428} h={32} />
+            <Pine x={925} y={412} h={46} />
+            <Pine x={80} y={435} h={16} />
+            <Pine x={250} y={438} h={18} />
+            <Pine x={420} y={432} h={15} />
+            <Pine x={560} y={408} h={16} />
           </g>
-        ) : null}
-      </svg>
-      <button
-        className="sky-hit"
-        type="button"
-        aria-label={climbing ? "Lift the balloon" : "Winter sky"}
-        onClick={onSky}
-      />
+        </svg>
+      </Layer>
+
+      <Layer index={5} setLayer={setLayer} z={6}>
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id={`${uid}-ridge`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#d8e4f4" />
+              <stop offset="55%" stopColor="#b8c8e0" />
+              <stop offset="100%" stopColor="#8fa0bc" />
+            </linearGradient>
+            <linearGradient id={`${uid}-rock`} x1="0" y1="0" x2="0.4" y2="1">
+              <stop offset="0%" stopColor="#6a7d96" />
+              <stop offset="55%" stopColor="#3e4f68" />
+              <stop offset="100%" stopColor="#243348" />
+            </linearGradient>
+          </defs>
+          <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            <path
+              d="M0 520 C80 470 160 500 260 485 C360 470 420 510 520 500 C600 492 660 520 740 535 C820 550 900 530 960 540 L960 640 L0 640 Z"
+              fill={`url(#${uid}-ridge)`}
+            />
+            <path
+              d="M40 505 C140 480 240 500 340 488"
+              fill="none"
+              stroke="#f7fbff"
+              strokeWidth="5"
+              strokeLinecap="round"
+              opacity="0.55"
+            />
+            {/* Bottom-left cliff outcrop / viewing ledge. */}
+            <path
+              d="M-30 640 L-20 520 C20 500 55 515 90 498 C130 480 155 505 175 520 C195 540 170 575 150 600 C130 625 80 640 40 640 Z"
+              fill={`url(#${uid}-rock)`}
+            />
+            <path
+              d="M-10 530 C30 512 70 522 105 508 C135 496 155 518 168 532"
+              fill="none"
+              stroke="#e8f0ff"
+              strokeWidth="3"
+              strokeLinecap="round"
+              opacity="0.4"
+            />
+            <path
+              d="M20 560 C55 548 85 565 110 555"
+              fill="none"
+              stroke="#9eb0c8"
+              strokeWidth="2"
+              strokeLinecap="round"
+              opacity="0.35"
+            />
+            <path
+              d="M5 600 C40 585 75 605 105 590"
+              fill="none"
+              stroke="#2a3a52"
+              strokeWidth="4"
+              strokeLinecap="round"
+              opacity="0.45"
+            />
+            <Rock x={48} y={575} w={36} h={22} />
+            <Rock x={95} y={555} w={28} h={16} />
+            <Rock x={18} y={610} w={42} h={18} />
+            {/* Clear pale bank behind the fox so the silhouette reads */}
+            <ellipse cx="230" cy="508" rx={88} ry={26} fill="#eef4fc" opacity="0.85" />
+            {/* Ridge pines - bases on snow only, clear of the river corridor. */}
+            <Pine x={310} y={528} h={78} />
+            <Pine x={355} y={542} h={62} />
+            <Pine x={400} y={520} h={90} />
+            <Pine x={455} y={538} h={58} />
+            <Pine x={520} y={548} h={72} />
+            <Pine x={575} y={532} h={66} />
+            <Pine x={780} y={555} h={84} />
+            <Pine x={830} y={540} h={96} />
+            <Pine x={885} y={550} h={74} />
+            <Pine x={340} y={555} h={44} pale />
+            <Pine x={500} y={560} h={40} pale />
+            <Pine x={860} y={565} h={52} pale />
+            {/* Camera-near pines rooted on the outcrop. */}
+            <Pine x={42} y={595} h={155} />
+            <Pine x={108} y={575} h={128} />
+            <FoxSilhouette />
+          </g>
+        </svg>
+      </Layer>
+
+      <Layer index={6} setLayer={setLayer} z={7} className="is-framing">
+        <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            {/* Clear near pine: trunk + stacked branch tiers (repoussoir). */}
+            <rect x="8" y="40" width="28" height="620" fill="#0a101c" />
+            <rect x="14" y="80" width="14" height="560" fill="#121c30" />
+            <path d="M22 20 L78 95 L55 95 L95 155 L60 155 L110 220 L58 220 L100 290 L52 290 L22 200 Z" fill="#0c1422" />
+            <path d="M22 160 L70 230 L50 230 L88 295 L48 295 L22 250 Z" fill="#101828" />
+            <path d="M22 250 L85 330 L58 330 L105 400 L55 400 L22 345 Z" fill="#0c1422" />
+            <path d="M22 340 L75 415 L52 415 L92 475 L48 475 L22 420 Z" fill="#101828" />
+            <path d="M22 450 L68 515 L50 515 L82 565 L46 565 L22 520 Z" fill="#0c1422" />
+            {/* Needle ticks on outer branch tips */}
+            <path
+              d="M95 155 L112 148 M95 155 L110 162 M110 220 L128 212 M110 220 L126 228 M105 400 L122 392 M105 400 L120 408"
+              fill="none"
+              stroke="#1a2740"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <path d="M18 55 L42 78 L30 78 Z" fill="#151f32" />
+            <path d="M16 120 L48 148 L28 148 Z" fill="#151f32" />
+          </g>
+        </svg>
+      </Layer>
     </div>
   )
 }
 
-function Tree({ x, y, h, pale = false }: { x: number; y: number; h: number; pale?: boolean }) {
-  const w = h * 0.55
-  const trunk = h * 0.18
+function Layer({
+  index,
+  setLayer,
+  z,
+  className = "",
+  children,
+}: {
+  index: number
+  setLayer: (index: number) => (node: HTMLDivElement | null) => void
+  z: number
+  className?: string
+  children: ReactNode
+}) {
   return (
-    <g transform={`translate(${x} ${y})`} opacity={pale ? 0.55 : 0.85}>
-      <path d={`M0 ${-h} L${w * 0.55} ${-h * 0.45} L${w * 0.22} ${-h * 0.45} L${w * 0.7} 0 L${-w * 0.7} 0 L${-w * 0.22} ${-h * 0.45} L${-w * 0.55} ${-h * 0.45} Z`} fill={pale ? "#1b3a2f" : "#10241c"} />
-      <rect x={-trunk * 0.35} y={-2} width={trunk * 0.7} height={trunk} fill="#0a1612" />
+    <div
+      ref={setLayer(index)}
+      className={`parallax-layer${className ? ` ${className}` : ""}`}
+      style={{ zIndex: z }}
+    >
+      {children}
+    </div>
+  )
+}
+
+function Pine({ x, y, h, pale = false }: { x: number; y: number; h: number; pale?: boolean }) {
+  const w = h * 0.55
+  const trunk = Math.max(2, h * 0.06)
+  // Full opacity always so front pines fully hide the river; pale = lighter solid fills only.
+  const trunkFill = pale ? "#3a4d66" : "#121c30"
+  const bodyFill = pale ? "#4a6080" : "#1c2a42"
+  const tipFill = pale ? "#5a7090" : "#24344f"
+  return (
+    <g>
+      <rect x={x - trunk / 2} y={y - h * 0.12} width={trunk} height={h * 0.14} fill={trunkFill} />
+      <path
+        d={`M${x} ${y - h} L${x + w / 2} ${y - h * 0.38} L${x + w * 0.2} ${y - h * 0.38} L${x + w * 0.48} ${y - h * 0.08} L${x - w * 0.48} ${y - h * 0.08} L${x - w * 0.2} ${y - h * 0.38} L${x - w / 2} ${y - h * 0.38} Z`}
+        fill={bodyFill}
+      />
+      <path
+        d={`M${x} ${y - h * 0.72} L${x + w * 0.38} ${y - h * 0.42} L${x - w * 0.38} ${y - h * 0.42} Z`}
+        fill={tipFill}
+      />
     </g>
   )
 }
 
-function Fox({ variant, released }: { variant: "send" | "receive"; released: boolean }) {
-  const mirror = variant === "receive"
-  // Pointed path silhouette: upright fox, not stacked circles.
+function Rock({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   return (
-    <g
-      className={`landing-fox ${released ? "is-released" : ""}`}
-      transform={mirror ? "translate(820 355) scale(-1.6 1.6)" : "translate(130 355) scale(1.6)"}
-    >
+    <g>
+      <ellipse cx={x} cy={y} rx={w / 2} ry={h / 2} fill="#3a4d66" />
       <path
-        className="fox-tail"
-        d="M78 78 L118 52 L138 78 L122 98 L96 104 L82 90 Z"
-        fill="#f3eee4"
+        d={`M${x - w * 0.35} ${y - h * 0.15} C${x - w * 0.1} ${y - h * 0.45} ${x + w * 0.2} ${y - h * 0.35} ${x + w * 0.4} ${y - h * 0.05}`}
+        fill="none"
+        stroke="#d8e4f4"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.35"
       />
-      <path d="M90 78 L118 60 L128 82 L108 94 Z" fill="#c6a15b" opacity="0.45" />
-      <path d="M34 118 L28 96 L38 92 L44 118 Z" fill="#e8dcc8" />
-      <path d="M58 120 L52 98 L64 94 L70 120 Z" fill="#e8dcc8" />
-      <path d="M22 54 L48 28 L78 48 L72 96 L40 108 L24 84 Z" fill="#f3eee4" />
-      <path d="M34 58 L50 40 L62 56 L56 88 L38 96 Z" fill="#c6a15b" opacity="0.3" />
-      <path d="M36 62 L46 48 L52 70 L42 92 Z" fill="#fff8ee" opacity="0.8" />
-      <path d="M24 104 L20 78 L30 74 L36 108 Z" fill="#e8dcc8" />
-      <path d="M46 108 L42 82 L52 78 L56 110 Z" fill="#e8dcc8" />
-      <path d="M48 8 L18 36 L28 48 L48 34 L68 48 L78 34 Z" fill="#f3eee4" />
-      <path d="M28 12 L16 -10 L40 18 Z" fill="#f3eee4" />
-      <path d="M62 10 L80 -12 L70 22 Z" fill="#f3eee4" />
-      <path d="M28 12 L22 -2 L36 16" fill="#c6a15b" opacity="0.55" />
-      <path d="M62 10 L74 -2 L68 18" fill="#c6a15b" opacity="0.55" />
-      <path d="M18 36 L4 44 L16 52 L34 46 Z" fill="#fff8ee" />
-      <circle cx="14" cy="34" r="2.6" fill="#10241c" />
-      <path d="M6 46 C0 48 0 54 8 52" fill="none" stroke="#8d3a45" strokeWidth="2" strokeLinecap="round" />
-      {!released ? (
-        <path d="M72 42 C104 24 136 14 168 4" fill="none" stroke="#f3eee4" strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
-      ) : null}
-      <g transform="translate(74 36)">
-        <rect x="0" y="8" width="12" height="16" rx="2" fill="#c6a15b" stroke="#1c241f" strokeWidth="1.2" />
-        <path d="M-2 8 H14 L10 0 H2 Z" fill="#8d3a45" stroke="#1c241f" strokeWidth="1.2" strokeLinejoin="round" />
-        <circle cx="6" cy="15" r="2.2" fill="#f6f1e7" opacity="0.7" />
-      </g>
     </g>
   )
 }
@@ -507,7 +521,6 @@ type Flake = {
 
 const FLAKES: Flake[] = Array.from({ length: 150 }, (_, index) => {
   const seed = (index * 47) % 97
-  // Heavier near layer for blizzard sheets.
   const depth: Flake["depth"] = index % 3 === 0 ? "near" : index % 2 === 0 ? "mid" : "far"
   const size = depth === "near" ? 12 + (seed % 12) : depth === "mid" ? 4.5 + (seed % 5) : 1.4 + (seed % 4) * 0.4
   return {
@@ -528,7 +541,6 @@ export function Snow() {
     let gust = 0
     const tick = () => {
       if (cancelled) return
-      // Slow swing with occasional gust spikes.
       gust = Math.max(0, gust - 0.04)
       if (Math.random() < 0.012) gust = 0.55 + Math.random() * 0.45
       const swing = Math.sin(Date.now() / 4200) * 0.85
@@ -562,5 +574,45 @@ export function Snow() {
         />
       ))}
     </div>
+  )
+}
+
+function FoxSilhouette() {
+  // Upright alert fox facing slightly right (toward river / moon on send).
+  return (
+    <g className="parallax-fox" transform="translate(188 432)">
+      <ellipse cx="42" cy="78" rx="28" ry="10" fill="#dfe8f6" opacity="0.5" />
+      <path
+        d="M28 72 C18 58 16 40 24 28 C28 22 34 20 40 24 C46 18 54 18 58 26 C66 30 70 42 66 56 C62 68 52 76 40 78 C34 78 30 76 28 72 Z"
+        fill="#1a2438"
+      />
+      <path d="M24 28 L18 12 L32 24 Z" fill="#1a2438" />
+      <path d="M54 26 L62 10 L48 24 Z" fill="#1a2438" />
+      <path d="M20 14 L24 22" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+      <path d="M58 12 L54 22" fill="none" stroke="#e8f0ff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+      <ellipse cx="36" cy="40" rx="3" ry="2.2" fill="#c9d6ef" opacity="0.35" />
+      <path
+        d="M26 70 C8 78 -6 70 -10 52 C-12 42 -2 40 6 48 C14 56 20 64 28 70 Z"
+        fill="#1a2438"
+      />
+      <path
+        d="M-8 54 C-14 48 -4 40 2 46"
+        fill="none"
+        stroke="#e8f0ff"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        opacity="0.4"
+      />
+      <path
+        d="M40 24 C48 20 58 28 62 38 C64 46 58 52 52 48"
+        fill="none"
+        stroke="#e8f0ff"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+      <path d="M48 56 L58 72 L52 74 L44 62 Z" fill="#1a2438" />
+      <path d="M34 58 L30 76 L36 76 L40 60 Z" fill="#1a2438" />
+    </g>
   )
 }

@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 import { AudioDock, readAudioPrefs, writeAudioPrefs } from "./audio-dock.tsx"
-import { BalloonSwatch, PaperSwatch, RibbonSwatch } from "./gift-art.tsx"
+import { BalloonSwatch, GiftArt, PaperSwatch, RibbonSwatch } from "./gift-art.tsx"
 import { LandingScene, Snow } from "./landing-art.tsx"
 import { Shell } from "./shell.tsx"
 import type { ColourId, PackageChoice, PaperId } from "./server/package.ts"
 import type { GiftResponse, TemplateChoice } from "./types.ts"
 import "./styles.css"
+
+type CreateLayout = "below" | "overlay"
 
 const CHOICES: Array<{ id: TemplateChoice; label: string }> = [
   { id: "shop", label: "Shop" },
@@ -42,7 +44,7 @@ type PrefetchCache = {
   agentRunners: boolean
 }
 
-function CreatePage() {
+function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const [recipientName, setRecipientName] = useState("")
   const [senderName, setSenderName] = useState("")
   const [businessIdea, setBusinessIdea] = useState("")
@@ -70,7 +72,6 @@ function CreatePage() {
   const [copied, setCopied] = useState(false)
   const [musicOn, setMusicOn] = useState(true)
   const [volume, setVolume] = useState(0.7)
-  const [spiritNote, setSpiritNote] = useState("")
   const linkRef = useRef<HTMLInputElement>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const festiveSound = useRef<HTMLAudioElement | null>(null)
@@ -213,7 +214,7 @@ function CreatePage() {
           }),
         })
         const body = (await response.json()) as GiftResponse & { error?: string }
-        const wait = Math.max(0, (reduce ? 400 : 3500) - (Date.now() - began))
+        const wait = Math.max(0, (reduce ? 200 : 600) - (Date.now() - began))
         await new Promise((resolve) => window.setTimeout(resolve, wait))
         if (cancelled) return
         if (!response.ok) {
@@ -337,41 +338,10 @@ function CreatePage() {
   }
 
   const building = done?.gift.status === "building"
-  const finished = Boolean(done && (done.gift.status === "ready" || done.gift.status === "fallback"))
-  const showParcel = step === "package" || step === "send" || Boolean(done)
-  // Climb while sending and while the server build runs. Settle at the moon when ready.
-  const flight = building || (step === "send" && !done) ? "rising" : finished ? "settled" : "idle"
+  const showParcelPreview = step === "package" || step === "send" || Boolean(done)
 
-  return (
-    <Shell wide create>
-      <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
-      <audio ref={festiveSound} src="/sounds/moonlit-tinsel.mp3" preload="auto" loop />
-      <audio ref={windSound} src="/sounds/wind.mp3" preload="none" loop />
-      <div className="create-scene">
-        <div className="create-sky">
-          <LandingScene
-            variant="send"
-            flight={flight}
-            pack={pack}
-            showParcel={showParcel}
-            soundOn={volume > 0}
-            volume={volume}
-            tag={recipientName}
-            onSpiritJoin={() => {
-              setSpiritNote("A spirit light joined")
-              window.setTimeout(() => setSpiritNote(""), 2200)
-            }}
-          />
-        </div>
-        <Snow />
-        <AudioDock
-          musicOn={musicOn}
-          volume={volume}
-          onMusic={() => setMusicOn((value) => !value)}
-          onVolume={setVolume}
-        />
-        <div className="create-card">
-          {spiritNote ? <p className="quiet spirit-cue">{spiritNote}</p> : null}
+  const formBody: ReactNode = (
+    <>
           {error ? (
             <p className="alert" role="alert">
               {error}
@@ -561,7 +531,10 @@ function CreatePage() {
             <>
               <p className="eyebrow">The parcel</p>
               <h1>Wrap it</h1>
-              <p className="quiet scene-hint">Watch the parcel in the sky. Paper, ribbon, and balloon update there.</p>
+              <p className="quiet">Paper, ribbon, and balloon update the preview.</p>
+              <div className="parcel-preview" aria-hidden="true">
+                <GiftArt choice={pack} tag={recipientName} />
+              </div>
               <ChoiceRow
                 legend="Paper"
                 kind="paper"
@@ -596,11 +569,78 @@ function CreatePage() {
           {!done && step === "send" ? (
             <>
               <p className="eyebrow">Sending</p>
-              <h1>{window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "Sending the gift." : "Up to the moon"}</h1>
-              <p className="quiet">The link appears when the parcel has settled.</p>
+              <h1>Sending the gift</h1>
+              <p className="quiet">The link appears when the page is ready.</p>
+              {showParcelPreview ? (
+                <div className="parcel-preview" aria-hidden="true">
+                  <GiftArt choice={pack} tag={recipientName} />
+                </div>
+              ) : null}
             </>
           ) : null}
+    </>
+  )
+
+  const audio = (
+    <>
+      <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
+      <audio ref={festiveSound} src="/sounds/moonlit-tinsel.mp3" preload="auto" loop />
+      <audio ref={windSound} src="/sounds/wind.mp3" preload="none" loop />
+      <AudioDock
+        musicOn={musicOn}
+        volume={volume}
+        onMusic={() => setMusicOn((value) => !value)}
+        onVolume={setVolume}
+      />
+    </>
+  )
+
+  if (layout === "overlay") {
+    return (
+      <Shell wide create>
+        {audio}
+        <div className="create-scene is-overlay">
+          <div className="create-sky">
+            <LandingScene variant="send" parallax="pointer" />
+          </div>
+          <Snow />
+          <div className="create-card">
+            {formBody}
+            <p className="layout-switch">
+              <a href="/">Try the below-fold layout</a>
+            </p>
+          </div>
         </div>
+      </Shell>
+    )
+  }
+
+  return (
+    <Shell wide create>
+      {audio}
+      <div className="create-page is-below">
+        <section className="parallax-hero-shell" aria-label="Winter valley">
+          <LandingScene variant="send" parallax="scroll+pointer" />
+          <Snow />
+          <div className="hero-copy">
+            <p className="hero-brand">Pitch Moon</p>
+            <h1 className="hero-title">Gift a Dream</h1>
+            <p className="hero-lede">A winter gift that turns an idea into a live site under a moonlit valley.</p>
+            <button
+              className="primary hero-cta"
+              type="button"
+              onClick={() => document.getElementById("create")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              Make a gift
+            </button>
+            <p className="layout-switch hero-switch">
+              <a href="/overlay">Try the overlay layout</a>
+            </p>
+          </div>
+        </section>
+        <section id="create" className="create-below">
+          <div className="create-panel">{formBody}</div>
+        </section>
       </div>
     </Shell>
   )
@@ -637,5 +677,12 @@ function ChoiceRow<T extends string>({
   )
 }
 
+function detectLayout(): CreateLayout {
+  if (document.body.dataset.layout === "overlay") return "overlay"
+  const path = window.location.pathname.replace(/\/+$/, "") || "/"
+  if (path === "/overlay" || path.endsWith("/overlay.html")) return "overlay"
+  return "below"
+}
+
 const root = document.getElementById("root")
-if (root) createRoot(root).render(<CreatePage />)
+if (root) createRoot(root).render(<CreatePage layout={detectLayout()} />)

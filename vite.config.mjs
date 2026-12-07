@@ -15,6 +15,10 @@ function giftRoutes() {
           const query = req.url?.includes("?") ? req.url.slice(req.url.indexOf("?")) : ""
           req.url = `/unwrap.html${query}`
         }
+        if (path === "/overlay") {
+          const query = req.url?.includes("?") ? req.url.slice(req.url.indexOf("?")) : ""
+          req.url = `/overlay.html${query}`
+        }
         next()
       })
     },
@@ -37,6 +41,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: "index.html",
+        overlay: "overlay.html",
         unwrap: "unwrap.html",
       },
     },
