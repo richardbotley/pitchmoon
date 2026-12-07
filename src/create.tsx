@@ -282,7 +282,25 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   }
 
   const building = done?.gift.status === "building"
-  const showParcelPreview = step === "package" || step === "send" || Boolean(done)
+  const finished = Boolean(done && done.gift.status !== "building")
+  const showParcel = step === "package" || step === "send" || Boolean(done)
+  const flight = building || (step === "send" && !done) ? "rising" : finished ? "settled" : "idle"
+  const rising = flight === "rising"
+  const showParcelPreview = showParcel && !rising
+
+  const scene = (
+    <LandingScene
+      variant="send"
+      parallax={layout === "overlay" ? "pointer" : "scroll+pointer"}
+      flight={flight}
+      pack={pack}
+      showParcel={showParcel}
+      tag={recipientName}
+      from={senderName}
+      soundOn={ambient.volume > 0}
+      volume={ambient.volume}
+    />
+  )
 
   const formBody: ReactNode = (
     <>
@@ -304,6 +322,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                       ? "The Agent Runner is writing the page."
                       : "The page is being written."}
                   </p>
+                  <p className="quiet spirit-cue">Steer left or right while it rises.</p>
                 </>
               ) : done.gift.status === "fallback" ? (
                 <>
@@ -515,6 +534,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <p className="eyebrow">Sending</p>
               <h1>Sending the gift</h1>
               <p className="quiet">The link appears when the page is ready.</p>
+              <p className="quiet spirit-cue">Steer left or right while it rises.</p>
               {showParcelPreview ? (
                 <div className="parcel-preview" aria-hidden="true">
                   <GiftArt choice={pack} tag={recipientName} from={senderName} />
@@ -539,9 +559,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       <Shell wide create>
         {audio}
         <div className="create-scene is-overlay">
-          <div className="create-sky">
-            <LandingScene variant="send" parallax="pointer" />
-          </div>
+          <div className="create-sky">{scene}</div>
           <Snow />
           <div className="create-card">
             {formBody}
@@ -559,7 +577,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       {audio}
       <div className="create-page is-below">
         <section className="parallax-hero-shell" aria-label="Winter valley">
-          <LandingScene variant="send" parallax="scroll+pointer" />
+          {scene}
           <Snow />
           <div className="hero-copy">
             <p className="hero-brand">Pitch Moon</p>

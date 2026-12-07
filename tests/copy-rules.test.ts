@@ -62,7 +62,7 @@ describe("copy rules", () => {
         "",
       )
       text = text.replaceAll("Netlify Server", "")
-      text = text.replaceAll("Netlify Unwrapped card", "")
+      text = text.replaceAll("Netlify Unwrapped", "")
       text = text.replaceAll("Netlify Unwrapped 2026", "")
       text = text.replaceAll("Agent Runners", "")
       text = text.replaceAll(
@@ -104,7 +104,7 @@ describe("copy rules", () => {
     assert.doesNotMatch(missing, /Built by Richard Botley/)
     assert.match(credit, /Hire me/)
     assert.match(credit, /richardbotley\.com\/\?ref=pitchmoon/)
-    assert.match(unwrap, /Netlify Unwrapped card/)
+    assert.match(unwrap, /Netlify Unwrapped/)
     assert.match(unwrap, /Not used for this gift\. The starter copy was used\./)
     assert.doesNotMatch(unwrap, /questions coming from the Runner/i)
   })

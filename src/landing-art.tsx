@@ -1,11 +1,21 @@
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import { GiftArtInline } from "./gift-art.tsx"
+import type { PackageChoice } from "./server/package.ts"
 
 export type ParallaxMode = "scroll+pointer" | "pointer" | "off"
+export type SceneFlight = "idle" | "rising" | "descending" | "settled" | "landed"
 
 type LandingSceneProps = {
   variant?: "send" | "receive"
   parallax?: ParallaxMode
   className?: string
+  flight?: SceneFlight
+  pack?: PackageChoice | null
+  showParcel?: boolean
+  tag?: string
+  from?: string
+  soundOn?: boolean
+  volume?: number
 }
 
 const SPEEDS = [0, 0.05, 0.15, 0.3, 0.5, 0.8, 1.1] as const
@@ -38,15 +48,49 @@ export function LandingScene({
   variant = "send",
   parallax = "pointer",
   className = "",
+  flight = "idle",
+  pack = null,
+  showParcel = false,
+  tag = "",
+  from = "",
+  soundOn = true,
+  volume = 0.7,
 }: LandingSceneProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const layerRefs = useRef<Array<HTMLDivElement | null>>([])
   const mouse = useRef({ x: 0, y: 0 })
   const scroll = useRef(0)
   const raf = useRef(0)
+  const releaseSound = useRef<HTMLAudioElement | null>(null)
+  const released = useRef(false)
+  const steerKeys = useRef({ left: false, right: false })
+  const pointerSteer = useRef(0)
+  const pointerOrigin = useRef<number | null>(null)
+  const [drift, setDrift] = useState(0)
+  const [steering, setSteering] = useState(false)
+  const [reduceMotion, setReduceMotion] = useState(false)
   const uid = variant === "receive" ? "recv" : "send"
   const moonCx = variant === "receive" ? 200 : 760
   const mirror = variant === "receive"
+  const climbing = flight === "rising"
+  const flightClass =
+    flight === "rising"
+      ? "is-rising"
+      : flight === "descending"
+        ? "is-descending"
+        : flight === "settled"
+          ? "is-settled"
+          : flight === "landed"
+            ? "is-landed"
+            : "is-held"
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const sync = () => setReduceMotion(media.matches)
+    sync()
+    media.addEventListener("change", sync)
+    return () => media.removeEventListener("change", sync)
+  }, [])
 
   useEffect(() => {
     const root = rootRef.current
@@ -67,7 +111,7 @@ export function LandingScene({
 
     const onScroll = () => {
       const rect = root.getBoundingClientRect()
-      // How far the hero has scrolled up: 0 at top, positive as it leaves.
+      // How far the hero has scrolled up: 0 at top, greater as it leaves.
       scroll.current = Math.max(0, -rect.top)
     }
 
@@ -100,9 +144,100 @@ export function LandingScene({
     }
   }, [parallax])
 
+  useEffect(() => {
+    if (releaseSound.current) releaseSound.current.volume = volume
+  }, [volume])
+
+  useEffect(() => {
+    if (flight === "rising" && !released.current) {
+      released.current = true
+      const audio = releaseSound.current
+      if (soundOn && audio && volume > 0) {
+        audio.currentTime = 0
+        void audio.play().catch(() => undefined)
+      }
+    }
+    if (flight === "idle") {
+      released.current = false
+      setDrift(0)
+      setSteering(false)
+      steerKeys.current = { left: false, right: false }
+      pointerSteer.current = 0
+      pointerOrigin.current = null
+    }
+  }, [flight, soundOn, volume])
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    root.style.setProperty("--gift-climb-duration", climbing && steering ? "38s" : "32s")
+  }, [climbing, steering])
+
+  useEffect(() => {
+    if (!climbing || reduceMotion) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+        steerKeys.current.left = true
+        event.preventDefault()
+      }
+      if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
+        steerKeys.current.right = true
+        event.preventDefault()
+      }
+    }
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") steerKeys.current.left = false
+      if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") steerKeys.current.right = false
+    }
+
+    let frame = 0
+    const tick = () => {
+      const keyPush = (steerKeys.current.right ? 1 : 0) - (steerKeys.current.left ? 1 : 0)
+      const push = keyPush !== 0 ? keyPush * 2.4 : pointerSteer.current
+      const active = Math.abs(push) > 0.05
+      setSteering(active)
+      setDrift((value) => {
+        if (active) return Math.max(-85, Math.min(85, value + push))
+        if (Math.abs(value) < 0.4) return 0
+        return value * 0.92
+      })
+      frame = window.requestAnimationFrame(tick)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    window.addEventListener("keyup", onKeyUp)
+    frame = window.requestAnimationFrame(tick)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener("keyup", onKeyUp)
+    }
+  }, [climbing, reduceMotion])
+
   function setLayer(index: number) {
     return (node: HTMLDivElement | null) => {
       layerRefs.current[index] = node
+    }
+  }
+
+  function onSteerPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!climbing || reduceMotion) return
+    pointerOrigin.current = event.clientX
+    pointerSteer.current = 0
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function onSteerPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (pointerOrigin.current == null) return
+    const delta = event.clientX - pointerOrigin.current
+    pointerSteer.current = Math.max(-2.8, Math.min(2.8, delta / 48))
+  }
+
+  function onSteerPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+    pointerOrigin.current = null
+    pointerSteer.current = 0
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
     }
   }
 
@@ -111,6 +246,7 @@ export function LandingScene({
       ref={rootRef}
       className={`parallax-hero landing-scene ${mirror ? "is-receive" : ""} ${className}`.trim()}
     >
+      <audio ref={releaseSound} src="/sounds/release.mp3" preload="none" />
       <Layer index={0} setLayer={setLayer} z={1}>
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
@@ -448,6 +584,35 @@ export function LandingScene({
           </g>
         </svg>
       </Layer>
+
+      {showParcel && pack ? (
+        <div className="landing-flight-layer" aria-hidden={flight === "idle"}>
+          <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice">
+            {flight === "idle" ? (
+              <g className="landing-flight is-held">
+                <GiftArtInline choice={pack} tag={tag} from={from} x={250} y={280} />
+              </g>
+            ) : (
+              <g className={`landing-flight ${flightClass}`}>
+                <g style={{ transform: `translate(${drift}px, 0)` }}>
+                  <GiftArtInline choice={pack} tag={tag} from={from} x={300} y={250} />
+                </g>
+              </g>
+            )}
+          </svg>
+          {climbing && !reduceMotion ? (
+            <button
+              className="sky-hit"
+              type="button"
+              aria-label="Steer the balloon left or right"
+              onPointerDown={onSteerPointerDown}
+              onPointerMove={onSteerPointerMove}
+              onPointerUp={onSteerPointerUp}
+              onPointerCancel={onSteerPointerUp}
+            />
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }

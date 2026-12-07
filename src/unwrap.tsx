@@ -96,8 +96,13 @@ function UnwrapPage() {
   function unwrap() {
     if (phase !== "wrapped") return
     play(unwrapSound.current)
-    // Atmosphere scene only this pass - no moon-fall flight.
-    setPhase("landed")
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (reduce || narrow) {
+      setPhase("landed")
+      return
+    }
+    setPhase("opening")
+    window.setTimeout(() => setPhase("landed"), 3400)
   }
 
   function openGift() {
@@ -140,6 +145,9 @@ function UnwrapPage() {
   }
 
   const pack = gift ? parsePackage(gift.gift.packageChoice, 1) : null
+  // Settled at the moon; opening falls toward the fox; landed holds the final pose.
+  const flight =
+    phase === "opening" ? "descending" : phase === "landed" ? "landed" : pack ? "settled" : "idle"
 
   return (
     <Shell wide create>
@@ -150,7 +158,17 @@ function UnwrapPage() {
       <audio ref={ambient.windRef} src="/sounds/wind.mp3" preload="none" loop />
       <div className="create-scene is-overlay">
         <div className="create-sky">
-          <LandingScene variant="receive" parallax="pointer" />
+          <LandingScene
+            variant="receive"
+            parallax="pointer"
+            flight={flight}
+            pack={pack}
+            showParcel={(phase === "opening" || phase === "wrapped") && Boolean(pack)}
+            tag={gift?.gift.recipientName ?? ""}
+            from={gift?.gift.senderName ?? ""}
+            soundOn={ambient.volume > 0}
+            volume={ambient.volume}
+          />
         </div>
         <Snow />
         <AudioDock {...ambient.dock} />
@@ -169,18 +187,22 @@ function UnwrapPage() {
               <p className="eyebrow">For {gift.gift.recipientName}</p>
               {gift.gift.senderName ? <p className="quiet gift-from">from {gift.gift.senderName}</p> : null}
               <h1>
-                {phase === "landed"
-                  ? "It has landed"
-                  : gift.gift.status === "building"
-                    ? "Almost ready"
-                    : "This is for you"}
+                {phase === "opening"
+                  ? "Coming down"
+                  : phase === "landed"
+                    ? "It has landed"
+                    : gift.gift.status === "building"
+                      ? "Almost ready"
+                      : "This is for you"}
               </h1>
               <p className="lede">
-                {phase === "landed"
-                  ? "The parcel is here. Open it when you are ready."
-                  : gift.gift.status === "building"
-                    ? "Their page is still being prepared."
-                    : "A winter gift is waiting under the moon."}
+                {phase === "opening"
+                  ? "The parcel is leaving the moon."
+                  : phase === "landed"
+                    ? "The parcel is here. Open it when you are ready."
+                    : gift.gift.status === "building"
+                      ? "Their page is still being prepared."
+                      : "A winter gift is waiting under the moon."}
               </p>
               {phase === "landed" && pack ? (
                 <div className={`parcel-preview${balloonPopped ? " is-popped" : ""}`}>
@@ -203,6 +225,8 @@ function UnwrapPage() {
               ) : null}
               {phase === "landed" ? (
                 <p className="quiet">Take a breath. The gift page is one click away.</p>
+              ) : phase === "opening" ? (
+                <p className="quiet">Watch it settle under the winter sky.</p>
               ) : gift.gift.status === "building" ? (
                 <p className="quiet">You can wait a moment, or unwrap when you are ready. The preview updates when the page is ready.</p>
               ) : (
@@ -346,7 +370,7 @@ function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
       open={open}
       onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
     >
-      <summary>Netlify Unwrapped card</summary>
+      <summary>Netlify Unwrapped</summary>
       <p className="quiet">This gift is an entry in Netlify Unwrapped 2026, Track 1. Here is what ran to make it.</p>
       {building ? (
         <p className="quiet">The background build is still running. This list fills in when the page is ready.</p>
