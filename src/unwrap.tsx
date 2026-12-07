@@ -179,7 +179,7 @@ function UnwrapPage() {
           <LanguagePicker />
           <AudioDock {...ambient.dock} />
         </div>
-        <div className="create-card">
+        <div className={`create-card${phase === "landed" ? " is-landed" : ""}`}>
           {!gift && !error ? <p className="quiet">{t("unwrap.loading")}</p> : null}
           {error ? (
             <>

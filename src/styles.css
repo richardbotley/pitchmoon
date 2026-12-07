@@ -768,6 +768,32 @@ main { flex: 1; }
   height: auto;
 }
 
+.create-card.is-landed {
+  padding: 16px 18px 20px;
+}
+
+.create-card.is-landed h1 {
+  font-size: clamp(1.45rem, 3vw, 1.85rem);
+  margin-bottom: 4px;
+}
+
+.create-card.is-landed .quiet {
+  margin-bottom: 2px;
+  font-size: 0.9rem;
+}
+
+.create-card.is-landed .parcel-preview {
+  margin: 4px 0 10px;
+}
+
+.create-card.is-landed .parcel-preview .gift-art {
+  width: min(96px, 30vw);
+}
+
+.create-card.is-landed .actions {
+  margin-top: 8px;
+}
+
 .balloon-pop {
   position: relative;
   display: block;
@@ -1355,9 +1381,9 @@ main { flex: 1; }
     gap: 6px;
   }
   .language-picker-trigger {
-    min-width: 2.85rem;
+    min-width: 3.25rem;
     font-size: 0.74rem;
-    padding-right: 22px;
+    padding-right: 24px;
   }
   .language-picker-menu {
     min-width: 10.5rem;
@@ -2212,7 +2238,8 @@ a.inline { color: var(--berry-deep); }
   }
   .site-header .language-picker-trigger {
     min-height: 36px;
-    padding: 6px 10px;
+    min-width: 3.25rem;
+    padding: 6px 26px 6px 10px;
     font-size: 0.85rem;
   }
   .panel { width: min(760px, calc(100% - 28px)); padding-top: 32px; }
