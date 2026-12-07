@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
-import { AudioDock, readAudioPrefs, writeAudioPrefs } from "./audio-dock.tsx"
+import { AudioDock, useAmbientAudio } from "./audio-dock.tsx"
 import { BalloonSwatch, GiftArt, PaperSwatch, RibbonSwatch } from "./gift-art.tsx"
 import { LandingScene, Snow } from "./landing-art.tsx"
 import { Shell } from "./shell.tsx"
@@ -31,9 +31,9 @@ const RIBBONS = [
 ] as const satisfies ReadonlyArray<readonly [ColourId, string]>
 
 const BALLOONS = [
-  ["ink", "Ink"],
-  ["plum", "Plum"],
-  ["slate", "Slate"],
+  ["berry", "Berry"],
+  ["gold", "Gold"],
+  ["ivory", "Ivory"],
 ] as const satisfies ReadonlyArray<readonly [ColourId, string]>
 
 type Step = "brief" | "ask" | "card" | "package" | "send"
@@ -62,7 +62,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     paper: "pattern",
     shape: "small",
     ribbon: "gold",
-    balloon: "ink",
+    balloon: "berry",
     paperSeed: Math.floor(Math.random() * 1_000_000_000),
   })
   const [step, setStep] = useState<Step>("brief")
@@ -71,73 +71,17 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const [done, setDone] = useState<GiftResponse | null>(null)
   const [agentRunners, setAgentRunners] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [musicOn, setMusicOn] = useState(true)
-  const [volume, setVolume] = useState(0.7)
   const linkRef = useRef<HTMLInputElement>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
-  const festiveSound = useRef<HTMLAudioElement | null>(null)
-  const windSound = useRef<HTMLAudioElement | null>(null)
+  const ambient = useAmbientAudio()
   const started = useRef(false)
-  const unlockBound = useRef(false)
   const prefetchCache = useRef<PrefetchCache | null>(null)
   const prefetchPromise = useRef<Promise<PrefetchCache | null> | null>(null)
   const prefetchAbort = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    const prefs = readAudioPrefs()
-    setMusicOn(prefs.musicOn)
-    setVolume(prefs.volume)
-  }, [])
-
-  useEffect(() => {
-    writeAudioPrefs(musicOn, volume)
-  }, [musicOn, volume])
-
-  useEffect(() => {
-    const music = festiveSound.current
-    const wind = windSound.current
-    if (!music) return
-    music.loop = true
-    music.volume = 0.32 * volume
-    if (wind) {
-      wind.loop = true
-      wind.volume = 0.4 * volume
-    }
-    if (riseSound.current) riseSound.current.volume = volume
-    if (!musicOn) {
-      music.pause()
-      wind?.pause()
-      return
-    }
-
-    let cancelled = false
-    const playLayers = () => {
-      if (cancelled) return
-      void music.play().then(() => {
-        unlockBound.current = true
-      }).catch(() => undefined)
-      void wind?.play().catch(() => undefined)
-    }
-    const unlock = () => {
-      playLayers()
-      window.removeEventListener("pointerdown", unlock)
-      window.removeEventListener("keydown", unlock)
-    }
-
-    playLayers()
-    if (!unlockBound.current) {
-      window.addEventListener("pointerdown", unlock)
-      window.addEventListener("keydown", unlock)
-    }
-
-    return () => {
-      cancelled = true
-      window.removeEventListener("pointerdown", unlock)
-      window.removeEventListener("keydown", unlock)
-      music.pause()
-      wind?.pause()
-    }
-  }, [musicOn, volume])
+    if (riseSound.current) riseSound.current.volume = ambient.volume
+  }, [ambient.volume])
 
   useEffect(() => {
     if (step !== "brief") return
@@ -191,7 +135,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     started.current = true
     const began = Date.now()
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (volume > 0 && riseSound.current) {
+    if (ambient.volume > 0 && riseSound.current) {
       riseSound.current.currentTime = 0
       void riseSound.current.play().catch(() => undefined)
     }
@@ -254,7 +198,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       cancelled = true
       if (pollTimer) window.clearTimeout(pollTimer)
     }
-  }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, volume, template])
+  }, [step, answers, businessIdea, cardCode, cardLabel, cardLink, note, pack, recipientName, senderName, ambient.volume, template])
 
   async function loadQuestions(): Promise<PrefetchCache | null> {
     const idea = businessIdea.trim()
@@ -534,7 +478,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <h1>Wrap it</h1>
               <p className="quiet">Paper, ribbon, and balloon update the preview.</p>
               <div className="parcel-preview" aria-hidden="true">
-                <GiftArt choice={pack} tag={recipientName} />
+                <GiftArt choice={pack} tag={recipientName} from={senderName} />
               </div>
               <ChoiceRow
                 legend="Paper"
@@ -574,7 +518,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <p className="quiet">The link appears when the page is ready.</p>
               {showParcelPreview ? (
                 <div className="parcel-preview" aria-hidden="true">
-                  <GiftArt choice={pack} tag={recipientName} />
+                  <GiftArt choice={pack} tag={recipientName} from={senderName} />
                 </div>
               ) : null}
             </>
@@ -585,14 +529,9 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const audio = (
     <>
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
-      <audio ref={festiveSound} src="/sounds/moonlit-tinsel.mp3" preload="auto" loop />
-      <audio ref={windSound} src="/sounds/wind.mp3" preload="none" loop />
-      <AudioDock
-        musicOn={musicOn}
-        volume={volume}
-        onMusic={() => setMusicOn((value) => !value)}
-        onVolume={setVolume}
-      />
+      <audio ref={ambient.musicRef} src="/sounds/moonlit-tinsel.mp3" preload="none" loop />
+      <audio ref={ambient.windRef} src="/sounds/wind.mp3" preload="none" loop />
+      <AudioDock {...ambient.dock} />
     </>
   )
 
