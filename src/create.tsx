@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { createRoot } from "react-dom/client"
 import { AudioDock, useAmbientAudio } from "./audio-dock.tsx"
 import { BalloonSwatch, GiftArt, PaperSwatch, RibbonSwatch } from "./gift-art.tsx"
+import { LocaleProvider, useLocale, useT, type MessageKey } from "./i18n.tsx"
+import { LanguagePicker } from "./language-picker.tsx"
 import { LandingScene, Snow } from "./landing-art.tsx"
+import { translateQuestion } from "./messages.ts"
 import { Shell } from "./shell.tsx"
 import type { ColourId, PackageChoice, PaperId } from "./server/package.ts"
 import type { GiftResponse, TemplateChoice } from "./types.ts"
@@ -10,30 +13,38 @@ import "./styles.css"
 
 type CreateLayout = "below" | "overlay"
 
-const CHOICES: Array<{ id: TemplateChoice; label: string }> = [
-  { id: "shop", label: "Shop" },
-  { id: "portfolio", label: "Portfolio" },
-  { id: "business", label: "Business" },
-  { id: "blog", label: "Blog" },
+const CHOICES: Array<{ id: TemplateChoice; labelKey: MessageKey }> = [
+  { id: "shop", labelKey: "template.shop" },
+  { id: "portfolio", labelKey: "template.portfolio" },
+  { id: "business", labelKey: "template.business" },
+  { id: "blog", labelKey: "template.blog" },
 ]
 
 const PAPERS = [
-  ["pattern", "Pattern"],
-  ["forest", "Forest"],
-  ["berry", "Berry"],
-] as const satisfies ReadonlyArray<readonly [PaperId, string]>
+  ["pattern", "pack.pattern"],
+  ["forest", "pack.forest"],
+  ["berry", "pack.berry"],
+] as const satisfies ReadonlyArray<readonly [PaperId, MessageKey]>
 
 const RIBBONS = [
-  ["gold", "Gold"],
-  ["cream", "Cream"],
-  ["copper", "Copper"],
-] as const satisfies ReadonlyArray<readonly [ColourId, string]>
+  ["gold", "pack.gold"],
+  ["cream", "pack.cream"],
+  ["copper", "pack.copper"],
+] as const satisfies ReadonlyArray<readonly [ColourId, MessageKey]>
 
 const BALLOONS = [
-  ["berry", "Berry"],
-  ["gold", "Gold"],
-  ["retro", "Retro"],
-] as const satisfies ReadonlyArray<readonly [ColourId, string]>
+  ["berry", "pack.berry"],
+  ["gold", "pack.gold"],
+  ["retro", "pack.retro"],
+] as const satisfies ReadonlyArray<readonly [ColourId, MessageKey]>
+
+const KNOWN_ERRORS: Record<string, MessageKey> = {
+  "Enter their name.": "err.enterName",
+  "Describe the idea in at least a short sentence.": "err.ideaShort",
+  "Add a short note.": "err.addNote",
+  "The questions could not be loaded.": "err.questions",
+  "The gift could not be saved.": "err.giftSave",
+}
 
 type Step = "brief" | "ask" | "card" | "package" | "send"
 
@@ -47,6 +58,8 @@ type PrefetchCache = {
 const IDEA_MIN = 20
 
 function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
+  const t = useT()
+  const { locale } = useLocale()
   const alertRef = useRef<HTMLParagraphElement>(null)
   const continueCueRef = useRef<HTMLDivElement>(null)
   const [heroFaded, setHeroFaded] = useState(false)
@@ -87,6 +100,12 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const prefetchAbort = useRef<AbortController | null>(null)
   // Phones always get the below-fold create page, even on /overlay.
   const viewLayout: CreateLayout = narrow ? "below" : layout
+
+  function localizeError(raw: string | undefined, fallback: MessageKey): string {
+    if (raw && KNOWN_ERRORS[raw]) return t(KNOWN_ERRORS[raw])
+    if (raw) return raw
+    return t(fallback)
+  }
 
   useEffect(() => {
     if (riseSound.current) riseSound.current.volume = ambient.volume
@@ -182,7 +201,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
         await new Promise((resolve) => window.setTimeout(resolve, wait))
         if (cancelled) return
         if (!response.ok) {
-          setError(body.error || "The gift could not be saved.")
+          setError(localizeError(body.error, "err.giftSave"))
           setStep("package")
           started.current = false
           return
@@ -209,7 +228,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
         pollTimer = window.setTimeout(() => void poll(), 2000)
       } catch {
         if (cancelled) return
-        setError("The gift could not be saved.")
+        setError(t("err.giftSave"))
         setStep("package")
         started.current = false
       }
@@ -277,22 +296,22 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     event.preventDefault()
     setError("")
     if (!recipientName.trim()) {
-      setError("Enter their name.")
+      setError(t("err.enterName"))
       return
     }
     if (businessIdea.trim().length < IDEA_MIN) {
-      setError("Describe the idea in at least a short sentence.")
+      setError(t("err.ideaShort"))
       return
     }
     if (!note.trim()) {
-      setError("Add a short note.")
+      setError(t("err.addNote"))
       return
     }
     setPending(true)
     try {
       const cached = await loadQuestions()
       if (!cached?.questions.length) {
-        setError("The questions could not be loaded.")
+        setError(t("err.questions"))
         return
       }
       setGiftCards(cached.giftCards)
@@ -302,7 +321,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       setAskIndex(0)
       setStep("ask")
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The questions could not be loaded.")
+      setError(localizeError(err instanceof Error ? err.message : undefined, "err.questions"))
     } finally {
       setPending(false)
     }
@@ -363,27 +382,25 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const readyStrip =
     giftReady && done ? (
       <div className="ready-strip">
-        <p className="eyebrow">Ready</p>
+        <p className="eyebrow">{t("ready.eyebrow")}</p>
         <p className="ready-strip-lede">
           {done.gift.status === "fallback"
-            ? "The starter page is ready. Send this link."
+            ? t("ready.starter")
             : done.gift.businessName
-              ? `${done.gift.businessName} is ready.`
-              : "The gift is ready."}
+              ? t("ready.named", { name: done.gift.businessName })
+              : t("ready.gift")}
         </p>
-        {done.gift.status === "fallback" ? (
-          <p className="quiet">The personalised page did not finish in time.</p>
-        ) : null}
-        {done.gift.hasGiftCard ? <p className="quiet">A gift card is included until they unwrap it.</p> : null}
+        {done.gift.status === "fallback" ? <p className="quiet">{t("ready.fallbackNote")}</p> : null}
+        {done.gift.hasGiftCard ? <p className="quiet">{t("ready.giftCard")}</p> : null}
         <div className="link-row">
-          <input ref={linkRef} type="url" readOnly value={done.url} aria-label="Gift link" />
+          <input ref={linkRef} type="url" readOnly value={done.url} aria-label={t("ready.linkAria")} />
           <button className="secondary" type="button" onClick={copyLink}>
-            {copied ? "Copied" : "Copy link"}
+            {copied ? t("ready.copied") : t("ready.copy")}
           </button>
         </div>
         <p>
           <a className="inline" href={done.url}>
-            Open the gift
+            {t("ready.open")}
           </a>
         </p>
       </div>
@@ -398,22 +415,22 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
           ) : null}
           {!done && step === "brief" ? (
             <>
-              <p className="eyebrow">A festive gift</p>
-              <h1>Gift a Dream</h1>
-              <p className="lede">Give a gentle push toward a small business or hobby they love, with a website and support to follow their dreams this festive season.</p>
+              <p className="eyebrow">{t("brief.eyebrow")}</p>
+              <h1>{t("hero.title")}</h1>
+              <p className="lede">{t("brief.lede")}</p>
               <form onSubmit={onBrief} noValidate>
                 <div className="name-row">
                   <label className="field">
-                    Their name
-                    <input type="text" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={80} required placeholder="Mai" />
+                    {t("brief.theirName")}
+                    <input type="text" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={80} required placeholder={t("brief.placeholderName")} />
                   </label>
                   <label className="field">
-                    Your name
-                    <input type="text" value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder="Richard (optional)" />
+                    {t("brief.yourName")}
+                    <input type="text" value={senderName} onChange={(event) => setSenderName(event.target.value)} maxLength={80} placeholder={t("brief.placeholderSender")} />
                   </label>
                 </div>
                 <label className="field">
-                  The idea
+                  {t("brief.idea")}
                   <textarea
                     value={businessIdea}
                     onChange={(event) => setBusinessIdea(event.target.value)}
@@ -421,20 +438,20 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     maxLength={600}
                     minLength={IDEA_MIN}
                     required
-                    placeholder="A small plant shop with pots and cuttings"
+                    placeholder={t("brief.placeholderIdea")}
                   />
                 </label>
                 <label className="field">
-                  A note
-                  <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder="For the windowsill you keep talking about." />
+                  {t("brief.note")}
+                  <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder={t("brief.placeholderNote")} />
                 </label>
                 <fieldset className="choices">
-                  <legend>Starter</legend>
+                  <legend>{t("brief.starter")}</legend>
                   <div className="choice-row">
                     {CHOICES.map((choice) => (
                       <label key={choice.id}>
                         <input type="radio" name="template" value={choice.id} checked={template === choice.id} onChange={() => setTemplate(choice.id)} />
-                        {choice.label}
+                        {t(choice.labelKey)}
                       </label>
                     ))}
                   </div>
@@ -447,7 +464,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                   ) : null}
                   <div className="actions">
                     <button className="primary" type="submit" disabled={pending}>
-                      {pending ? "Preparing questions" : "Continue"}
+                      {pending ? t("brief.preparing") : t("brief.continue")}
                     </button>
                   </div>
                 </div>
@@ -456,13 +473,11 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
           ) : null}
           {!done && step === "ask" ? (
             <>
-              <p className="eyebrow">
-                Question {askIndex + 1} of {questions.length}
-              </p>
-              <h1 className="ask-heading">{questions[askIndex]}</h1>
-              <p className="quiet">Optional. Skip any of these.</p>
+              <p className="eyebrow">{t("ask.eyebrow", { n: askIndex + 1, total: questions.length })}</p>
+              <h1 className="ask-heading">{translateQuestion(locale, questions[askIndex] ?? "")}</h1>
+              <p className="quiet">{t("ask.optional")}</p>
               <label className="field">
-                Answer
+                {t("ask.answer")}
                 <textarea
                   className="ask-answer"
                   value={answers[askIndex] ?? ""}
@@ -477,7 +492,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               </label>
               <div className="actions">
                 <button className="secondary" type="button" onClick={() => (askIndex === 0 ? setStep("brief") : setAskIndex(askIndex - 1))}>
-                  Back
+                  {t("ask.back")}
                 </button>
                 <button
                   className="secondary"
@@ -490,34 +505,34 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     else setAskIndex(askIndex + 1)
                   }}
                 >
-                  Skip
+                  {t("ask.skip")}
                 </button>
                 <button className="primary" type="button" onClick={() => (askIndex === questions.length - 1 ? nextAfterQuestions() : setAskIndex(askIndex + 1))}>
-                  Next
+                  {t("ask.next")}
                 </button>
               </div>
             </>
           ) : null}
           {!done && step === "card" ? (
             <>
-              <p className="eyebrow">Optional</p>
-              <h1>Add a gift card</h1>
-              <p className="lede">Paste a link or a code you already bought, to help with a domain or hosting. Pitch Moon does not process payments. Only the recipient sees this after they unwrap the gift.</p>
+              <p className="eyebrow">{t("card.eyebrow")}</p>
+              <h1>{t("card.title")}</h1>
+              <p className="lede">{t("card.lede")}</p>
               <label className="field">
-                Label
-                <input value={cardLabel} onChange={(event) => setCardLabel(event.target.value)} maxLength={80} placeholder="For the domain and hosting" />
+                {t("card.label")}
+                <input value={cardLabel} onChange={(event) => setCardLabel(event.target.value)} maxLength={80} placeholder={t("card.placeholderLabel")} />
               </label>
               <label className="field">
-                Link
+                {t("card.link")}
                 <input value={cardLink} onChange={(event) => setCardLink(event.target.value)} maxLength={400} placeholder="https://" inputMode="url" />
               </label>
               <label className="field">
-                Code
+                {t("card.code")}
                 <input value={cardCode} onChange={(event) => setCardCode(event.target.value)} maxLength={200} autoComplete="off" />
               </label>
               <div className="actions">
                 <button className="secondary" type="button" onClick={() => setStep("ask")}>
-                  Back
+                  {t("ask.back")}
                 </button>
                 <button
                   className="secondary"
@@ -529,38 +544,38 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     setStep("package")
                   }}
                 >
-                  Skip
+                  {t("ask.skip")}
                 </button>
                 <button className="primary" type="button" onClick={() => setStep("package")}>
-                  Continue
+                  {t("brief.continue")}
                 </button>
               </div>
             </>
           ) : null}
           {!done && step === "package" ? (
             <>
-              <p className="eyebrow">The parcel</p>
-              <h1>Wrap it</h1>
-              <p className="quiet">Paper, ribbon, and balloon update the preview.</p>
+              <p className="eyebrow">{t("pack.eyebrow")}</p>
+              <h1>{t("pack.title")}</h1>
+              <p className="quiet">{t("pack.quiet")}</p>
               <div className="parcel-preview" aria-hidden="true">
                 <GiftArt choice={pack} tag={recipientName} from={senderName} />
               </div>
               <ChoiceRow
-                legend="Paper"
+                legend={t("pack.paper")}
                 kind="paper"
                 options={PAPERS}
                 value={pack.paper}
                 onChange={(paper) => setPack({ ...pack, paper })}
               />
               <ChoiceRow
-                legend="Ribbon"
+                legend={t("pack.ribbon")}
                 kind="ribbon"
                 options={RIBBONS}
                 value={pack.ribbon}
                 onChange={(ribbon) => setPack({ ...pack, ribbon })}
               />
               <ChoiceRow
-                legend="Balloon"
+                legend={t("pack.balloon")}
                 kind="balloon"
                 options={BALLOONS}
                 value={pack.balloon}
@@ -568,22 +583,20 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               />
               <div className="actions">
                 <button className="secondary" type="button" onClick={() => setStep(giftCards ? "card" : "ask")}>
-                  Back
+                  {t("ask.back")}
                 </button>
                 <button className="primary" type="button" onClick={() => setStep("send")}>
-                  Create gift
+                  {t("pack.create")}
                 </button>
               </div>
             </>
           ) : null}
           {!done && step === "send" ? (
             <>
-              <p className="eyebrow">Sending</p>
-              <h1>Sending the gift</h1>
-              <p className="quiet">The link appears when the page is ready.</p>
-              <p className="quiet spirit-cue">
-                {narrow ? "Drag left or right to steer." : "Steer left or right while it rises."}
-              </p>
+              <p className="eyebrow">{t("send.eyebrow")}</p>
+              <h1>{t("send.title")}</h1>
+              <p className="quiet">{t("send.quiet")}</p>
+              <p className="quiet spirit-cue">{narrow ? t("steer.drag") : t("steer.rise")}</p>
               {showParcelPreview ? (
                 <div className="parcel-preview" aria-hidden="true">
                   <GiftArt choice={pack} tag={recipientName} from={senderName} />
@@ -599,9 +612,18 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       <audio ref={riseSound} src="/sounds/rise.ogg" preload="none" />
       <audio ref={ambient.musicRef} src="/sounds/moonlit-tinsel.mp3" preload="none" loop />
       <audio ref={ambient.windRef} src="/sounds/wind.mp3" preload="none" loop />
-      <AudioDock {...ambient.dock} />
+      <div className="top-right-chrome">
+        <LanguagePicker />
+        <AudioDock {...ambient.dock} />
+      </div>
     </>
   )
+
+  const skyStatus = narrow
+    ? t("steer.drag")
+    : agentRunners || done?.gift.buildPrimitives?.agentRunner
+      ? t("steer.write")
+      : t("steer.rise")
 
   if (viewLayout === "overlay") {
     return (
@@ -610,21 +632,13 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
         <div className={`create-scene is-overlay${skyWatching ? " is-watching" : ""}`}>
           <div className="create-sky">{scene}</div>
           <Snow />
-          {skyWatching ? (
-            <p className="sky-status">
-              {narrow
-                ? "Drag left or right to steer."
-                : agentRunners || done?.gift.buildPrimitives?.agentRunner
-                  ? "Steer left or right while the page is written."
-                  : "Steer left or right while it rises."}
-            </p>
-          ) : null}
+          {skyWatching ? <p className="sky-status">{skyStatus}</p> : null}
           {giftReady ? readyStrip : null}
           {!skyWatching && !giftReady ? (
             <div className="create-card">
               {formBody}
               <p className="layout-switch">
-                <a href="/">Try the below-fold layout</a>
+                <a href="/">{t("layout.below")}</a>
               </p>
             </div>
           ) : null}
@@ -637,35 +651,27 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     <Shell wide create>
       {audio}
       <div className={`create-page is-below${skyWatching ? " is-watching" : ""}`}>
-        <section className="parallax-hero-shell" aria-label="Winter valley">
+        <section className="parallax-hero-shell" aria-label={t("hero.valley")}>
           {scene}
           <Snow />
           {!skyWatching && !giftReady ? (
             <div className={`hero-copy${heroFaded ? " is-faded" : ""}`}>
               <p className="hero-brand">Pitch Moon</p>
-              <h1 className="hero-title">Gift a Dream</h1>
-              <p className="hero-lede">A winter gift that turns an idea into a live site under a moonlit valley.</p>
+              <h1 className="hero-title">{t("hero.title")}</h1>
+              <p className="hero-lede">{t("hero.lede")}</p>
               <button
                 className="primary hero-cta"
                 type="button"
                 onClick={() => document.getElementById("create")?.scrollIntoView({ behavior: "smooth", block: "start" })}
               >
-                Make a gift
+                {t("hero.cta")}
               </button>
               <p className="layout-switch hero-switch">
-                <a href="/overlay">Try the overlay layout</a>
+                <a href="/overlay">{t("layout.overlay")}</a>
               </p>
             </div>
           ) : null}
-          {skyWatching ? (
-            <p className="sky-status">
-              {narrow
-                ? "Drag left or right to steer."
-                : agentRunners || done?.gift.buildPrimitives?.agentRunner
-                  ? "Steer left or right while the page is written."
-                  : "Steer left or right while it rises."}
-            </p>
-          ) : null}
+          {skyWatching ? <p className="sky-status">{skyStatus}</p> : null}
           {giftReady ? readyStrip : null}
         </section>
         {!skyWatching && !giftReady ? (
@@ -687,21 +693,22 @@ function ChoiceRow<T extends string>({
 }: {
   legend: string
   kind: "paper" | "ribbon" | "balloon"
-  options: readonly (readonly [T, string])[]
+  options: readonly (readonly [T, MessageKey])[]
   value: T
   onChange: (value: T) => void
 }) {
+  const t = useT()
   return (
     <fieldset className="choices">
       <legend>{legend}</legend>
       <div className="choice-row thumbs">
-        {options.map(([id, label]) => (
+        {options.map(([id, labelKey]) => (
           <label key={id} className="thumb">
             <input type="radio" name={legend} value={id} checked={value === id} onChange={() => onChange(id)} />
             {kind === "paper" ? <PaperSwatch paper={id} /> : null}
             {kind === "ribbon" ? <RibbonSwatch ribbon={id} /> : null}
             {kind === "balloon" ? <BalloonSwatch balloon={id} /> : null}
-            <span>{label}</span>
+            <span>{t(labelKey)}</span>
           </label>
         ))}
       </div>
@@ -717,4 +724,8 @@ function detectLayout(): CreateLayout {
 }
 
 const root = document.getElementById("root")
-if (root) createRoot(root).render(<CreatePage layout={detectLayout()} />)
+if (root) createRoot(root).render(
+  <LocaleProvider>
+    <CreatePage layout={detectLayout()} />
+  </LocaleProvider>,
+)

@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from "react"
+import { useT } from "./i18n.tsx"
+import { LanguagePicker } from "./language-picker.tsx"
 import { HireMeLink } from "./unwrapped-credit.tsx"
 
 export function Shell({
@@ -10,6 +12,7 @@ export function Shell({
   wide?: boolean
   create?: boolean
 }) {
+  const t = useT()
   const [aboutOpen, setAboutOpen] = useState(false)
 
   if (create) {
@@ -23,7 +26,7 @@ export function Shell({
         </div>
         <div className="about-corner">
           <button className="about-toggle" type="button" aria-expanded={aboutOpen} onClick={() => setAboutOpen((open) => !open)}>
-            About
+            {t("about")}
           </button>
           {aboutOpen ? <AboutNote /> : null}
         </div>
@@ -39,10 +42,11 @@ export function Shell({
           <Logo />
           <span>Pitch Moon</span>
         </a>
+        <LanguagePicker ink />
       </header>
       <div className="about-corner about-corner-ink">
         <button className="about-toggle about-toggle-ink" type="button" aria-expanded={aboutOpen} onClick={() => setAboutOpen((open) => !open)}>
-          About
+          {t("about")}
         </button>
         {aboutOpen ? <AboutNote /> : null}
       </div>
@@ -54,13 +58,14 @@ export function Shell({
 }
 
 function AboutNote() {
+  const t = useT()
   return (
     <div className="about-note" role="note">
-      <p>A winter gift that turns an idea into a live site.</p>
-      <p>Names and notes stay in Netlify Blobs for the gift link. An email is saved only for GitHub help. A gift card stays hidden until unwrap. Nothing is sold.</p>
-      <p>All music and sounds made using ElevenLabs.</p>
+      <p>{t("about.lede")}</p>
+      <p>{t("about.privacy")}</p>
+      <p>{t("about.music")}</p>
       <p className="about-credit">
-        Made by Richard <HireMeLink />
+        {t("about.madeBy")} <HireMeLink />
       </p>
     </div>
   )
