@@ -45,6 +45,9 @@ type PrefetchCache = {
 }
 
 function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
+  const alertRef = useRef<HTMLParagraphElement>(null)
+  const inlineAlertRef = useRef<HTMLParagraphElement>(null)
+  const [heroFaded, setHeroFaded] = useState(false)
   const [recipientName, setRecipientName] = useState("")
   const [senderName, setSenderName] = useState("")
   const [businessIdea, setBusinessIdea] = useState("")
@@ -231,6 +234,23 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     return cached
   }
 
+  useEffect(() => {
+    if (layout !== "below") return
+    const onScroll = () => {
+      const faded = window.scrollY > Math.min(120, window.innerHeight * 0.18)
+      setHeroFaded(faded)
+    }
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [layout])
+
+  useEffect(() => {
+    if (!error) return
+    const node = inlineAlertRef.current ?? alertRef.current
+    node?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+  }, [error])
+
   async function onBrief(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError("")
@@ -239,7 +259,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       return
     }
     if (businessIdea.trim().length < 8) {
-      setError("Describe the idea in a few words.")
+      setError("Describe the idea in a few words. We need enough to build from.")
       return
     }
     if (!note.trim()) {
@@ -304,8 +324,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
 
   const formBody: ReactNode = (
     <>
-          {error ? (
-            <p className="alert" role="alert">
+          {error && step !== "brief" ? (
+            <p className="alert" role="alert" ref={alertRef}>
               {error}
             </p>
           ) : null}
@@ -382,7 +402,15 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                 </div>
                 <label className="field">
                   The idea
-                  <textarea value={businessIdea} onChange={(event) => setBusinessIdea(event.target.value)} rows={2} maxLength={600} required placeholder="A small plant shop with pots and cuttings" />
+                  <textarea
+                    value={businessIdea}
+                    onChange={(event) => setBusinessIdea(event.target.value)}
+                    rows={2}
+                    maxLength={600}
+                    minLength={8}
+                    required
+                    placeholder="A small plant shop with pots and cuttings"
+                  />
                 </label>
                 <label className="field">
                   A note
@@ -399,6 +427,11 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     ))}
                   </div>
                 </fieldset>
+                {error ? (
+                  <p className="alert is-inline" role="alert" ref={inlineAlertRef}>
+                    {error}
+                  </p>
+                ) : null}
                 <div className="actions">
                   <button className="primary" type="submit" disabled={pending}>
                     {pending ? "Preparing questions" : "Continue"}
@@ -579,7 +612,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
         <section className="parallax-hero-shell" aria-label="Winter valley">
           {scene}
           <Snow />
-          <div className="hero-copy">
+          <div className={`hero-copy${heroFaded ? " is-faded" : ""}`}>
             <p className="hero-brand">Pitch Moon</p>
             <h1 className="hero-title">Gift a Dream</h1>
             <p className="hero-lede">A winter gift that turns an idea into a live site under a moonlit valley.</p>

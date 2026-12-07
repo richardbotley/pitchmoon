@@ -22,22 +22,27 @@ const SPEEDS = [0, 0.05, 0.15, 0.3, 0.5, 0.8, 1.1] as const
 const MOUSE_MAX = 28
 const SCROLL_FACTOR = 0.22
 
+/* Open-sky placements: high enough to clear mountain fills; clear of both moon glow disks
+   (send moon ~760,112; receive moon ~200,112; glow radius ~210). */
 const STARS: Array<{ cx: number; cy: number; r: number; delay: number }> = [
-  { cx: 48, cy: 72, r: 1.2, delay: 0 },
-  { cx: 110, cy: 130, r: 0.9, delay: 0.4 },
-  { cx: 180, cy: 48, r: 1.1, delay: 1.1 },
-  { cx: 250, cy: 110, r: 0.8, delay: 0.7 },
-  { cx: 320, cy: 36, r: 1.3, delay: 1.6 },
-  { cx: 390, cy: 96, r: 0.7, delay: 0.2 },
-  { cx: 460, cy: 58, r: 1, delay: 2.1 },
-  { cx: 70, cy: 190, r: 0.8, delay: 1.4 },
-  { cx: 210, cy: 170, r: 0.9, delay: 0.9 },
-  { cx: 540, cy: 42, r: 0.8, delay: 1.8 },
-  { cx: 610, cy: 88, r: 1.1, delay: 0.5 },
-  { cx: 680, cy: 34, r: 0.7, delay: 2.4 },
-  { cx: 860, cy: 64, r: 1, delay: 1.2 },
-  { cx: 900, cy: 140, r: 0.9, delay: 0.3 },
-  { cx: 820, cy: 180, r: 0.8, delay: 1.9 },
+  { cx: 36, cy: 42, r: 2.4, delay: 0 },
+  { cx: 92, cy: 78, r: 1.8, delay: 0.6 },
+  { cx: 148, cy: 28, r: 3.0, delay: 1.2 },
+  { cx: 210, cy: 64, r: 1.7, delay: 0.3 },
+  { cx: 268, cy: 38, r: 2.6, delay: 1.8 },
+  { cx: 330, cy: 88, r: 1.9, delay: 0.9 },
+  { cx: 390, cy: 24, r: 3.2, delay: 0.4 },
+  { cx: 448, cy: 70, r: 2.0, delay: 2.2 },
+  { cx: 510, cy: 36, r: 2.8, delay: 1.5 },
+  { cx: 560, cy: 96, r: 1.6, delay: 0.7 },
+  { cx: 620, cy: 22, r: 2.2, delay: 2.6 },
+  { cx: 690, cy: 58, r: 1.8, delay: 1.1 },
+  { cx: 820, cy: 30, r: 2.5, delay: 0.5 },
+  { cx: 880, cy: 72, r: 1.9, delay: 1.9 },
+  { cx: 930, cy: 40, r: 2.8, delay: 1.4 },
+  { cx: 70, cy: 118, r: 1.6, delay: 2.0 },
+  { cx: 480, cy: 118, r: 1.7, delay: 0.8 },
+  { cx: 900, cy: 110, r: 1.6, delay: 2.4 },
 ]
 
 export function LandingArt(props: LandingSceneProps = {}) {
@@ -102,20 +107,11 @@ export function LandingScene({
 
     const useScroll = parallax === "scroll+pointer"
     const usePointer = !coarse && (parallax === "pointer" || parallax === "scroll+pointer")
+    let visible = true
+    let scrollQueued = false
 
-    const onMove = (event: MouseEvent) => {
-      const rect = root.getBoundingClientRect()
-      mouse.current.x = ((event.clientX - rect.left) / rect.width - 0.5) * 2
-      mouse.current.y = ((event.clientY - rect.top) / rect.height - 0.5) * 2
-    }
-
-    const onScroll = () => {
-      const rect = root.getBoundingClientRect()
-      // How far the hero has scrolled up: 0 at top, greater as it leaves.
-      scroll.current = Math.max(0, -rect.top)
-    }
-
-    const tick = () => {
+    const applyTransforms = () => {
+      if (!visible) return
       const sx = mouse.current.x * MOUSE_MAX
       const sy = mouse.current.y * MOUSE_MAX * 0.65
       const sc = useScroll ? scroll.current * SCROLL_FACTOR : 0
@@ -127,20 +123,59 @@ export function LandingScene({
         const ty = (usePointer ? sy * speed : 0) + sc * speed
         el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`
       }
+    }
+
+    const onMove = (event: MouseEvent) => {
+      const rect = root.getBoundingClientRect()
+      mouse.current.x = ((event.clientX - rect.left) / rect.width - 0.5) * 2
+      mouse.current.y = ((event.clientY - rect.top) / rect.height - 0.5) * 2
+    }
+
+    const onScroll = () => {
+      const rect = root.getBoundingClientRect()
+      scroll.current = Math.max(0, -rect.top)
+      if (!usePointer) {
+        if (scrollQueued) return
+        scrollQueued = true
+        raf.current = window.requestAnimationFrame(() => {
+          scrollQueued = false
+          applyTransforms()
+        })
+      }
+    }
+
+    const tick = () => {
+      applyTransforms()
       raf.current = window.requestAnimationFrame(tick)
     }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry?.isIntersecting ?? true
+        if (!visible && !usePointer) {
+          window.cancelAnimationFrame(raf.current)
+          scrollQueued = false
+        }
+      },
+      { threshold: 0.02 },
+    )
+    observer.observe(root)
 
     if (usePointer) window.addEventListener("mousemove", onMove, { passive: true })
     if (useScroll) {
       onScroll()
       window.addEventListener("scroll", onScroll, { passive: true })
     }
-    raf.current = window.requestAnimationFrame(tick)
+
+    // Continuous rAF only when pointer parallax is live; scroll-only updates on scroll.
+    if (usePointer) raf.current = window.requestAnimationFrame(tick)
+    else applyTransforms()
 
     return () => {
       window.cancelAnimationFrame(raf.current)
       window.removeEventListener("mousemove", onMove)
       window.removeEventListener("scroll", onScroll)
+      observer.disconnect()
     }
   }, [parallax])
 
@@ -264,7 +299,7 @@ export function LandingScene({
               cx={star.cx}
               cy={star.cy}
               r={star.r}
-              fill="#dce6f8"
+              fill="#e8f0ff"
               style={{ animationDelay: `${star.delay}s` }}
             />
           ))}
@@ -293,28 +328,43 @@ export function LandingScene({
         </svg>
       </Layer>
 
-      <Layer index={2} setLayer={setLayer} z={3}>
+      <Layer index={2} setLayer={setLayer} z={3} className="is-blur">
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id={`${uid}-far`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#2c3f5c" />
+              <stop offset="35%" stopColor="#314862" />
+              <stop offset="100%" stopColor="#1b2845" />
+            </linearGradient>
+          </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
-            {/* Solid far peaks - lighter fill, no alpha so any moon overlap is fully hidden.
-                Extend past 0/960 so mirrored receive scenes do not show a hard vertical wall. */}
+            {/* Solid far peaks: sky-washed fill; extend past 0/960 for mirrored receive. */}
             <path
               d="M-80 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 245 L720 255 L820 250 L900 235 L960 240 L1040 245 L1040 640 L-80 640 Z"
-              fill="#354a68"
+              fill={`url(#${uid}-far)`}
             />
+            {/* Snow caps seated on real crest highs: ~230/90, ~390/110, ~80/120 */}
             <path
-              d="M560 210 L640 175 L690 215"
+              d="M200 108 L230 90 L262 112"
               fill="none"
               stroke="#c9d6ef"
               strokeWidth="3"
               strokeLinecap="round"
-              opacity="0.28"
+              opacity="0.32"
             />
             <path
-              d="M780 245 L850 220 L910 245"
+              d="M360 128 L390 110 L418 130"
               fill="none"
               stroke="#c9d6ef"
-              strokeWidth="2.5"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              opacity="0.26"
+            />
+            <path
+              d="M58 136 L80 120 L104 138"
+              fill="none"
+              stroke="#c9d6ef"
+              strokeWidth="2.4"
               strokeLinecap="round"
               opacity="0.22"
             />
@@ -322,13 +372,13 @@ export function LandingScene({
         </svg>
       </Layer>
 
-      <Layer index={3} setLayer={setLayer} z={4}>
+      <Layer index={3} setLayer={setLayer} z={4} className="is-blur">
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
-            <linearGradient id={`${uid}-mid`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#1a2740" />
-              <stop offset="70%" stopColor="#243552" />
-              <stop offset="100%" stopColor="#2f4466" />
+            <linearGradient id={`${uid}-mid`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#243552" />
+              <stop offset="45%" stopColor="#1f2f4a" />
+              <stop offset="100%" stopColor="#121c33" />
             </linearGradient>
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
@@ -336,29 +386,30 @@ export function LandingScene({
               d="M-80 310 L70 180 L140 260 L210 140 L290 250 L360 170 L430 260 L500 200 L560 280 L620 230 L680 300 L740 250 L800 310 L880 270 L960 300 L1040 305 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-mid)`}
             />
+            {/* Caps on mid crests: ~210/140, ~360/170, ~620/230 */}
             <path
-              d="M620 235 L700 195 L760 245"
-              fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="4"
-              strokeLinecap="round"
-              opacity="0.38"
-            />
-            <path
-              d="M780 265 L850 230 L920 275"
+              d="M178 158 L210 140 L244 162"
               fill="none"
               stroke="#e8f0ff"
               strokeWidth="3.5"
               strokeLinecap="round"
-              opacity="0.3"
+              opacity="0.4"
             />
             <path
-              d="M200 175 L260 145 L310 190"
+              d="M332 188 L360 170 L390 192"
               fill="none"
               stroke="#e8f0ff"
               strokeWidth="3"
               strokeLinecap="round"
-              opacity="0.22"
+              opacity="0.32"
+            />
+            <path
+              d="M592 246 L620 230 L650 250"
+              fill="none"
+              stroke="#e8f0ff"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              opacity="0.28"
             />
           </g>
         </svg>
@@ -368,8 +419,8 @@ export function LandingScene({
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
             <linearGradient id={`${uid}-valley`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3d516e" />
-              <stop offset="100%" stopColor="#8fa4c2" />
+              <stop offset="0%" stopColor="#324560" />
+              <stop offset="100%" stopColor="#7a91b0" />
             </linearGradient>
             <linearGradient id={`${uid}-river`} x1="0" y1="0" x2="1" y2="0.15">
               <stop offset="0%" stopColor="#6f86a8" stopOpacity="0.45" />
@@ -384,22 +435,22 @@ export function LandingScene({
               fill={`url(#${uid}-valley)`}
             />
             {/* Far bank pines (bases north of the river / toward the mountains). */}
-            <Pine x={30} y={332} h={20} pale />
-            <Pine x={70} y={340} h={28} pale />
+            <Pine x={30} y={332} h={20} pale shape="bushy" />
+            <Pine x={70} y={340} h={28} pale shape="tall" />
             <Pine x={115} y={328} h={24} pale />
-            <Pine x={160} y={345} h={32} pale />
-            <Pine x={210} y={335} h={22} pale />
+            <Pine x={160} y={345} h={32} pale shape="bushy" />
+            <Pine x={210} y={335} h={22} pale shape="tall" />
             <Pine x={255} y={348} h={30} pale />
-            <Pine x={305} y={338} h={26} pale />
+            <Pine x={305} y={338} h={26} pale shape="bushy" />
             <Pine x={355} y={350} h={20} pale />
-            <Pine x={410} y={342} h={28} pale />
+            <Pine x={410} y={342} h={28} pale shape="tall" />
             <Pine x={460} y={330} h={22} pale />
-            <Pine x={515} y={318} h={26} pale />
-            <Pine x={565} y={308} h={18} pale />
+            <Pine x={515} y={318} h={26} pale shape="bushy" />
+            <Pine x={565} y={308} h={18} pale shape="tall" />
             <Pine x={615} y={298} h={22} pale />
-            <Pine x={660} y={288} h={16} pale />
+            <Pine x={660} y={288} h={16} pale shape="bushy" />
             <Pine x={880} y={355} h={24} pale />
-            <Pine x={920} y={365} h={30} pale />
+            <Pine x={920} y={365} h={30} pale shape="tall" />
             {/* Natural meander on the valley floor → saddle under the moon. */}
             <path
               className="parallax-river"
@@ -425,6 +476,15 @@ export function LandingScene({
               strokeLinecap="round"
               opacity="0.28"
             />
+            {/* Whisper brand-gold specular on water */}
+            <path
+              d="M200 370 C275 356 325 392 405 376 C470 362 530 388 590 350"
+              fill="none"
+              stroke="#c6a15b"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              opacity="0.15"
+            />
             <path
               d="M640 318 C675 305 710 292 740 282 C755 278 768 275 780 272"
               fill="none"
@@ -433,47 +493,46 @@ export function LandingScene({
               strokeLinecap="round"
               opacity="0.15"
             />
-            {/* Near hill drawn after the river so the saddle tip is covered (no floating round end).
-                Soft western flank so the cover does not read as a hard cliff wall. */}
+            {/* Near hill: slightly darker crest so snow ridge reads nearer. */}
             <path
               d="M480 410 C540 340 620 275 720 258 C780 262 840 290 900 340 C960 390 1000 420 1040 435 L1040 510 L460 490 C470 450 480 420 480 410 Z"
-              fill="#3d516e"
+              fill="#2f425a"
             />
             <path
               d="M640 290 C700 265 760 260 820 285"
               fill="none"
-              stroke="#c9d6ef"
+              stroke="#e8f0ff"
               strokeWidth="3"
               strokeLinecap="round"
-              opacity="0.28"
+              opacity="0.32"
             />
             {/* Near-bank / mid pines (bases south of the river; may obscure water). */}
-            <Pine x={25} y={400} h={34} />
-            <Pine x={55} y={418} h={26} />
+            <Pine x={25} y={400} h={34} shape="tall" />
+            <Pine x={55} y={418} h={26} shape="bushy" />
             <Pine x={95} y={405} h={42} />
-            <Pine x={140} y={422} h={28} />
-            <Pine x={180} y={408} h={48} />
+            <Pine x={140} y={422} h={28} shape="tall" />
+            <Pine x={180} y={408} h={48} shape="bushy" />
             <Pine x={225} y={425} h={22} />
-            <Pine x={265} y={412} h={38} />
-            <Pine x={310} y={428} h={30} />
+            <Pine x={265} y={412} h={38} shape="tall" />
+            <Pine x={310} y={428} h={30} shape="bushy" />
             <Pine x={350} y={405} h={44} />
-            <Pine x={395} y={420} h={26} />
-            <Pine x={440} y={410} h={36} />
+            <Pine x={395} y={420} h={26} shape="tall" />
+            <Pine x={440} y={410} h={36} shape="bushy" />
             <Pine x={485} y={425} h={24} />
-            <Pine x={525} y={400} h={32} />
+            <Pine x={525} y={400} h={32} shape="tall" />
             <Pine x={565} y={385} h={28} />
-            <Pine x={605} y={370} h={22} />
-            <Pine x={645} y={355} h={26} />
+            <Pine x={605} y={370} h={22} shape="bushy" />
+            <Pine x={645} y={355} h={26} shape="tall" />
             <Pine x={680} y={340} h={18} />
-            <Pine x={720} y={330} h={20} />
+            <Pine x={720} y={330} h={20} shape="bushy" />
             <Pine x={760} y={345} h={24} />
-            <Pine x={845} y={415} h={40} />
-            <Pine x={885} y={428} h={32} />
+            <Pine x={845} y={415} h={40} shape="tall" />
+            <Pine x={885} y={428} h={32} shape="bushy" />
             <Pine x={925} y={412} h={46} />
-            <Pine x={80} y={435} h={16} />
+            <Pine x={80} y={435} h={16} shape="bushy" />
             <Pine x={250} y={438} h={18} />
-            <Pine x={420} y={432} h={15} />
-            <Pine x={560} y={408} h={16} />
+            <Pine x={420} y={432} h={15} shape="tall" />
+            <Pine x={560} y={408} h={16} shape="bushy" />
           </g>
         </svg>
       </Layer>
@@ -540,21 +599,21 @@ export function LandingScene({
             {/* Clear pale bank behind the fox so the silhouette reads */}
             <ellipse cx="230" cy="508" rx={88} ry={26} fill="#eef4fc" opacity="0.85" />
             {/* Ridge pines - bases on snow only, clear of the river corridor. */}
-            <Pine x={310} y={528} h={78} />
-            <Pine x={355} y={542} h={62} />
+            <Pine x={310} y={528} h={78} shape="tall" />
+            <Pine x={355} y={542} h={62} shape="bushy" />
             <Pine x={400} y={520} h={90} />
-            <Pine x={455} y={538} h={58} />
-            <Pine x={520} y={548} h={72} />
+            <Pine x={455} y={538} h={58} shape="tall" />
+            <Pine x={520} y={548} h={72} shape="bushy" />
             <Pine x={575} y={532} h={66} />
-            <Pine x={780} y={555} h={84} />
+            <Pine x={780} y={555} h={84} shape="tall" />
             <Pine x={830} y={540} h={96} />
-            <Pine x={885} y={550} h={74} />
-            <Pine x={340} y={555} h={44} pale />
-            <Pine x={500} y={560} h={40} pale />
+            <Pine x={885} y={550} h={74} shape="bushy" />
+            <Pine x={340} y={555} h={44} pale shape="bushy" />
+            <Pine x={500} y={560} h={40} pale shape="tall" />
             <Pine x={860} y={565} h={52} pale />
             {/* Camera-near pines rooted on the outcrop. */}
-            <Pine x={42} y={595} h={155} />
-            <Pine x={108} y={575} h={128} />
+            <Pine x={42} y={595} h={155} shape="tall" />
+            <Pine x={108} y={575} h={128} shape="bushy" />
             <FoxSilhouette />
           </g>
         </svg>
@@ -641,13 +700,60 @@ function Layer({
   )
 }
 
-function Pine({ x, y, h, pale = false }: { x: number; y: number; h: number; pale?: boolean }) {
-  const w = h * 0.55
-  const trunk = Math.max(2, h * 0.06)
-  // Full opacity always so front pines fully hide the river; pale = lighter solid fills only.
+type PineShape = "mid" | "bushy" | "tall"
+
+function Pine({
+  x,
+  y,
+  h,
+  pale = false,
+  shape = "mid",
+}: {
+  x: number
+  y: number
+  h: number
+  pale?: boolean
+  shape?: PineShape
+}) {
+  const widthScale = shape === "bushy" ? 0.78 : shape === "tall" ? 0.38 : 0.55
+  const w = h * widthScale
+  const trunk = Math.max(2, h * (shape === "tall" ? 0.045 : 0.06))
   const trunkFill = pale ? "#3a4d66" : "#121c30"
   const bodyFill = pale ? "#4a6080" : "#1c2a42"
   const tipFill = pale ? "#5a7090" : "#24344f"
+
+  if (shape === "bushy") {
+    return (
+      <g>
+        <rect x={x - trunk / 2} y={y - h * 0.1} width={trunk} height={h * 0.12} fill={trunkFill} />
+        <path
+          d={`M${x} ${y - h * 0.92} L${x + w * 0.42} ${y - h * 0.55} L${x + w * 0.18} ${y - h * 0.55} L${x + w * 0.55} ${y - h * 0.22} L${x + w * 0.22} ${y - h * 0.22} L${x + w * 0.58} ${y - h * 0.02} L${x - w * 0.58} ${y - h * 0.02} L${x - w * 0.22} ${y - h * 0.22} L${x - w * 0.55} ${y - h * 0.22} L${x - w * 0.18} ${y - h * 0.55} L${x - w * 0.42} ${y - h * 0.55} Z`}
+          fill={bodyFill}
+        />
+        <path
+          d={`M${x} ${y - h} L${x + w * 0.28} ${y - h * 0.62} L${x - w * 0.28} ${y - h * 0.62} Z`}
+          fill={tipFill}
+        />
+      </g>
+    )
+  }
+
+  if (shape === "tall") {
+    return (
+      <g>
+        <rect x={x - trunk / 2} y={y - h * 0.14} width={trunk} height={h * 0.16} fill={trunkFill} />
+        <path
+          d={`M${x} ${y - h} L${x + w * 0.55} ${y - h * 0.55} L${x + w * 0.22} ${y - h * 0.55} L${x + w * 0.48} ${y - h * 0.28} L${x + w * 0.18} ${y - h * 0.28} L${x + w * 0.42} ${y - h * 0.04} L${x - w * 0.42} ${y - h * 0.04} L${x - w * 0.18} ${y - h * 0.28} L${x - w * 0.48} ${y - h * 0.28} L${x - w * 0.22} ${y - h * 0.55} L${x - w * 0.55} ${y - h * 0.55} Z`}
+          fill={bodyFill}
+        />
+        <path
+          d={`M${x} ${y - h * 0.78} L${x + w * 0.32} ${y - h * 0.52} L${x - w * 0.32} ${y - h * 0.52} Z`}
+          fill={tipFill}
+        />
+      </g>
+    )
+  }
+
   return (
     <g>
       <rect x={x - trunk / 2} y={y - h * 0.12} width={trunk} height={h * 0.14} fill={trunkFill} />
@@ -686,62 +792,134 @@ type Flake = {
   duration: number
   depth: "far" | "mid" | "near"
   sway: number
+  crystal: boolean
 }
 
-const FLAKES: Flake[] = Array.from({ length: 150 }, (_, index) => {
-  const seed = (index * 47) % 97
-  const depth: Flake["depth"] = index % 3 === 0 ? "near" : index % 2 === 0 ? "mid" : "far"
-  const size = depth === "near" ? 12 + (seed % 12) : depth === "mid" ? 4.5 + (seed % 5) : 1.4 + (seed % 4) * 0.4
-  return {
-    left: (index * 4.7) % 100,
-    delay: (seed % 40) * 0.3,
-    size,
-    duration: depth === "near" ? 7 + (seed % 5) : depth === "mid" ? 12 + (seed % 7) : 18 + (seed % 10),
-    depth,
-    sway: depth === "near" ? 1 : depth === "mid" ? 0.6 : 0.2,
-  }
-})
+function buildFlakes(count: number): Flake[] {
+  return Array.from({ length: count }, (_, index) => {
+    const seed = (index * 47) % 97
+    const depth: Flake["depth"] = index % 3 === 0 ? "near" : index % 2 === 0 ? "mid" : "far"
+    const size = depth === "near" ? 10 + (seed % 10) : depth === "mid" ? 4.5 + (seed % 5) : 1.4 + (seed % 4) * 0.4
+    // ~1/3 of near flakes get a simple 6-arm asterisk; rest stay soft circles.
+    const crystal = depth === "near" && index % 9 === 0
+    return {
+      left: (index * 4.7) % 100,
+      delay: (seed % 40) * 0.3,
+      size,
+      duration: depth === "near" ? 7 + (seed % 5) : depth === "mid" ? 12 + (seed % 7) : 18 + (seed % 10),
+      depth,
+      sway: depth === "near" ? 1 : depth === "mid" ? 0.6 : 0.2,
+      crystal,
+    }
+  })
+}
+
+const FLAKES_DESKTOP = buildFlakes(150)
+const FLAKES_MOBILE = buildFlakes(48)
 
 export function Snow() {
+  const snowRef = useRef<HTMLDivElement>(null)
+  const [flakes, setFlakes] = useState(FLAKES_DESKTOP)
+  const [reduceMotion, setReduceMotion] = useState(false)
+
   useEffect(() => {
-    const root = document.documentElement
-    let cancelled = false
-    let sign = 1
-    let gust = 0
-    const tick = () => {
-      if (cancelled) return
-      gust = Math.max(0, gust - 0.04)
-      if (Math.random() < 0.012) gust = 0.55 + Math.random() * 0.45
-      const swing = Math.sin(Date.now() / 4200) * 0.85
-      const wind = (swing + sign * gust) * (Math.abs(swing) > 0.92 && Math.random() < 0.08 ? -1 : 1)
-      if (Math.abs(swing) > 0.98) sign = swing >= 0 ? 1 : -1
-      root.style.setProperty("--wind", wind.toFixed(3))
-      window.requestAnimationFrame(tick)
+    const coarse = window.matchMedia("(pointer: coarse)")
+    const narrow = window.matchMedia("(max-width: 640px)")
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const sync = () => {
+      setReduceMotion(reduce.matches)
+      setFlakes(coarse.matches || narrow.matches ? FLAKES_MOBILE : FLAKES_DESKTOP)
     }
-    const frame = window.requestAnimationFrame(tick)
+    sync()
+    coarse.addEventListener("change", sync)
+    narrow.addEventListener("change", sync)
+    reduce.addEventListener("change", sync)
     return () => {
-      cancelled = true
-      window.cancelAnimationFrame(frame)
-      root.style.removeProperty("--wind")
+      coarse.removeEventListener("change", sync)
+      narrow.removeEventListener("change", sync)
+      reduce.removeEventListener("change", sync)
     }
   }, [])
 
+  useEffect(() => {
+    if (reduceMotion) return
+    const root = document.documentElement
+    const target = snowRef.current
+    let cancelled = false
+    let sign = 1
+    let gust = 0
+    let frame = 0
+    let visible = true
+
+    const tick = () => {
+      if (cancelled) return
+      if (visible) {
+        gust = Math.max(0, gust - 0.04)
+        if (Math.random() < 0.012) gust = 0.55 + Math.random() * 0.45
+        const swing = Math.sin(Date.now() / 4200) * 0.85
+        const wind = (swing + sign * gust) * (Math.abs(swing) > 0.92 && Math.random() < 0.08 ? -1 : 1)
+        if (Math.abs(swing) > 0.98) sign = swing >= 0 ? 1 : -1
+        root.style.setProperty("--wind", wind.toFixed(3))
+      }
+      frame = window.requestAnimationFrame(tick)
+    }
+
+    const observer =
+      target &&
+      new IntersectionObserver(
+        ([entry]) => {
+          visible = entry?.isIntersecting ?? true
+        },
+        { threshold: 0.02 },
+      )
+    if (target && observer) observer.observe(target)
+
+    frame = window.requestAnimationFrame(tick)
+    return () => {
+      cancelled = true
+      window.cancelAnimationFrame(frame)
+      observer?.disconnect()
+      root.style.removeProperty("--wind")
+    }
+  }, [reduceMotion])
+
   return (
-    <div className="snow" aria-hidden="true">
-      {FLAKES.map((flake, index) => (
-        <span
-          key={index}
-          className={`flake is-${flake.depth}`}
-          style={{
-            left: `${flake.left}%`,
-            animationDelay: `${flake.delay}s`,
-            animationDuration: `${flake.duration}s`,
-            width: `${flake.size}px`,
-            height: `${flake.size}px`,
-            ["--sway" as string]: String(flake.sway),
-          }}
-        />
-      ))}
+    <div ref={snowRef} className="snow" aria-hidden="true">
+      {flakes.map((flake, index) =>
+        flake.crystal ? (
+          <span
+            key={index}
+            className={`flake is-${flake.depth} is-crystal`}
+            style={{
+              left: `${flake.left}%`,
+              animationDelay: `${flake.delay}s`,
+              animationDuration: `${flake.duration}s`,
+              width: `${flake.size}px`,
+              height: `${flake.size}px`,
+              ["--sway" as string]: String(flake.sway),
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
+              <g stroke="rgba(246,241,231,0.95)" strokeWidth="1.6" strokeLinecap="round" fill="none">
+                <path d="M12 2v20M2 12h20M5.5 5.5l13 13M18.5 5.5l-13 13" />
+              </g>
+            </svg>
+          </span>
+        ) : (
+          <span
+            key={index}
+            className={`flake is-${flake.depth}`}
+            style={{
+              left: `${flake.left}%`,
+              animationDelay: `${flake.delay}s`,
+              animationDuration: `${flake.duration}s`,
+              width: `${flake.size}px`,
+              height: `${flake.size}px`,
+              ["--sway" as string]: String(flake.sway),
+            }}
+          />
+        ),
+      )}
     </div>
   )
 }
