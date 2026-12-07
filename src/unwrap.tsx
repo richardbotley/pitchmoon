@@ -24,20 +24,11 @@ function UnwrapPage() {
   const [error, setError] = useState("")
   const [phase, setPhase] = useState<Phase>("wrapped")
   const [claimNote, setClaimNote] = useState("")
-  const [narrow, setNarrow] = useState(false)
   const [balloonPopped, setBalloonPopped] = useState(false)
   const unwrapSound = useRef<HTMLAudioElement | null>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const starSound = useRef<HTMLAudioElement | null>(null)
   const ambient = useAmbientAudio({ enabled: phase !== "open" })
-
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 640px)")
-    const sync = () => setNarrow(media.matches)
-    sync()
-    media.addEventListener("change", sync)
-    return () => media.removeEventListener("change", sync)
-  }, [])
 
   useEffect(() => {
     if (unwrapSound.current) unwrapSound.current.volume = ambient.volume
@@ -110,7 +101,7 @@ function UnwrapPage() {
     if (phase !== "wrapped") return
     play(unwrapSound.current)
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduce || narrow) {
+    if (reduce) {
       setPhase("landed")
       return
     }
@@ -133,18 +124,18 @@ function UnwrapPage() {
     if (!gift?.gift.deployUrl) return
     event.preventDefault()
     const target = gift.gift.deployUrl
+    const opened = window.open(target, "_blank", "noopener,noreferrer")
+    if (!opened) setClaimNote(t("opened.popupBlocked"))
     try {
       const response = await fetch(`/api/gifts/${gift.gift.id}/claim`, { method: "POST" })
       if (response.ok) {
         const body = (await response.json()) as GiftResponse
         setGift(body)
-        setClaimNote(t("opened.claimOk"))
+        if (opened) setClaimNote(t("opened.claimOk"))
       }
     } catch {
-      setClaimNote(t("opened.claimFail"))
+      if (opened) setClaimNote(t("opened.claimFail"))
     }
-    const opened = window.open(target, "_blank", "noopener,noreferrer")
-    if (!opened) window.location.assign(target)
   }
 
   if (phase === "open" && gift) {
@@ -278,6 +269,37 @@ function Opened({
   const ready = gift.gift.status === "ready" && gift.gift.businessName
   const building = gift.gift.status === "building"
   const pack = parsePackage(gift.gift.packageChoice, 1)
+  const shareRef = useRef<HTMLInputElement>(null)
+  const [copied, setCopied] = useState(false)
+  const [canShare, setCanShare] = useState(false)
+
+  useEffect(() => {
+    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function")
+  }, [])
+
+  async function copyShareLink() {
+    try {
+      await navigator.clipboard.writeText(gift.url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      shareRef.current?.select()
+    }
+  }
+
+  async function shareGiftLink() {
+    if (!canShare) return
+    try {
+      await navigator.share({
+        url: gift.url,
+        title: "Pitch Moon",
+        text: t("opened.shareText"),
+      })
+    } catch {
+      // User cancelled or share failed.
+    }
+  }
+
   return (
     <div className="opened">
       <aside className={`gift-tag paper-${pack.paper} ribbon-${pack.ribbon}`}>
@@ -361,6 +383,21 @@ function Opened({
           <GithubHelpForm giftId={gift.gift.id} />
         </section>
       </div>
+      <section className="opened-share">
+        <h2>{t("opened.shareTitle")}</h2>
+        <p className="quiet">{t("opened.shareCue")}</p>
+        <div className="link-row">
+          <input ref={shareRef} type="url" readOnly value={gift.url} aria-label={t("opened.linkAria")} />
+          <button className="secondary" type="button" onClick={copyShareLink}>
+            {copied ? t("opened.copied") : t("opened.copy")}
+          </button>
+          {canShare ? (
+            <button className="secondary" type="button" onClick={shareGiftLink}>
+              {t("opened.share")}
+            </button>
+          ) : null}
+        </div>
+      </section>
       <aside className="send-along" aria-label={t("opened.sendAlong")}>
         <p>
           {t("opened.sendOwn")}{" "}

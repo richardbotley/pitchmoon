@@ -2138,7 +2138,27 @@ a.inline { color: var(--berry-deep); }
 }
 
 @media (max-width: 640px) {
-  .site-header { padding: 16px 18px; align-items: flex-start; flex-direction: column; }
+  .site-header {
+    padding: 12px 14px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .site-header .wordmark {
+    font-size: 1.05rem;
+    gap: 6px;
+    min-width: 0;
+  }
+  .site-header .logo {
+    width: 22px;
+    height: 22px;
+  }
+  .site-header .language-picker-trigger {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+  }
   .panel { width: min(760px, calc(100% - 28px)); padding-top: 32px; }
   .stage { height: 200px; }
   .stage.is-opening .balloon { transform: none; transition: none; }
