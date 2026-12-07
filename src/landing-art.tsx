@@ -605,7 +605,7 @@ export function LandingScene({
             {/* Camera-near pines rooted on the outcrop. */}
             <Pine x={42} y={595} h={155} shape="tall" />
             <Pine x={108} y={575} h={128} shape="bushy" />
-            <FoxSilhouette />
+            {!mirror ? <FoxSilhouette /> : null}
           </g>
         </svg>
       </Layer>

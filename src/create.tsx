@@ -27,6 +27,13 @@ const IDEA_HINTS: Record<TemplateId, MessageKey> = {
   blog: "brief.ideaHint.blog",
 }
 
+const NOTE_HINTS: Record<TemplateId, MessageKey> = {
+  shop: "brief.noteHint.shop",
+  portfolio: "brief.noteHint.portfolio",
+  business: "brief.noteHint.business",
+  blog: "brief.noteHint.blog",
+}
+
 const PAPERS = [
   ["pattern", "pack.pattern"],
   ["forest", "pack.forest"],
@@ -97,8 +104,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   const [done, setDone] = useState<GiftResponse | null>(null)
-  const [agentRunners, setAgentRunners] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [canShare, setCanShare] = useState(false)
   const linkRef = useRef<HTMLInputElement>(null)
   const riseSound = useRef<HTMLAudioElement | null>(null)
   const ambient = useAmbientAudio()
@@ -125,6 +132,10 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     sync()
     media.addEventListener("change", sync)
     return () => media.removeEventListener("change", sync)
+  }, [])
+
+  useEffect(() => {
+    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function")
   }, [])
 
   useEffect(() => {
@@ -320,7 +331,6 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
         return
       }
       setGiftCards(cached.giftCards)
-      setAgentRunners(cached.agentRunners)
       setQuestions(cached.questions)
       setAnswers(cached.questions.map((_, index) => answers[index] ?? ""))
       setAskIndex(0)
@@ -360,6 +370,19 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
       linkRef.current?.select()
+    }
+  }
+
+  async function shareLink() {
+    if (!done || !canShare) return
+    try {
+      await navigator.share({
+        url: done.url,
+        title: "Pitch Moon",
+        text: t("ready.shareText"),
+      })
+    } catch {
+      // User cancelled or share failed; keep the page as-is.
     }
   }
 
@@ -418,11 +441,17 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
         </p>
         {done.gift.status === "fallback" ? <p className="quiet">{t("ready.fallbackNote")}</p> : null}
         {done.gift.hasGiftCard ? <p className="quiet">{t("ready.giftCard")}</p> : null}
+        <p className="quiet">{t("ready.shareCue")}</p>
         <div className="link-row">
           <input ref={linkRef} type="url" readOnly value={done.url} aria-label={t("ready.linkAria")} />
           <button className="secondary" type="button" onClick={copyLink}>
             {copied ? t("ready.copied") : t("ready.copy")}
           </button>
+          {canShare ? (
+            <button className="secondary" type="button" onClick={shareLink}>
+              {t("ready.share")}
+            </button>
+          ) : null}
         </div>
         <p>
           <a className="inline" href={done.url}>
@@ -548,7 +577,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <p className="lede">{t("card.lede")}</p>
               <label className="field">
                 {t("brief.note")}
-                <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder={t("brief.placeholderNote")} />
+                <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={400} required placeholder={t(NOTE_HINTS[template])} />
               </label>
               {giftCards ? (
                 <>
@@ -626,7 +655,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <p className="eyebrow">{t("send.eyebrow")}</p>
               <h1>{t("send.title")}</h1>
               <p className="quiet">{t("send.quiet")}</p>
-              <p className="quiet spirit-cue">{narrow ? t("steer.drag") : t("steer.rise")}</p>
+              <p className="quiet spirit-cue">{t("send.journey")}</p>
               {showParcelPreview ? (
                 <div className="parcel-preview" aria-hidden="true">
                   <GiftArt choice={pack} tag={recipientName} from={senderName} />
@@ -649,11 +678,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     </>
   )
 
-  const skyStatus = narrow
-    ? t("steer.drag")
-    : agentRunners || done?.gift.buildPrimitives?.agentRunner
-      ? t("steer.write")
-      : t("steer.rise")
+  const skyStatus = t("send.journey")
 
   if (viewLayout === "overlay") {
     return (
