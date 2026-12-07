@@ -488,10 +488,26 @@ main { flex: 1; }
   border-radius: 0 10px 10px 0;
 }
 
-.create-below .alert.is-inline,
-.create-panel .alert.is-inline,
-.create-card .alert.is-inline {
-  margin: 0 0 12px;
+.continue-cue .alert.is-inline {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+}
+
+.create-card .continue-cue {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-top: 8px;
+  background: linear-gradient(to bottom, rgba(255, 252, 247, 0), var(--card) 28%);
+}
+
+.create-panel .continue-cue {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-top: 8px;
+  background: linear-gradient(to bottom, rgba(18, 28, 48, 0), rgba(18, 28, 48, 0.96) 28%);
 }
 
 .parcel-preview {

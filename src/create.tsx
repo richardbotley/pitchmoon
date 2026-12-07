@@ -46,7 +46,7 @@ type PrefetchCache = {
 
 function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const alertRef = useRef<HTMLParagraphElement>(null)
-  const inlineAlertRef = useRef<HTMLParagraphElement>(null)
+  const continueCueRef = useRef<HTMLDivElement>(null)
   const [heroFaded, setHeroFaded] = useState(false)
   const [recipientName, setRecipientName] = useState("")
   const [senderName, setSenderName] = useState("")
@@ -248,7 +248,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
 
   useEffect(() => {
     if (!error) return
-    const node = inlineAlertRef.current ?? alertRef.current
+    const node = continueCueRef.current ?? alertRef.current
+    // Keep the validation copy and Continue button together in the card viewport.
     node?.scrollIntoView({ behavior: "smooth", block: "nearest" })
   }, [error])
 
@@ -428,15 +429,17 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     ))}
                   </div>
                 </fieldset>
-                {error ? (
-                  <p className="alert is-inline" role="alert" ref={inlineAlertRef}>
-                    {error}
-                  </p>
-                ) : null}
-                <div className="actions">
-                  <button className="primary" type="submit" disabled={pending}>
-                    {pending ? "Preparing questions" : "Continue"}
-                  </button>
+                <div className="continue-cue" ref={continueCueRef}>
+                  {error ? (
+                    <p className="alert is-inline" role="alert">
+                      {error}
+                    </p>
+                  ) : null}
+                  <div className="actions">
+                    <button className="primary" type="submit" disabled={pending}>
+                      {pending ? "Preparing questions" : "Continue"}
+                    </button>
+                  </div>
                 </div>
               </form>
             </>
