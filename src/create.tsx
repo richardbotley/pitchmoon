@@ -576,7 +576,9 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <p className="eyebrow">Sending</p>
               <h1>Sending the gift</h1>
               <p className="quiet">The link appears when the page is ready.</p>
-              <p className="quiet spirit-cue">Steer left or right while it rises.</p>
+              <p className="quiet spirit-cue">
+                {narrow ? "Drag left or right to steer." : "Steer left or right while it rises."}
+              </p>
               {showParcelPreview ? (
                 <div className="parcel-preview" aria-hidden="true">
                   <GiftArt choice={pack} tag={recipientName} from={senderName} />
@@ -605,9 +607,11 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
           <Snow />
           {skyWatching ? (
             <p className="sky-status">
-              {agentRunners || done?.gift.buildPrimitives?.agentRunner
-                ? "Steer left or right while the page is written."
-                : "Steer left or right while it rises."}
+              {narrow
+                ? "Drag left or right to steer."
+                : agentRunners || done?.gift.buildPrimitives?.agentRunner
+                  ? "Steer left or right while the page is written."
+                  : "Steer left or right while it rises."}
             </p>
           ) : null}
           {giftReady ? readyStrip : null}
@@ -650,9 +654,11 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
           ) : null}
           {skyWatching ? (
             <p className="sky-status">
-              {agentRunners || done?.gift.buildPrimitives?.agentRunner
-                ? "Steer left or right while the page is written."
-                : "Steer left or right while it rises."}
+              {narrow
+                ? "Drag left or right to steer."
+                : agentRunners || done?.gift.buildPrimitives?.agentRunner
+                  ? "Steer left or right while the page is written."
+                  : "Steer left or right while it rises."}
             </p>
           ) : null}
           {giftReady ? readyStrip : null}
