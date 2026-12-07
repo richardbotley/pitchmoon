@@ -711,7 +711,6 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
           <Snow />
           {!skyWatching && !giftReady && !desktopCompose ? (
             <div className={`hero-copy${heroFaded ? " is-faded" : ""}`}>
-              <p className="hero-brand">Pitch Moon</p>
               <h1 className="hero-title">{t("hero.title")}</h1>
               <p className="hero-lede">{t("hero.lede")}</p>
               <button

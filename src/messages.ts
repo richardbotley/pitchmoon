@@ -17,7 +17,7 @@ export const en = {
   "giftArt.parcel": "Wrapped parcel",
   "giftArt.from": "from {name}",
 
-  "hero.title": "Gift a Dream",
+  "hero.title": "Gift a Dream this Season",
   "hero.lede": "A winter gift that turns an idea into a live Netlify site under a moonlit valley.",
   "hero.cta": "Make a gift",
   "hero.valley": "Winter valley",
@@ -233,7 +233,7 @@ const ptBR = {
   "giftArt.parcel": "Pacote embrulhado",
   "giftArt.from": "de {name}",
 
-  "hero.title": "Presenteie um sonho",
+  "hero.title": "Presenteie um sonho nesta estação",
   "hero.lede":
     "Um presente de inverno que transforma uma ideia em um site Netlify no ar sob um vale ao luar.",
   "hero.cta": "Fazer um presente",
@@ -455,7 +455,7 @@ const es = {
   "giftArt.parcel": "Paquete envuelto",
   "giftArt.from": "de {name}",
 
-  "hero.title": "Regala un sueño",
+  "hero.title": "Regala un sueño esta temporada",
   "hero.lede":
     "Un regalo de invierno que convierte una idea en un sitio Netlify en vivo bajo un valle a la luz de la luna.",
   "hero.cta": "Hacer un regalo",
@@ -677,7 +677,7 @@ const de = {
   "giftArt.parcel": "Eingepacktes Paket",
   "giftArt.from": "von {name}",
 
-  "hero.title": "Verschenke einen Traum",
+  "hero.title": "Verschenke einen Traum in dieser Saison",
   "hero.lede":
     "Ein Wintergeschenk, das eine Idee unter einem mondbeschienenen Tal in eine live geschaltete Netlify-Website verwandelt.",
   "hero.cta": "Geschenk erstellen",

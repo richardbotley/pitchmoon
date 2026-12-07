@@ -18,7 +18,14 @@ export function AudioDock({ musicOn, windOn, volume, onMusic, onWind, onVolume }
   const t = useT()
   return (
     <div className="audio-dock" role="group" aria-label={t("audio.group")}>
-      <button className="audio-icon" type="button" aria-label={t("audio.music")} aria-pressed={musicOn} onClick={onMusic}>
+      <button
+        className="audio-icon"
+        type="button"
+        aria-label={t("audio.music")}
+        data-tooltip={t("audio.music")}
+        aria-pressed={musicOn}
+        onClick={onMusic}
+      >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path
             d="M9 18V6l10-2v12"
@@ -33,7 +40,14 @@ export function AudioDock({ musicOn, windOn, volume, onMusic, onWind, onVolume }
           {!musicOn ? <path d="M4 4 L20 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /> : null}
         </svg>
       </button>
-      <button className="audio-icon" type="button" aria-label={t("audio.snowstorm")} aria-pressed={windOn} onClick={onWind}>
+      <button
+        className="audio-icon"
+        type="button"
+        aria-label={t("audio.snowstorm")}
+        data-tooltip={t("audio.snowstorm")}
+        aria-pressed={windOn}
+        onClick={onWind}
+      >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path
             d="M12 3.5 V20.5 M5.5 7.5 L18.5 16.5 M18.5 7.5 L5.5 16.5"
