@@ -40,6 +40,8 @@ export type GiftRecord = {
   buildFinishedAt?: string | null
   buildDurationMs?: number | null
   buildPrimitives?: BuildPrimitives | null
+  /** When true, buildGift uses stub personaliser and skips Runner/Gateway. */
+  forceStub?: boolean
 }
 
 export interface GiftStore {

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -8,8 +9,10 @@ import { buildGift, claimGift, createGift, deleteGiftCard, getGift, previewHtml,
 import { error, json } from "./http.ts"
 import { resolveHero } from "./images.ts"
 import { createPersonaliser } from "./personalise.ts"
-import { questionsFor } from "./questions.ts"
+import { cleanIdea, ideaRejected, questionsFor } from "./questions.ts"
+import type { TextCache } from "./rdap.ts"
 import { checkDomains } from "./rdap.ts"
+import { createStubPersonaliser } from "./stub.ts"
 import { chooseTemplate, isTemplateId } from "./templates.ts"
 import type { TemplateId } from "../types.ts"
 
@@ -22,12 +25,55 @@ export type GiftHttpContext = {
 
 const photoSearchCache = new Map<string, string>()
 
+const BUSY = "The moon is busy right now. Try again in a few minutes."
+const HOUR_MS = 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+
 const PREVIEW_HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",
+  "x-robots-tag": "noindex",
   "content-security-policy":
     "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'",
+}
+
+export async function rateLimit(
+  cache: TextCache,
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<{ ok: true } | { ok: false }> {
+  const raw = await cache.get(key)
+  const now = Date.now()
+  let count = 0
+  let startedAt = now
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as { count?: number; startedAt?: number }
+      if (typeof parsed.count === "number" && typeof parsed.startedAt === "number" && now - parsed.startedAt < windowMs) {
+        count = parsed.count
+        startedAt = parsed.startedAt
+      }
+    } catch {
+      count = 0
+      startedAt = now
+    }
+  }
+  if (count >= limit) return { ok: false }
+  await cache.set(key, JSON.stringify({ count: count + 1, startedAt }), windowMs)
+  return { ok: true }
+}
+
+function clientKey(req: Request): string {
+  const nf = req.headers.get("x-nf-client-connection-ip")?.split(",")[0]?.trim()
+  const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+  const raw = nf || fwd || "unknown"
+  return createHash("sha256").update(raw).digest("hex").slice(0, 24)
+}
+
+function utcDay(): string {
+  return new Date().toISOString().slice(0, 10)
 }
 
 export async function handleGiftRequest(req: Request, httpContext: GiftHttpContext): Promise<Response | null> {
@@ -69,7 +115,8 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
 
     if (path === "/api/spirits" && (req.method === "GET" || req.method === "POST")) {
       const cache = netlifyTextCache("spirits", httpContext.deployContext)
-      const day = new Date().toISOString().slice(0, 10)
+      const limits = netlifyTextCache("limits", httpContext.deployContext)
+      const day = utcDay()
       const raw = await cache.get("night")
       let count = 0
       if (raw) {
@@ -81,14 +128,16 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
         }
       }
       if (req.method === "POST") {
-        let add = 1
+        const client = clientKey(req)
+        const limited = await rateLimit(limits, `spirits:${client}:${day}:${Math.floor(Date.now() / HOUR_MS)}`, 20, HOUR_MS)
+        if (!limited.ok) return error(429, BUSY)
+        // Ignore client n; always add exactly 1.
         try {
-          const body = JSON.parse(await req.text()) as { n?: unknown }
-          if (typeof body.n === "number" && body.n > 0) add = Math.min(4, Math.floor(body.n))
+          await req.text()
         } catch {
-          add = 1
+          // Body optional.
         }
-        count += add
+        count += 1
         await cache.set("night", JSON.stringify({ day, count }), 48 * 60 * 60 * 1000)
       }
       return json({ count })
@@ -98,10 +147,16 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
     if (req.method === "GET" && path === "/api/gifts/options") {
       return json({
         giftCards: giftCardsEnabled(),
+        // Runner is for gift page copy only; questions use the static bank.
         agentRunners: readEnv("AGENT_RUNNERS_ENABLED") === "true",
+        questionsFromRunner: false,
       })
     }
     if (req.method === "POST" && path === "/api/gifts/questions") {
+      const limits = netlifyTextCache("limits", httpContext.deployContext)
+      const client = clientKey(req)
+      const limited = await rateLimit(limits, `questions:${client}:${utcDay()}:${Math.floor(Date.now() / HOUR_MS)}`, 30, HOUR_MS)
+      if (!limited.ok) return error(429, BUSY)
       const text = await req.text()
       if (text.length > 8_000) return error(400, "That request is too large.")
       let body: { businessIdea?: unknown; template?: unknown }
@@ -110,8 +165,9 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
       } catch {
         return error(400, "Send the idea as JSON.")
       }
-      const idea = typeof body.businessIdea === "string" ? body.businessIdea.replace(/\s+/g, " ").trim() : ""
-      if (idea.length < 8) return error(400, "Describe the idea in a few words.")
+      const idea = cleanIdea(body.businessIdea)
+      if ([...idea].length < 8) return error(400, "Describe the idea in a few words.")
+      if (ideaRejected(idea)) return error(400, "That one will not fit on a festive gift. Try different words.")
       const templateId: TemplateId = typeof body.template === "string" && isTemplateId(body.template) ? body.template : chooseTemplate(idea)
       const questions = await questionsFor(templateId, idea)
       return json({ questions })
@@ -144,6 +200,12 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
       return json(result.body)
     }
     if (req.method === "POST" && path === "/api/gifts") {
+      const limits = netlifyTextCache("limits", httpContext.deployContext)
+      const client = clientKey(req)
+      const day = utcDay()
+      const clientLimited = await rateLimit(limits, `gifts:${client}:${day}:${Math.floor(Date.now() / HOUR_MS)}`, 6, HOUR_MS)
+      if (!clientLimited.ok) return error(429, BUSY)
+
       const text = await req.text()
       if (text.length > 20_000) return error(400, "That request is too large.")
       let body: CreateInput
@@ -153,11 +215,34 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
         return error(400, "Send the gift as JSON.")
       }
       if (!body || typeof body !== "object") return error(400, "Send the gift as JSON.")
+
+      // Soft global day counter: when over 150, still create but force stub (no Runner/Gateway).
+      let forceGlobalStub = false
+      const globalKey = `creates:${day}`
+      const globalRaw = await limits.get(globalKey)
+      let globalCount = 0
+      if (globalRaw) {
+        try {
+          const parsed = JSON.parse(globalRaw) as { count?: number }
+          if (typeof parsed.count === "number") globalCount = parsed.count
+        } catch {
+          globalCount = 0
+        }
+      }
+      if (globalCount >= 150) forceGlobalStub = true
+      else await limits.set(globalKey, JSON.stringify({ count: globalCount + 1 }), DAY_MS)
+
       const result = await createGift(store, body, options)
       if (!result.ok) return error(result.status, result.error)
       const giftId = result.body.gift.id
-      const personaliser = createPersonaliser()
-      const build = buildGift(store, personaliser, giftId, options).catch((err) => {
+      const saved = await store.get(giftId)
+      if (saved && (forceGlobalStub || saved.forceStub)) {
+        saved.forceStub = true
+        await store.put(saved)
+      }
+      const useStub = Boolean(saved?.forceStub) || forceGlobalStub
+      const runner = useStub ? createStubPersonaliser({ mode: "ok" }) : createPersonaliser()
+      const build = buildGift(store, runner, giftId, options).catch((err) => {
         console.error(err)
       })
       if (httpContext.waitUntil) httpContext.waitUntil(build)
@@ -187,14 +272,15 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
 }
 
 async function unwrapPage(): Promise<Response> {
-  const origins = [readEnv("PITCHMOON_VITE_ORIGIN"), "http://localhost:5173"].filter(
-    (origin): origin is string => Boolean(origin),
-  )
+  const origins: string[] = []
+  const vite = readEnv("PITCHMOON_VITE_ORIGIN")
+  if (vite) origins.push(vite)
+  if (readEnv("PITCHMOON_LOCAL_BLOBS") === "1") origins.push("http://localhost:5173")
   for (const origin of origins) {
     try {
       const response = await fetch(`${origin}/unwrap.html`)
       if (response.ok) {
-        return new Response(await response.text(), {
+        return new Response(withRobotsMeta(await response.text()), {
           headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
         })
       }
@@ -204,9 +290,14 @@ async function unwrapPage(): Promise<Response> {
   }
   const html = readUnwrapHtml()
   if (!html) return new Response("The gift page is not built yet.", { status: 500 })
-  return new Response(html, {
+  return new Response(withRobotsMeta(html), {
     headers: { "content-type": "text/html; charset=utf-8" },
   })
+}
+
+function withRobotsMeta(html: string): string {
+  if (/name=["']robots["']/i.test(html)) return html
+  return html.replace(/<head([^>]*)>/i, '<head$1>\n    <meta name="robots" content="noindex" />')
 }
 
 function readUnwrapHtml(): string | null {

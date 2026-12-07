@@ -1,6 +1,18 @@
 import type { TemplateId } from "../types.ts"
 import { askForQuestions, type AgentRunnerConfig } from "./agent-runner.ts"
 import { readEnv, readNumber } from "./env.ts"
+import { cleanText, isBlocked, stripLinks } from "./sanitize.ts"
+
+export function cleanIdea(value: unknown): string {
+  return stripLinks(cleanText(value, { maxChars: 600 }))
+}
+
+export function ideaRejected(idea: string): boolean {
+  return Boolean(idea) && isBlocked(idea)
+}
+
+/** Flip to true after the contest to spend Runner credits on questions again. */
+export const QUESTIONS_USE_RUNNER = false
 
 export function questionBank(templateId: TemplateId, idea: string): string[] {
   const text = idea.toLowerCase()
@@ -69,6 +81,7 @@ function trimCount(questions: string[], specific: boolean): string[] {
 
 export async function questionsFor(templateId: TemplateId, idea: string, fetchImpl: typeof fetch = fetch): Promise<string[]> {
   const bank = questionBank(templateId, idea)
+  if (!QUESTIONS_USE_RUNNER) return bank
   if (readEnv("AGENT_RUNNERS_ENABLED") !== "true") return bank
   const token = readEnv("NETLIFY_AUTH_TOKEN") ?? ""
   const siteId = readEnv("AGENT_RUNNER_SITE_ID") ?? ""

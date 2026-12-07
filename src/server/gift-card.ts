@@ -49,6 +49,15 @@ export function checkGiftLink(value: string): GiftLinkCheck {
   if (url.username || url.password) return { ok: false, error: "That link is not allowed." }
   const host = url.hostname.toLowerCase()
   if (!host || host === "localhost" || host.endsWith(".local")) return { ok: false, error: "That link is not allowed." }
+  if (host.includes("xn--")) return { ok: false, error: "That link is not allowed." }
+  if (isIpLiteral(host)) return { ok: false, error: "That link is not allowed." }
   const trusted = TRUSTED_SUFFIXES.some((suffix) => host === suffix || host.endsWith(`.${suffix}`))
   return { ok: true, href: url.toString(), host, trusted }
+}
+
+function isIpLiteral(host: string): boolean {
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return true
+  if (host.startsWith("[") && host.endsWith("]")) return true
+  if (host.includes(":")) return true
+  return false
 }

@@ -12,8 +12,12 @@ import { localNames } from "./names.ts"
 import { parsePackage, type PackageChoice } from "./package.ts"
 import { readEnv } from "./env.ts"
 import type { Personaliser } from "./personalise.ts"
+import { cleanText, isBlocked, looksLikeInjection, stripLinks } from "./sanitize.ts"
+import { createStubPersonaliser } from "./stub.ts"
 import { isGiftId, type GiftRecord, type GiftStore } from "./store.ts"
 import { chooseTemplate, isTemplateId, templateDefaults, templateHtml } from "./templates.ts"
+
+const REJECT_WORDS = "That one will not fit on a festive gift. Try different words."
 
 export type CreateInput = {
   recipientName: unknown
@@ -91,6 +95,7 @@ export async function createGift(store: GiftStore, input: CreateInput, options: 
     buildFinishedAt: null,
     buildDurationMs: null,
     buildPrimitives: null,
+    forceStub: parsed.forceStub || undefined,
   }
 
   await store.put(record)
@@ -119,6 +124,7 @@ export async function buildGift(
     answers: existing.answers ?? [],
     packageChoice: parsePackage(existing.packageChoice, hashText(existing.id)),
     giftCard: { label: "", link: "", code: "" },
+    forceStub: Boolean(existing.forceStub),
   }
 
   const primitives: BuildPrimitives = {
@@ -171,24 +177,28 @@ async function personaliseAndEnrich(
     answers: parsed.answers,
   }
 
-  if (readEnv("AGENT_RUNNERS_ENABLED") === "true") primitives.agentRunner = true
+  const forceStub = Boolean(existing.forceStub)
+  if (!forceStub && readEnv("AGENT_RUNNERS_ENABLED") === "true") primitives.agentRunner = true
+  const runner = forceStub ? createStubPersonaliser({ mode: "ok" }) : personaliser
 
   const [result, examples] = await Promise.all([
-    personaliser.personalise(base),
-    loadExampleCopy({
-      businessIdea: parsed.businessIdea,
-      templateId: parsed.templateId,
-      answers: parsed.answers,
-    }).then((value) => {
-      if (value) primitives.exampleCopy = true
-      return value
-    }),
+    runner.personalise(base),
+    forceStub
+      ? Promise.resolve(null)
+      : loadExampleCopy({
+          businessIdea: parsed.businessIdea,
+          templateId: parsed.templateId,
+          answers: parsed.answers,
+        }).then((value) => {
+          if (value) primitives.exampleCopy = true
+          return value
+        }),
   ])
 
   if (!result.ok) {
     return { ok: false, message: result.message }
   }
-  if (result.source === "agent") primitives.agentRunner = true
+  if (!forceStub && result.source === "agent") primitives.agentRunner = true
 
   const copy = withExamples(result.copy, examples)
   const [hero, availableDomains] = await Promise.all([
@@ -431,19 +441,22 @@ type ParsedGift = {
   answers: string[]
   packageChoice: PackageChoice
   giftCard: { label: string; link: string; code: string }
+  forceStub: boolean
 }
 
 function parseInput(input: CreateInput): { ok: true } & ParsedGift | { ok: false; status: number; error: string } {
-  const recipientName = cleanLine(input.recipientName)
-  const businessIdea = cleanLine(input.businessIdea)
-  const note = cleanNote(input.note)
-  const senderName = cleanLine(input.senderName)
+  const recipientName = stripLinks(cleanLine(input.recipientName))
+  const businessIdea = stripLinks(cleanLine(input.businessIdea))
+  const note = stripLinks(cleanNote(input.note))
+  const senderName = stripLinks(cleanLine(input.senderName))
   if (!recipientName) return { ok: false, status: 400, error: "Enter their name." }
-  if (recipientName.length > LIMITS.name || senderName.length > LIMITS.name) return { ok: false, status: 400, error: "That name is too long." }
-  if (businessIdea.length < 8) return { ok: false, status: 400, error: "Describe the idea in a few words." }
-  if (businessIdea.length > LIMITS.idea) return { ok: false, status: 400, error: "That idea is too long." }
+  if ([...recipientName].length > LIMITS.name || [...senderName].length > LIMITS.name) {
+    return { ok: false, status: 400, error: "That name is too long." }
+  }
+  if ([...businessIdea].length < 8) return { ok: false, status: 400, error: "Describe the idea in a few words." }
+  if ([...businessIdea].length > LIMITS.idea) return { ok: false, status: 400, error: "That idea is too long." }
   if (!note) return { ok: false, status: 400, error: "Add a short note." }
-  if (note.length > LIMITS.note) return { ok: false, status: 400, error: "That note is too long." }
+  if ([...note].length > LIMITS.note) return { ok: false, status: 400, error: "That note is too long." }
 
   const template = input.template
   let templateId: TemplateId
@@ -460,6 +473,12 @@ function parseInput(input: CreateInput): { ok: true } & ParsedGift | { ok: false
   const giftCard = parseGiftCard(input.giftCard)
   if (!giftCard.ok) return giftCard
 
+  const screened = [recipientName, senderName, businessIdea, note, ...answers.answers]
+  if (screened.some((part) => isBlocked(part))) {
+    return { ok: false, status: 400, error: REJECT_WORDS }
+  }
+  const forceStub = screened.some((part) => looksLikeInjection(part))
+
   return {
     ok: true,
     recipientName,
@@ -470,6 +489,7 @@ function parseInput(input: CreateInput): { ok: true } & ParsedGift | { ok: false
     answers: answers.answers,
     packageChoice: parsePackage(input.packageChoice, hashText(`${recipientName} ${businessIdea}`)),
     giftCard: giftCard.card,
+    forceStub,
   }
 }
 
@@ -477,8 +497,8 @@ function parseAnswers(value: unknown): { ok: true; answers: string[] } | { ok: f
   if (value === undefined || value === null) return { ok: true, answers: [] }
   if (!Array.isArray(value)) return { ok: false, status: 400, error: "Answers should be a short list." }
   if (value.length > 5) return { ok: false, status: 400, error: "That is too many answers." }
-  const answers = value.map((item) => cleanLine(item)).filter(Boolean)
-  if (answers.some((answer) => answer.length > 240)) return { ok: false, status: 400, error: "One of those answers is too long." }
+  const answers = value.map((item) => stripLinks(cleanLine(item))).filter(Boolean)
+  if (answers.some((answer) => [...answer].length > 240)) return { ok: false, status: 400, error: "One of those answers is too long." }
   return { ok: true, answers }
 }
 
@@ -487,10 +507,11 @@ function parseGiftCard(value: unknown): { ok: true; card: ParsedGift["giftCard"]
   if (value === undefined || value === null) return { ok: true, card: empty }
   if (typeof value !== "object") return { ok: false, status: 400, error: "The gift card could not be read." }
   const record = value as Record<string, unknown>
-  const label = cleanLine(record.label).slice(0, 80)
+  const label = cleanText(record.label, { maxChars: 80 })
+  if (label && isBlocked(label)) return { ok: false, status: 400, error: REJECT_WORDS }
   const link = cleanLine(record.link)
   const code = cleanLine(record.code)
-  if (link.length > 400 || code.length > 200) return { ok: false, status: 400, error: "That gift card is too long." }
+  if ([...link].length > 400 || [...code].length > 200) return { ok: false, status: 400, error: "That gift card is too long." }
   if (link) {
     const checked = checkGiftLink(link)
     if (!checked.ok) return { ok: false, status: 400, error: checked.error }
@@ -557,11 +578,9 @@ function publicPackage(record: GiftRecord): PackageChoice {
 }
 
 function cleanLine(value: unknown): string {
-  if (typeof value !== "string") return ""
-  return value.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim()
+  return cleanText(value, { maxChars: 600 })
 }
 
 function cleanNote(value: unknown): string {
-  if (typeof value !== "string") return ""
-  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").replace(/\r\n/g, "\n").trim()
+  return cleanText(value, { maxChars: 400, multiline: true })
 }

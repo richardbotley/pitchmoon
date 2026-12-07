@@ -308,7 +308,12 @@ function Opened({
         <h2>The page</h2>
         <p className="quiet">A live preview, hosted on Netlify.</p>
         <div className="preview-shell">
-          <iframe className="frame" title="Preview of the site" src={`/preview/${gift.gift.id}`} />
+          <iframe
+            className="frame"
+            title="Preview of the site"
+            src={`/preview/${gift.gift.id}`}
+            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+          />
         </div>
         {ready ? (
           <p className="quiet made-for">
