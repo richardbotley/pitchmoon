@@ -1,4 +1,5 @@
 import { useId } from "react"
+import { useT } from "./i18n.tsx"
 import { resolveBalloonColour, type PackageChoice, type PaperId, type ColourId } from "./server/package.ts"
 
 const INK = "#1c241f"
@@ -90,8 +91,9 @@ export function BalloonSwatch({ balloon }: { balloon: ColourId | string }) {
 
 export function GiftArt({ choice, tag = "", from = "" }: ArtProps) {
   const id = useId().replace(/:/g, "")
+  const t = useT()
   return (
-    <svg className="gift-art" viewBox="0 0 120 156" role="img" aria-label="Wrapped parcel">
+    <svg className="gift-art" viewBox="0 0 120 156" role="img" aria-label={t("giftArt.parcel")}>
       <ArtDefs id={id} />
       <ArtShapes id={id} choice={choice} tag={tag} from={from} />
     </svg>
@@ -156,6 +158,7 @@ function RetroBalloonPaths() {
 }
 
 function ArtShapes({ id, choice, tag, from }: { id: string; choice: PackageChoice; tag: string; from: string }) {
+  const t = useT()
   const paper = PAPER[choice.paper] ?? IVORY_PAPER
   const ribbon = TONE[choice.ribbon] ?? GOLD
   const kind = resolveBalloonColour(choice.balloon)
@@ -199,7 +202,7 @@ function ArtShapes({ id, choice, tag, from }: { id: string; choice: PackageChoic
           )}
           {sender ? (
             <text x="14" y="26" textAnchor="middle" fill={INK} fontSize="4.5" fontFamily="Georgia, serif" opacity="0.8">
-              {`from ${sender}`}
+              {t("giftArt.from", { name: sender })}
             </text>
           ) : null}
         </g>

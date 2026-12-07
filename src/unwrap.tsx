@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "re
 import { createRoot } from "react-dom/client"
 import { AudioDock, useAmbientAudio } from "./audio-dock.tsx"
 import { GiftArt } from "./gift-art.tsx"
+import { LocaleProvider, useT } from "./i18n.tsx"
+import { LanguagePicker } from "./language-picker.tsx"
 import { LandingScene, Snow } from "./landing-art.tsx"
 import { parsePackage } from "./server/package.ts"
 import { Shell } from "./shell.tsx"
@@ -16,6 +18,7 @@ function giftIdFromPath(): string {
 }
 
 function UnwrapPage() {
+  const t = useT()
   const id = giftIdFromPath()
   const [gift, setGift] = useState<GiftResponse | null>(null)
   const [error, setError] = useState("")
@@ -44,7 +47,7 @@ function UnwrapPage() {
 
   useEffect(() => {
     if (!id) {
-      setError("This gift link does not match a saved gift.")
+      setError(t("unwrap.missing"))
       return
     }
     let cancelled = false
@@ -54,7 +57,10 @@ function UnwrapPage() {
       try {
         const response = await fetch(`/api/gifts/${id}`)
         const body = (await response.json()) as GiftResponse & { error?: string }
-        if (!response.ok) throw new Error(body.error || "This gift link does not match a saved gift.")
+        if (!response.ok) {
+          const raw = body.error || "This gift link does not match a saved gift."
+          throw new Error(raw === "This gift link does not match a saved gift." ? t("unwrap.missing") : raw)
+        }
         if (cancelled) return
         setGift(body)
         setError("")
@@ -76,7 +82,14 @@ function UnwrapPage() {
           pollTimer = window.setTimeout(() => void poll(), 2000)
         }
       } catch (err: unknown) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "This gift link does not match a saved gift.")
+        if (!cancelled) {
+          const message = err instanceof Error ? err.message : ""
+          setError(
+            !message || message === "This gift link does not match a saved gift."
+              ? t("unwrap.missing")
+              : message,
+          )
+        }
       }
     }
 
@@ -125,10 +138,10 @@ function UnwrapPage() {
       if (response.ok) {
         const body = (await response.json()) as GiftResponse
         setGift(body)
-        setClaimNote("Claimed. Finish the deploy in the new tab.")
+        setClaimNote(t("opened.claimOk"))
       }
     } catch {
-      setClaimNote("The claim could not be saved. The deploy page is still opening.")
+      setClaimNote(t("opened.claimFail"))
     }
     const opened = window.open(target, "_blank", "noopener,noreferrer")
     if (!opened) window.location.assign(target)
@@ -171,12 +184,15 @@ function UnwrapPage() {
           />
         </div>
         <Snow />
-        <AudioDock {...ambient.dock} />
+        <div className="top-right-chrome">
+          <LanguagePicker />
+          <AudioDock {...ambient.dock} />
+        </div>
         <div className="create-card">
-          {!gift && !error ? <p className="quiet">Loading the gift.</p> : null}
+          {!gift && !error ? <p className="quiet">{t("unwrap.loading")}</p> : null}
           {error ? (
             <>
-              <h1>This gift is not here</h1>
+              <h1>{t("unwrap.missingTitle")}</h1>
               <p className="alert" role="alert">
                 {error}
               </p>
@@ -184,32 +200,32 @@ function UnwrapPage() {
           ) : null}
           {gift ? (
             <>
-              <p className="eyebrow">For {gift.gift.recipientName}</p>
-              {gift.gift.senderName ? <p className="quiet gift-from">from {gift.gift.senderName}</p> : null}
+              <p className="eyebrow">{t("unwrap.for", { name: gift.gift.recipientName })}</p>
+              {gift.gift.senderName ? <p className="quiet gift-from">{t("unwrap.from", { name: gift.gift.senderName })}</p> : null}
               <h1>
                 {phase === "opening"
-                  ? "Coming down"
+                  ? t("unwrap.comingDown")
                   : phase === "landed"
-                    ? "It has landed"
+                    ? t("unwrap.landed")
                     : gift.gift.status === "building"
-                      ? "Almost ready"
-                      : "This is for you"}
+                      ? t("unwrap.almostReady")
+                      : t("unwrap.forYou")}
               </h1>
               <p className="lede">
                 {phase === "opening"
-                  ? "The parcel is leaving the moon."
+                  ? t("unwrap.leavingMoon")
                   : phase === "landed"
-                    ? "The parcel is here. Open it when you are ready."
+                    ? t("unwrap.parcelHere")
                     : gift.gift.status === "building"
-                      ? "Their page is still being prepared."
-                      : "A winter gift is waiting under the moon."}
+                      ? t("unwrap.stillPrep")
+                      : t("unwrap.waitingMoon")}
               </p>
               {phase === "landed" && pack ? (
                 <div className={`parcel-preview${balloonPopped ? " is-popped" : ""}`}>
                   <button
                     className="balloon-pop"
                     type="button"
-                    aria-label="Pop the balloon"
+                    aria-label={t("unwrap.popAria")}
                     onClick={popBalloon}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
@@ -224,26 +240,22 @@ function UnwrapPage() {
                 </div>
               ) : null}
               {phase === "landed" ? (
-                <p className="quiet">Take a breath. The gift page is one click away.</p>
+                <p className="quiet">{t("unwrap.breath")}</p>
               ) : phase === "opening" ? (
-                <p className="quiet">Watch it settle under the winter sky.</p>
+                <p className="quiet">{t("unwrap.watchSettle")}</p>
               ) : gift.gift.status === "building" ? (
-                <p className="quiet">You can wait a moment, or unwrap when you are ready. The preview updates when the page is ready.</p>
+                <p className="quiet">{t("unwrap.waitOrUnwrap")}</p>
               ) : (
-                <p className="quiet">
-                  {narrow
-                    ? "The winter sky sits behind this card. Unwrap when you are ready."
-                    : "A moonlit valley waits behind this card. Unwrap when you are ready."}
-                </p>
+                <p className="quiet">{narrow ? t("unwrap.skyBehind") : t("unwrap.valleyBehind")}</p>
               )}
               <div className="actions">
                 {phase === "landed" ? (
                   <button className="primary" type="button" onClick={openGift}>
-                    Open the gift
+                    {t("unwrap.openGift")}
                   </button>
                 ) : (
                   <button className="primary" type="button" onClick={unwrap} disabled={phase === "opening"}>
-                    {phase === "opening" ? "Opening" : "Unwrap"}
+                    {phase === "opening" ? t("unwrap.opening") : t("unwrap.unwrap")}
                   </button>
                 )}
               </div>
@@ -264,6 +276,7 @@ function Opened({
   claimNote: string
   onClaim: (event: MouseEvent<HTMLAnchorElement>) => void
 }) {
+  const t = useT()
   const ready = gift.gift.status === "ready" && gift.gift.businessName
   const building = gift.gift.status === "building"
   const pack = parsePackage(gift.gift.packageChoice, 1)
@@ -272,22 +285,22 @@ function Opened({
       <aside className={`gift-tag paper-${pack.paper} ribbon-${pack.ribbon}`}>
         <span className="gift-tag-string" aria-hidden="true" />
         <span className="gift-tag-hole" aria-hidden="true" />
-        <p className="eyebrow">A note for you</p>
+        <p className="eyebrow">{t("opened.note")}</p>
         <p className="note">{gift.gift.note}</p>
         {gift.gift.hasGiftCard ? <GiftCard id={gift.gift.id} label={gift.gift.giftCardLabel} /> : null}
       </aside>
       <HowThisWasMade gift={gift.gift} />
       <div className="opened-site">
-        <p className="eyebrow opened-kicker">{ready ? "Website Gift Unwrapped" : building ? "Almost ready" : "A starter"}</p>
-        <h1>{ready ? gift.gift.businessName : building ? "Preparing their page" : "A starter page"}</h1>
+        <p className="eyebrow opened-kicker">
+          {ready ? t("opened.kickerReady") : building ? t("opened.kickerAlmost") : t("opened.kickerStarter")}
+        </p>
+        <h1>{ready ? gift.gift.businessName : building ? t("opened.preparing") : t("opened.starterPage")}</h1>
         {ready && gift.gift.tagline ? <p className="lede">{gift.gift.tagline}</p> : null}
-        {building ? (
-          <p className="quiet">The personalised page is still filling in. This preview updates when it is ready.</p>
-        ) : null}
+        {building ? <p className="quiet">{t("opened.fillingIn")}</p> : null}
         {gift.gift.status === "fallback" ? (
           <div className="fallback">
-            <p>The personalised page did not finish in time. The starter page is below, with a few names.</p>
-            <h2>Name ideas</h2>
+            <p>{t("opened.fallback")}</p>
+            <h2>{t("opened.nameIdeas")}</h2>
             <ul className="name-list">
               {gift.gift.nameIdeas.map((name) => (
                 <li key={name}>{name}</li>
@@ -295,57 +308,65 @@ function Opened({
             </ul>
           </div>
         ) : null}
-        <h2>The page</h2>
-        <p className="quiet">A live preview, hosted on Netlify.</p>
+        <h2>{t("opened.thePage")}</h2>
+        <p className="quiet">{t("opened.previewQuiet")}</p>
         <div className="preview-shell">
           <iframe
             className="frame"
-            title="Preview of the site"
+            title={t("opened.previewTitle")}
             src={`/preview/${gift.gift.id}`}
             sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
           />
         </div>
         {ready ? (
           <p className="quiet made-for">
-            {gift.gift.businessName} was made for {gift.gift.recipientName}
-            {gift.gift.senderName ? `, from ${gift.gift.senderName}` : ""}.
+            {gift.gift.senderName
+              ? t("opened.madeFor", {
+                  business: gift.gift.businessName ?? "",
+                  recipient: gift.gift.recipientName,
+                  sender: gift.gift.senderName,
+                })
+              : t("opened.madeForNoSender", {
+                  business: gift.gift.businessName ?? "",
+                  recipient: gift.gift.recipientName,
+                })}
           </p>
         ) : null}
         <section className="domain-ideas">
-          <h2>Domain ideas</h2>
-          <p className="quiet">Names that looked free when this gift was made. You can buy one on Netlify after you deploy, and Netlify checks the price and availability again at that moment.</p>
+          <h2>{t("opened.domains")}</h2>
+          <p className="quiet">{t("opened.domainsQuiet")}</p>
           {gift.gift.domains.length === 0 ? (
-            <p>No free names looked right for this idea. Try a different word when you buy.</p>
+            <p>{t("opened.noDomains")}</p>
           ) : (
             <ul className="domain-table">
               {gift.gift.domains.map((domain) => (
                 <li key={domain.host}>
                   <span className="host">{domain.host}</span>
-                  <span className={`status status-${domain.status}`}>{labelFor(domain.status)}</span>
+                  <span className={`status status-${domain.status}`}>{labelFor(domain.status, t)}</span>
                 </li>
               ))}
             </ul>
           )}
         </section>
         <section className="host-note">
-          <h2>Now make it yours</h2>
-          <p className="lede">This gift is a website starter you can edit yourself. Deploy it into your own Netlify account, change the copy and layout, and Netlify hosts it for you. Add a domain there whenever you are ready.</p>
-          <p className="quiet">This needs a free Netlify account. Netlify will ask you to sign in with GitHub.</p>
+          <h2>{t("opened.yours")}</h2>
+          <p className="lede">{t("opened.yoursLede")}</p>
+          <p className="quiet">{t("opened.needsAccount")}</p>
           {gift.gift.deployUrl ? (
             <a className="deploy" href={gift.gift.deployUrl} target="_blank" rel="noopener noreferrer" onClick={onClaim}>
-              <img src="https://www.netlify.com/img/deploy/button.svg" alt="Deploy to Netlify" width="146" height="32" />
+              <img src="https://www.netlify.com/img/deploy/button.svg" alt={t("opened.deployAlt")} width="146" height="32" />
             </a>
           ) : (
-            <p className="quiet">Deploying this page into your own account is not available from this host yet.</p>
+            <p className="quiet">{t("opened.deployUnavailable")}</p>
           )}
           {claimNote ? <p className="quiet">{claimNote}</p> : null}
           <GithubHelpForm giftId={gift.gift.id} />
         </section>
       </div>
-      <aside className="send-along" aria-label="Send your own gift">
+      <aside className="send-along" aria-label={t("opened.sendAlong")}>
         <p>
-          Want to send a winter gift of your own?{" "}
-          <a href="/">Make a Pitch Moon gift</a>
+          {t("opened.sendOwn")}{" "}
+          <a href="/">{t("opened.makeGift")}</a>
         </p>
       </aside>
     </div>
@@ -353,6 +374,7 @@ function Opened({
 }
 
 function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
+  const t = useT()
   const building = gift.status === "building"
   const ready = gift.status === "ready" || gift.status === "fallback"
   const [open, setOpen] = useState(ready)
@@ -370,47 +392,40 @@ function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
       open={open}
       onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
     >
-      <summary>Netlify Unwrapped</summary>
-      <p className="quiet">This gift is an entry in Netlify Unwrapped 2026, Track 1. Here is what ran to make it.</p>
+      <summary>{t("how.summary")}</summary>
+      <p className="quiet">{t("how.intro")}</p>
       {building ? (
-        <p className="quiet">The background build is still running. This list fills in when the page is ready.</p>
+        <p className="quiet">{t("how.building")}</p>
       ) : (
         <>
           <ul>
             <li>
-              <strong>Netlify Server</strong>
-              <span>Accepted the gift and kept building after the reply went out, using waitUntil.</span>
+              <strong>{t("how.server")}</strong>
+              <span>{t("how.serverBody")}</span>
             </li>
             <li>
-              <strong>Agent Runner</strong>
-              <span>
-                {primitives?.agentRunner
-                  ? "Wrote the page copy in the background."
-                  : "Not used for this gift. The starter copy was used."}
-              </span>
+              <strong>{t("how.runner")}</strong>
+              <span>{primitives?.agentRunner ? t("how.runnerYes") : t("how.runnerNo")}</span>
             </li>
             {gateway ? (
               <li>
-                <strong>AI Gateway</strong>
-                <span>Wrote example copy for the preview.</span>
+                <strong>{t("how.gateway")}</strong>
+                <span>{t("how.gatewayBody")}</span>
               </li>
             ) : null}
             <li>
-              <strong>Blobs</strong>
-              <span>Stored the gift record so this link keeps working.</span>
+              <strong>{t("how.blobs")}</strong>
+              <span>{t("how.blobsBody")}</span>
             </li>
             {primitives?.domains ? (
               <li>
-                <strong>Domains</strong>
-                <span>
-                  Checked which name ideas looked free, with DNS and registry lookup from Netlify Server, and cached the
-                  answers in Blobs.
-                </span>
+                <strong>{t("how.domains")}</strong>
+                <span>{t("how.domainsBody")}</span>
               </li>
             ) : null}
             {duration ? (
               <li>
-                <strong>Build time</strong>
+                <strong>{t("how.buildTime")}</strong>
                 <span>{duration}</span>
               </li>
             ) : null}
@@ -422,6 +437,7 @@ function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
 }
 
 function GithubHelpForm({ giftId }: { giftId: string }) {
+  const t = useT()
   const [email, setEmail] = useState("")
   const [status, setStatus] = useState<"idle" | "pending" | "ok" | "error">("idle")
 
@@ -450,7 +466,7 @@ function GithubHelpForm({ giftId }: { giftId: string }) {
   if (status === "ok") {
     return (
       <div className="github-help">
-        <p className="quiet">Thanks. We will email you with a short GitHub walkthrough.</p>
+        <p className="quiet">{t("github.thanks")}</p>
       </div>
     )
   }
@@ -458,15 +474,15 @@ function GithubHelpForm({ giftId }: { giftId: string }) {
   return (
     <form className="github-help" name="github-help" onSubmit={onSubmit}>
       <input type="hidden" name="form-name" value="github-help" />
-      <p className="github-help-lead">Need help setting up GitHub? Leave your email and we will guide you through it later.</p>
+      <p className="github-help-lead">{t("github.lead")}</p>
       <p className="visually-hidden" aria-hidden="true">
         <label>
-          Do not fill
+          {t("github.honeypot")}
           <input name="bot-field" tabIndex={-1} autoComplete="off" />
         </label>
       </p>
       <label className="field">
-        Email
+        {t("github.email")}
         <input
           type="email"
           name="email"
@@ -480,15 +496,16 @@ function GithubHelpForm({ giftId }: { giftId: string }) {
       <input type="hidden" name="giftId" value={giftId} />
       <div className="actions">
         <button className="secondary" type="submit" disabled={status === "pending"}>
-          {status === "pending" ? "Sending" : "Send me help"}
+          {status === "pending" ? t("github.sending") : t("github.send")}
         </button>
       </div>
-      {status === "error" ? <p className="alert">The email could not be saved. Try again in a moment.</p> : null}
+      {status === "error" ? <p className="alert">{t("github.error")}</p> : null}
     </form>
   )
 }
 
 function GiftCard({ id, label }: { id: string; label: string }) {
+  const t = useT()
   const [open, setOpen] = useState<{ label: string; link: string; linkHost: string; linkTrusted: boolean; code: string; warning: string } | null>(null)
   const [error, setError] = useState("")
   async function reveal() {
@@ -496,7 +513,8 @@ function GiftCard({ id, label }: { id: string; label: string }) {
     const response = await fetch(`/api/gifts/${id}/card`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reveal" }) })
     const body = (await response.json()) as { error?: string; label?: string; link?: string; linkHost?: string; linkTrusted?: boolean; code?: string; warning?: string }
     if (!response.ok) {
-      setError(body.error || "The gift card could not be opened.")
+      const raw = body.error || "The gift card could not be opened."
+      setError(raw === "The gift card could not be opened." ? t("giftcard.error") : raw)
       return
     }
     setOpen({
@@ -510,11 +528,11 @@ function GiftCard({ id, label }: { id: string; label: string }) {
   }
   return (
     <section className="gift-card">
-      <h2>Gift card</h2>
-      <p className="quiet">{label || "Included with this gift."} Pitch Moon did not buy this card or check the balance. Treat the gift link like cash.</p>
+      <h2>{t("giftcard.title")}</h2>
+      <p className="quiet">{t("giftcard.blurb", { label: label || t("giftcard.included") })}</p>
       {!open ? (
         <button className="secondary" type="button" onClick={() => void reveal()}>
-          Reveal
+          {t("giftcard.reveal")}
         </button>
       ) : (
         <>
@@ -522,9 +540,9 @@ function GiftCard({ id, label }: { id: string; label: string }) {
           {open.link ? (
             <p>
               <a href={open.link} target="_blank" rel="noopener noreferrer nofollow">
-                Open the link
+                {t("giftcard.openLink")}
               </a>
-              {open.linkTrusted ? null : <span className="quiet"> Check this host before you open it: {open.linkHost}</span>}
+              {open.linkTrusted ? null : <span className="quiet"> {t("giftcard.checkHost", { host: open.linkHost })}</span>}
             </p>
           ) : null}
           {open.code ? <p className="code">{open.code}</p> : null}
@@ -535,11 +553,18 @@ function GiftCard({ id, label }: { id: string; label: string }) {
   )
 }
 
-function labelFor(status: GiftResponse["gift"]["domains"][number]["status"]): string {
-  if (status === "available") return "Available"
-  if (status === "taken") return "Taken"
-  return "Unknown"
+function labelFor(
+  status: GiftResponse["gift"]["domains"][number]["status"],
+  t: (key: "opened.available" | "opened.taken" | "opened.unknown") => string,
+): string {
+  if (status === "available") return t("opened.available")
+  if (status === "taken") return t("opened.taken")
+  return t("opened.unknown")
 }
 
 const root = document.getElementById("root")
-if (root) createRoot(root).render(<UnwrapPage />)
+if (root) createRoot(root).render(
+  <LocaleProvider>
+    <UnwrapPage />
+  </LocaleProvider>,
+)
