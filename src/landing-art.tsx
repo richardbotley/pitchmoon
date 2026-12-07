@@ -414,11 +414,9 @@ export function LandingScene({
       <Layer index={4} setLayer={setLayer} z={5}>
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <defs>
-            {/* Crest stays pale so the valley band separates from the dark mid ridge behind. */}
             <linearGradient id={`${uid}-valley`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6a829e" />
-              <stop offset="35%" stopColor="#5a7390" />
-              <stop offset="100%" stopColor="#8fa6c2" />
+              <stop offset="0%" stopColor="#324560" />
+              <stop offset="100%" stopColor="#7a91b0" />
             </linearGradient>
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
@@ -459,41 +457,41 @@ export function LandingScene({
             <Pine x={920} y={365} h={16} pale shape="tall" />
             {/* Frozen ice ribbon; masked so the near hill hard-cuts the tip under the hill body. */}
             <g mask={`url(#${uid}-river-cut)`} className="parallax-river">
-              <path d={riverRibbon} fill="#8aa3c0" />
+              <path d={riverRibbon} fill="#7a94b4" />
               <path
                 d="M-50 372 C48 356 112 396 196 378 C272 362 316 402 401 384 C476 366 532 394 575 382 C612 386 645 392 685 398 L695 400 L695 408 C655 404 618 398 575 394 C530 408 475 378 400 396 C315 416 270 374 195 390 C110 408 45 368 -50 384 Z"
-                fill="#b7cce4"
+                fill="#a8bdd8"
               />
               <path
                 d="M-45 376 C52 360 116 398 198 382 C274 368 320 406 402 390 C478 374 534 396 575 386 C610 388 642 392 678 398 L688 400 L688 404 C650 400 615 396 575 392 C530 404 476 380 400 394 C316 412 272 372 196 388 C112 404 48 364 -45 380 Z"
-                fill="#d4e2f2"
+                fill="#c5d4e8"
               />
               <path
                 d={riverCenter}
                 fill="none"
-                stroke="#f4f8ff"
-                strokeWidth="2.6"
+                stroke="#e8f0fc"
+                strokeWidth="2.4"
                 strokeLinecap="round"
-                opacity="0.85"
+                opacity="0.7"
               />
               {/* Thin ice cracks in the channel */}
               <path
                 d="M120 386 L145 378 M280 392 L305 384 M430 388 L455 380 M560 386 L580 392"
                 fill="none"
-                stroke="#5e7696"
+                stroke="#6f86a8"
                 strokeWidth="1.2"
                 strokeLinecap="round"
-                opacity="0.4"
+                opacity="0.35"
               />
             </g>
             {/* Mid apron over the buried river tip so the ridge hides it into the mountains. */}
             <path
               d="M560 335 L620 295 L700 305 L780 298 L850 325 L880 350 L820 358 L720 355 L640 360 L580 350 Z"
-              fill="#24364e"
+              fill="#1f2f4a"
               opacity="0.95"
             />
-            {/* Near hill: slightly cooler/darker than the valley so the flank reads. */}
-            <path d={nearHillPath} fill="#3a526c" />
+            {/* Near hill: paints over the masked river cut. */}
+            <path d={nearHillPath} fill="#2f425a" />
             {/* Near-bank pines clear of water. */}
             <Pine x={25} y={400} h={34} shape="tall" />
             <Pine x={55} y={418} h={26} shape="bushy" />
@@ -513,7 +511,8 @@ export function LandingScene({
             <Pine x={250} y={438} h={18} />
             <Pine x={420} y={432} h={15} shape="tall" />
             {/* Near-hill flanks only: low on left approach and right base; open middle clear. */}
-            <Pine x={575} y={400} h={28} shape="tall" />
+            {/* Base was on the ice at y=400; sit it south of the ribbon so the trunk clears the river. */}
+            <Pine x={575} y={438} h={28} shape="tall" />
             <Pine x={600} y={412} h={22} shape="bushy" />
             <Pine x={625} y={405} h={30} />
             <Pine x={645} y={418} h={18} shape="bushy" />
@@ -714,9 +713,9 @@ function Pine({
   const widthScale = shape === "bushy" ? 0.78 : shape === "tall" ? 0.38 : 0.55
   const w = h * widthScale
   const trunk = Math.max(2, h * (shape === "tall" ? 0.045 : 0.06))
-  const trunkFill = pale ? "#2e4058" : "#121c30"
-  const bodyFill = pale ? "#3a516c" : "#1c2a42"
-  const tipFill = pale ? "#4a6484" : "#24344f"
+  const trunkFill = pale ? "#3a4d66" : "#121c30"
+  const bodyFill = pale ? "#4a6080" : "#1c2a42"
+  const tipFill = pale ? "#5a7090" : "#24344f"
 
   if (shape === "bushy") {
     return (
