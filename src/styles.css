@@ -451,6 +451,7 @@ main { flex: 1; }
   display: flex;
   justify-content: center;
   margin: 8px 0 14px;
+  position: relative;
 }
 
 .parcel-preview .gift-art {
@@ -458,9 +459,92 @@ main { flex: 1; }
   height: auto;
 }
 
+.balloon-pop {
+  position: relative;
+  display: block;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.balloon-pop:focus-visible {
+  outline: 2px solid #c6a15b;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.balloon-sway {
+  transform-origin: 58px 124px;
+  animation: balloon-sway 5s ease-in-out infinite;
+}
+
+.parcel-preview.is-popped .balloon-sway {
+  animation: balloon-fade 2s ease forwards;
+}
+
+.balloon-confetti {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 10% 40%;
+  background:
+    radial-gradient(circle at 30% 20%, #c6a15b 0 3px, transparent 4px),
+    radial-gradient(circle at 55% 10%, #f6f1e7 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 70% 28%, #c6a15b 0 2px, transparent 3px),
+    radial-gradient(circle at 42% 35%, #f6f1e7 0 3px, transparent 4px),
+    radial-gradient(circle at 62% 42%, #c6a15b 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 25% 48%, #f6f1e7 0 2px, transparent 3px);
+  animation: confetti-fall 2s ease-out forwards;
+}
+
+.gift-from {
+  margin: -4px 0 8px;
+  font-size: 0.9rem;
+}
+
+@keyframes balloon-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes balloon-fade {
+  0% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+  35% {
+    opacity: 0;
+    transform: rotate(8deg) scale(0.2);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .parallax-star,
-  .parallax-river {
+  .parallax-river,
+  .balloon-sway,
+  .float-balloon {
     animation: none;
   }
   .parallax-layer {
@@ -1609,7 +1693,10 @@ a.inline { color: var(--berry-deep); }
 .tone-cream { background: #f3eee4; color: #f3eee4; }
 .tone-forest { background: #1b3a2f; color: #1b3a2f; }
 .tone-copper { background: #a3482d; color: #a3482d; }
-.tone-ink { background: #1c241f; color: #1c241f; }
+.tone-ivory { background: #f6f1e7; color: #f6f1e7; }
+.tone-ink { background: #8d3a45; color: #8d3a45; }
+.tone-plum { background: #c6a15b; color: #c6a15b; }
+.tone-slate { background: #f6f1e7; color: #f6f1e7; }
 .parcel .bow { background: transparent; }
 .float-balloon {
   position: absolute;
@@ -1619,6 +1706,10 @@ a.inline { color: var(--berry-deep); }
   top: 18px;
   margin-left: 72px;
   border-radius: 50% 50% 48% 48%;
+  box-shadow: inset -5px -6px 0 rgba(255, 255, 255, 0.22);
+  outline: 1.5px solid #1c241f;
+  transform-origin: 50% 110%;
+  animation: balloon-sway 5s ease-in-out infinite;
 }
 .float-balloon::before {
   content: "";

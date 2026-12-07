@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react"
-import type { PackageChoice } from "./server/package.ts"
+import { resolveBalloonColour, type PackageChoice } from "./server/package.ts"
 
 const PAPERS: Record<string, string> = {
   cream: "#f4e8d0",
@@ -24,7 +24,7 @@ export function ParcelScene({ choice, mode }: { choice: PackageChoice; mode: "st
           <i />
         </span>
       </div>
-      <div className={`float-balloon tone-${choice.balloon}`} aria-hidden="true" />
+      <div className={`float-balloon tone-${resolveBalloonColour(choice.balloon)}`} aria-hidden="true" />
     </div>
   )
 }

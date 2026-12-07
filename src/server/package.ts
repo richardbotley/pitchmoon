@@ -1,6 +1,8 @@
 export const PAPERS = ["pattern", "printed", "cream", "forest", "berry", "gold"] as const
 export const SHAPES = ["small", "tall", "round", "long"] as const
-export const COLOURS = ["berry", "gold", "cream", "forest", "copper", "ink", "plum", "slate"] as const
+/** Current balloon ids are berry, gold, ivory. ink/plum/slate remain as aliases for older gifts. */
+export const COLOURS = ["berry", "gold", "cream", "forest", "copper", "ivory", "ink", "plum", "slate"] as const
+export const BALLOON_COLOURS = ["berry", "gold", "ivory"] as const
 
 export type PaperId = (typeof PAPERS)[number]
 export type ShapeId = (typeof SHAPES)[number]
@@ -15,7 +17,7 @@ export type PackageChoice = {
 }
 
 export function defaultPackage(seed = 1): PackageChoice {
-  return { paper: "pattern", shape: "small", ribbon: "gold", balloon: "ink", paperSeed: seed >>> 0 }
+  return { paper: "pattern", shape: "small", ribbon: "gold", balloon: "berry", paperSeed: seed >>> 0 }
 }
 
 export function parsePackage(value: unknown, seed: number): PackageChoice {
@@ -29,6 +31,13 @@ export function parsePackage(value: unknown, seed: number): PackageChoice {
     balloon: oneOf(record.balloon, COLOURS, fallback.balloon),
     paperSeed: numberSeed(record.paperSeed, fallback.paperSeed),
   }
+}
+
+/** Map legacy balloon ids to the Sprint 4 palette for rendering. */
+export function resolveBalloonColour(id: string): "berry" | "gold" | "ivory" {
+  if (id === "gold" || id === "plum") return "gold"
+  if (id === "ivory" || id === "slate" || id === "cream") return "ivory"
+  return "berry"
 }
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
