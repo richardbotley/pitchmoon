@@ -332,6 +332,15 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     window.scrollTo({ top: 0, behavior: "smooth" })
   }, [skyWatching])
 
+  useEffect(() => {
+    const watching = skyWatching || giftReady
+    if (watching) document.body.dataset.sky = "watch"
+    else delete document.body.dataset.sky
+    return () => {
+      delete document.body.dataset.sky
+    }
+  }, [skyWatching, giftReady])
+
   const scene = (
     <LandingScene
       variant="send"

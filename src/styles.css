@@ -778,9 +778,8 @@ main { flex: 1; }
 }
 
 @keyframes scene-chase-moon {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  55% { transform: translate3d(-12%, -4%, 0) scale(1.08); }
-  100% { transform: translate3d(-18%, -6%, 0) scale(1.12); }
+  0% { transform: translate3d(0, 0, 0) scale(1.05); }
+  100% { transform: translate3d(-34%, -10%, 0) scale(1.28); }
 }
 
 .landing-flight.is-descending {
@@ -1173,11 +1172,17 @@ main { flex: 1; }
   }
   /* Fast chase: builds often finish well before the 32s climb loop. */
   .landing-scene.is-rising .scene-chase {
-    animation: scene-chase-moon 5s ease-out forwards;
+    animation: scene-chase-moon 4s ease-out forwards;
   }
   .landing-scene.is-settled .scene-chase {
     animation: none;
-    transform: translate3d(-18%, -6%, 0) scale(1.12);
+    transform: translate3d(-34%, -10%, 0) scale(1.28);
+  }
+  .landing-flight.is-settled {
+    transform: translate(200px, -200px) scale(0.62);
+  }
+  body[data-sky="watch"] .about-corner {
+    display: none;
   }
   .scene-wordmark,
   .audio-dock {
@@ -1223,7 +1228,7 @@ main { flex: 1; }
   .landing-scene.is-rising .scene-chase,
   .landing-scene.is-settled .scene-chase {
     animation: none;
-    transform: translate3d(-14%, -4%, 0) scale(1.08);
+    transform: translate3d(-28%, -8%, 0) scale(1.2);
   }
 }
 
