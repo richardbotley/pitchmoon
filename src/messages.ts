@@ -18,7 +18,7 @@ export const en = {
   "giftArt.from": "from {name}",
 
   "hero.title": "Gift a Dream",
-  "hero.lede": "A winter gift that turns an idea into a live site under a moonlit valley.",
+  "hero.lede": "A winter gift that turns an idea into a live Netlify site under a moonlit valley.",
   "hero.cta": "Make a gift",
   "hero.valley": "Winter valley",
   "layout.below": "Try the below-fold layout",
@@ -215,7 +215,7 @@ const ptBR = {
 
   "hero.title": "Presenteie um sonho",
   "hero.lede":
-    "Um presente de inverno que transforma uma ideia em um site no ar sob um vale ao luar.",
+    "Um presente de inverno que transforma uma ideia em um site Netlify no ar sob um vale ao luar.",
   "hero.cta": "Fazer um presente",
   "hero.valley": "Vale de inverno",
   "layout.below": "Experimentar o layout abaixo da dobra",
@@ -418,7 +418,7 @@ const es = {
 
   "hero.title": "Regala un sueño",
   "hero.lede":
-    "Un regalo de invierno que convierte una idea en un sitio en vivo bajo un valle a la luz de la luna.",
+    "Un regalo de invierno que convierte una idea en un sitio Netlify en vivo bajo un valle a la luz de la luna.",
   "hero.cta": "Hacer un regalo",
   "hero.valley": "Valle de invierno",
   "layout.below": "Probar el diseño bajo el pliegue",
@@ -622,7 +622,7 @@ const de = {
 
   "hero.title": "Verschenke einen Traum",
   "hero.lede":
-    "Ein Wintergeschenk, das eine Idee unter einem mondbeschienenen Tal in eine live geschaltete Website verwandelt.",
+    "Ein Wintergeschenk, das eine Idee unter einem mondbeschienenen Tal in eine live geschaltete Netlify-Website verwandelt.",
   "hero.cta": "Geschenk erstellen",
   "hero.valley": "Wintertal",
   "layout.below": "Layout unterhalb des Sichtbereichs ausprobieren",
