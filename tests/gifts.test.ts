@@ -309,6 +309,17 @@ describe("create, read, claim", () => {
     if (short.ok) return
     assert.equal(short.status, 400)
 
+    const nineteen = "A small plant store"
+    assert.equal([...nineteen].length, 19)
+    const almost = await createGift(
+      store,
+      { recipientName: "Ava", businessIdea: nineteen, note, template: "shop" },
+      options(),
+    )
+    assert.equal(almost.ok, false)
+    if (almost.ok) return
+    assert.equal(almost.status, 400)
+
     const bad = await createGift(
       store,
       { recipientName: "Ava", businessIdea: idea, note, template: "forum" },

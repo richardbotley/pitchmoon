@@ -44,10 +44,15 @@ type PrefetchCache = {
   agentRunners: boolean
 }
 
+const IDEA_MIN = 20
+
 function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const alertRef = useRef<HTMLParagraphElement>(null)
   const continueCueRef = useRef<HTMLDivElement>(null)
   const [heroFaded, setHeroFaded] = useState(false)
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches : false,
+  )
   const [recipientName, setRecipientName] = useState("")
   const [senderName, setSenderName] = useState("")
   const [businessIdea, setBusinessIdea] = useState("")
@@ -80,15 +85,25 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const prefetchCache = useRef<PrefetchCache | null>(null)
   const prefetchPromise = useRef<Promise<PrefetchCache | null> | null>(null)
   const prefetchAbort = useRef<AbortController | null>(null)
+  // Phones always get the below-fold create page, even on /overlay.
+  const viewLayout: CreateLayout = narrow ? "below" : layout
 
   useEffect(() => {
     if (riseSound.current) riseSound.current.volume = ambient.volume
   }, [ambient.volume])
 
   useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)")
+    const sync = () => setNarrow(media.matches)
+    sync()
+    media.addEventListener("change", sync)
+    return () => media.removeEventListener("change", sync)
+  }, [])
+
+  useEffect(() => {
     if (step !== "brief") return
     const idea = businessIdea.trim()
-    if (idea.length < 8) return
+    if (idea.length < IDEA_MIN) return
 
     const key = `${template}|${idea}`
     if (prefetchCache.current?.key === key) return
@@ -235,7 +250,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   }
 
   useEffect(() => {
-    if (layout !== "below") return
+    if (viewLayout !== "below") return
     const onScroll = () => {
       // Fade early so the hero title never stacks under fixed Pitch Moon + volume chrome.
       const faded = window.scrollY > 36
@@ -244,7 +259,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
-  }, [layout])
+  }, [viewLayout])
 
   useEffect(() => {
     if (!error) return
@@ -260,8 +275,8 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       setError("Enter their name.")
       return
     }
-    if (businessIdea.trim().length < 8) {
-      setError("Describe the idea in a few words. We need enough to build from.")
+    if (businessIdea.trim().length < IDEA_MIN) {
+      setError("Describe the idea in at least a short sentence.")
       return
     }
     if (!note.trim()) {
@@ -309,11 +324,18 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const flight = building || (step === "send" && !done) ? "rising" : finished ? "settled" : "idle"
   const rising = flight === "rising"
   const showParcelPreview = showParcel && !rising
+  const skyWatching = rising
+  const giftReady = finished && Boolean(done)
+
+  useEffect(() => {
+    if (!skyWatching) return
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }, [skyWatching])
 
   const scene = (
     <LandingScene
       variant="send"
-      parallax={layout === "overlay" ? "pointer" : "scroll+pointer"}
+      parallax={viewLayout === "overlay" ? "pointer" : "scroll+pointer"}
       flight={flight}
       pack={pack}
       showParcel={showParcel}
@@ -324,67 +346,41 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     />
   )
 
+  const readyStrip =
+    giftReady && done ? (
+      <div className="ready-strip">
+        <p className="eyebrow">Ready</p>
+        <p className="ready-strip-lede">
+          {done.gift.status === "fallback"
+            ? "The starter page is ready. Send this link."
+            : done.gift.businessName
+              ? `${done.gift.businessName} is ready.`
+              : "The gift is ready."}
+        </p>
+        {done.gift.status === "fallback" ? (
+          <p className="quiet">The personalised page did not finish in time.</p>
+        ) : null}
+        {done.gift.hasGiftCard ? <p className="quiet">A gift card is included until they unwrap it.</p> : null}
+        <div className="link-row">
+          <input ref={linkRef} type="url" readOnly value={done.url} aria-label="Gift link" />
+          <button className="secondary" type="button" onClick={copyLink}>
+            {copied ? "Copied" : "Copy link"}
+          </button>
+        </div>
+        <p>
+          <a className="inline" href={done.url}>
+            Open the gift
+          </a>
+        </p>
+      </div>
+    ) : null
+
   const formBody: ReactNode = (
     <>
           {error && step !== "brief" ? (
             <p className="alert" role="alert" ref={alertRef}>
               {error}
             </p>
-          ) : null}
-          {done ? (
-            <>
-              <p className="eyebrow">{building ? "Preparing" : "Ready"}</p>
-              <h1>{building ? "Preparing their page" : "The gift is ready"}</h1>
-              {building ? (
-                <>
-                  <p className="lede">The link appears when the page is finished.</p>
-                  <p className="quiet">Netlify Server accepted the gift and is still building it.</p>
-                  <p className="quiet">
-                    {agentRunners || done.gift.buildPrimitives?.agentRunner
-                      ? "The Agent Runner is writing the page."
-                      : "The page is being written."}
-                  </p>
-                  <p className="quiet spirit-cue">Steer left or right while it rises.</p>
-                </>
-              ) : done.gift.status === "fallback" ? (
-                <>
-                  <p className="lede">Send this link to {done.gift.recipientName}.</p>
-                  <p className="alert">The personalised page did not finish in time. The link still opens the starter page and a few name ideas.</p>
-                  {done.gift.hasGiftCard ? <p className="quiet">A gift card is included. The code stays hidden until they unwrap it.</p> : null}
-                  <div className="link-row">
-                    <input ref={linkRef} type="url" readOnly value={done.url} aria-label="Gift link" />
-                    <button className="secondary" type="button" onClick={copyLink}>
-                      {copied ? "Copied" : "Copy link"}
-                    </button>
-                  </div>
-                  <p>
-                    <a className="inline" href={done.url}>
-                      Open the gift
-                    </a>
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="lede">Send this link to {done.gift.recipientName}.</p>
-                  <p className="quiet">
-                    {done.gift.businessName ? `${done.gift.businessName} is ready. ` : null}
-                    The page will ask them to unwrap it.
-                  </p>
-                  {done.gift.hasGiftCard ? <p className="quiet">A gift card is included. The code stays hidden until they unwrap it.</p> : null}
-                  <div className="link-row">
-                    <input ref={linkRef} type="url" readOnly value={done.url} aria-label="Gift link" />
-                    <button className="secondary" type="button" onClick={copyLink}>
-                      {copied ? "Copied" : "Copy link"}
-                    </button>
-                  </div>
-                  <p>
-                    <a className="inline" href={done.url}>
-                      Open the gift
-                    </a>
-                  </p>
-                </>
-              )}
-            </>
           ) : null}
           {!done && step === "brief" ? (
             <>
@@ -409,7 +405,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
                     onChange={(event) => setBusinessIdea(event.target.value)}
                     rows={2}
                     maxLength={600}
-                    minLength={8}
+                    minLength={IDEA_MIN}
                     required
                     placeholder="A small plant shop with pots and cuttings"
                   />
@@ -591,19 +587,29 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
     </>
   )
 
-  if (layout === "overlay") {
+  if (viewLayout === "overlay") {
     return (
       <Shell wide create>
         {audio}
-        <div className="create-scene is-overlay">
+        <div className={`create-scene is-overlay${skyWatching ? " is-watching" : ""}`}>
           <div className="create-sky">{scene}</div>
           <Snow />
-          <div className="create-card">
-            {formBody}
-            <p className="layout-switch">
-              <a href="/">Try the below-fold layout</a>
+          {skyWatching ? (
+            <p className="sky-status">
+              {agentRunners || done?.gift.buildPrimitives?.agentRunner
+                ? "Steer left or right while the page is written."
+                : "Steer left or right while it rises."}
             </p>
-          </div>
+          ) : null}
+          {giftReady ? readyStrip : null}
+          {!skyWatching && !giftReady ? (
+            <div className="create-card">
+              {formBody}
+              <p className="layout-switch">
+                <a href="/">Try the below-fold layout</a>
+              </p>
+            </div>
+          ) : null}
         </div>
       </Shell>
     )
@@ -612,31 +618,41 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   return (
     <Shell wide create>
       {audio}
-      <div className="create-page is-below">
+      <div className={`create-page is-below${skyWatching ? " is-watching" : ""}`}>
         <section className="parallax-hero-shell" aria-label="Winter valley">
           {scene}
           <Snow />
-          <div className={`hero-copy${heroFaded ? " is-faded" : ""}`}>
-            <p className="hero-brand">Pitch Moon</p>
-            <h1 className="hero-title">Gift a Dream</h1>
-            <p className="hero-lede">A winter gift that turns an idea into a live site under a moonlit valley.</p>
-            <button
-              className="primary hero-cta"
-              type="button"
-              onClick={() => document.getElementById("create")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            >
-              Make a gift
-            </button>
-            <p className="layout-switch hero-switch">
-              <a href="/overlay">Try the overlay layout</a>
+          {!skyWatching && !giftReady ? (
+            <div className={`hero-copy${heroFaded ? " is-faded" : ""}`}>
+              <p className="hero-brand">Pitch Moon</p>
+              <h1 className="hero-title">Gift a Dream</h1>
+              <p className="hero-lede">A winter gift that turns an idea into a live site under a moonlit valley.</p>
+              <button
+                className="primary hero-cta"
+                type="button"
+                onClick={() => document.getElementById("create")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              >
+                Make a gift
+              </button>
+              <p className="layout-switch hero-switch">
+                <a href="/overlay">Try the overlay layout</a>
+              </p>
+            </div>
+          ) : null}
+          {skyWatching ? (
+            <p className="sky-status">
+              {agentRunners || done?.gift.buildPrimitives?.agentRunner
+                ? "Steer left or right while the page is written."
+                : "Steer left or right while it rises."}
             </p>
-          </div>
+          ) : null}
+          {giftReady ? readyStrip : null}
         </section>
-        <section id="create" className="create-below">
-          <div className="create-panel">
-            {formBody}
-          </div>
-        </section>
+        {!skyWatching && !giftReady ? (
+          <section id="create" className="create-below">
+            <div className="create-panel">{formBody}</div>
+          </section>
+        ) : null}
       </div>
     </Shell>
   )

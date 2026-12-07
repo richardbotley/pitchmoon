@@ -166,7 +166,7 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
         return error(400, "Send the idea as JSON.")
       }
       const idea = cleanIdea(body.businessIdea)
-      if ([...idea].length < 8) return error(400, "Describe the idea in a few words.")
+      if ([...idea].length < 20) return error(400, "Describe the idea in at least a short sentence.")
       if (ideaRejected(idea)) return error(400, "That one will not fit on a festive gift. Try different words.")
       const templateId: TemplateId = typeof body.template === "string" && isTemplateId(body.template) ? body.template : chooseTemplate(idea)
       const questions = await questionsFor(templateId, idea)

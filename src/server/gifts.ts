@@ -470,7 +470,9 @@ function parseInput(input: CreateInput): { ok: true } & ParsedGift | { ok: false
   if ([...recipientName].length > LIMITS.name || [...senderName].length > LIMITS.name) {
     return { ok: false, status: 400, error: "That name is too long." }
   }
-  if ([...businessIdea].length < 8) return { ok: false, status: 400, error: "Describe the idea in a few words." }
+  if ([...businessIdea].length < 20) {
+    return { ok: false, status: 400, error: "Describe the idea in at least a short sentence." }
+  }
   if ([...businessIdea].length > LIMITS.idea) return { ok: false, status: 400, error: "That idea is too long." }
   if (!note) return { ok: false, status: 400, error: "Add a short note." }
   if ([...note].length > LIMITS.note) return { ok: false, status: 400, error: "That note is too long." }

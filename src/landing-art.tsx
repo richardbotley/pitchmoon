@@ -279,9 +279,10 @@ export function LandingScene({
   return (
     <div
       ref={rootRef}
-      className={`parallax-hero landing-scene ${mirror ? "is-receive" : ""} ${className}`.trim()}
+      className={`parallax-hero landing-scene ${mirror ? "is-receive" : ""} ${climbing ? "is-rising" : ""} ${className}`.trim()}
     >
       <audio ref={releaseSound} src="/sounds/release.mp3" preload="none" />
+      <div className="scene-chase">
       <Layer index={0} setLayer={setLayer} z={1}>
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
@@ -672,6 +673,7 @@ export function LandingScene({
           ) : null}
         </div>
       ) : null}
+      </div>
     </div>
   )
 }
@@ -815,20 +817,23 @@ function buildFlakes(count: number): Flake[] {
 }
 
 const FLAKES_DESKTOP = buildFlakes(150)
-const FLAKES_MOBILE = buildFlakes(48)
+const FLAKES_MOBILE = buildFlakes(18)
 
 export function Snow() {
   const snowRef = useRef<HTMLDivElement>(null)
   const [flakes, setFlakes] = useState(FLAKES_DESKTOP)
   const [reduceMotion, setReduceMotion] = useState(false)
+  const [lightSnow, setLightSnow] = useState(false)
 
   useEffect(() => {
     const coarse = window.matchMedia("(pointer: coarse)")
     const narrow = window.matchMedia("(max-width: 640px)")
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
     const sync = () => {
+      const light = coarse.matches || narrow.matches
       setReduceMotion(reduce.matches)
-      setFlakes(coarse.matches || narrow.matches ? FLAKES_MOBILE : FLAKES_DESKTOP)
+      setLightSnow(light)
+      setFlakes(light ? FLAKES_MOBILE : FLAKES_DESKTOP)
     }
     sync()
     coarse.addEventListener("change", sync)
@@ -842,7 +847,11 @@ export function Snow() {
   }, [])
 
   useEffect(() => {
-    if (reduceMotion) return
+    // Skip the perpetual wind loop on phones; CSS snow still drifts with a fixed --wind.
+    if (reduceMotion || lightSnow) {
+      document.documentElement.style.setProperty("--wind", "0.35")
+      return () => document.documentElement.style.removeProperty("--wind")
+    }
     const root = document.documentElement
     const target = snowRef.current
     let cancelled = false
@@ -881,7 +890,7 @@ export function Snow() {
       observer?.disconnect()
       root.style.removeProperty("--wind")
     }
-  }, [reduceMotion])
+  }, [reduceMotion, lightSnow])
 
   return (
     <div ref={snowRef} className="snow" aria-hidden="true">
