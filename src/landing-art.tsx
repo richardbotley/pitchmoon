@@ -379,11 +379,11 @@ export function LandingScene({
               d="M-80 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 245 L720 255 L820 250 L900 235 L960 240 L1040 245 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-far)`}
             />
-            {/* Filled snow wedges on highest tips; larger/whiter so 2px blur still reads. */}
-            <path d="M198 132 L230 90 L264 132 Z" fill="#eef3fb" opacity="0.72" />
-            <path d="M214 116 L230 90 L246 116 Z" fill="#f7fbff" opacity="0.55" />
-            <path d="M348 150 L390 110 L430 150 Z" fill="#e8f0f8" opacity="0.65" />
-            <path d="M42 156 L80 120 L114 156 Z" fill="#e4ecf6" opacity="0.58" />
+            {/* Snow wedges: tip + base points on the two ridge edges so faces follow the peak. */}
+            <path d="M205 124 L230 90 L260 124 Z" fill="#eef3fb" opacity="0.7" />
+            <path d="M217 108 L230 90 L246 108 Z" fill="#f7fbff" opacity="0.5" />
+            <path d="M351 144 L390 110 L420 144 Z" fill="#e8f0f8" opacity="0.62" />
+            <path d="M46 148 L80 120 L105 148 Z" fill="#e4ecf6" opacity="0.55" />
           </g>
         </svg>
       </Layer>
