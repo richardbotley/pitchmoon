@@ -72,7 +72,6 @@ export function LandingScene({
   const pointerSteer = useRef(0)
   const pointerOrigin = useRef<number | null>(null)
   const [drift, setDrift] = useState(0)
-  const [steering, setSteering] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
   const [phone, setPhone] = useState(false)
   const uid = variant === "receive" ? "recv" : "send"
@@ -207,7 +206,6 @@ export function LandingScene({
     if (flight === "idle") {
       released.current = false
       setDrift(0)
-      setSteering(false)
       steerKeys.current = { left: false, right: false }
       pointerSteer.current = 0
       pointerOrigin.current = null
@@ -217,8 +215,9 @@ export function LandingScene({
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
-    root.style.setProperty("--gift-climb-duration", climbing && steering ? "38s" : "32s")
-  }, [climbing, steering])
+    // Fixed length so steering never restarts the one-shot climb.
+    root.style.setProperty("--gift-climb-duration", "90s")
+  }, [climbing])
 
   useEffect(() => {
     if (!climbing || reduceMotion) return
@@ -243,7 +242,6 @@ export function LandingScene({
       const keyPush = (steerKeys.current.right ? 1 : 0) - (steerKeys.current.left ? 1 : 0)
       const push = keyPush !== 0 ? keyPush * 2.4 : pointerSteer.current
       const active = Math.abs(push) > 0.05
-      setSteering(active)
       setDrift((value) => {
         if (active) return Math.max(-85, Math.min(85, value + push))
         if (Math.abs(value) < 0.4) return 0

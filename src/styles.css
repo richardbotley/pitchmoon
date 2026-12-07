@@ -298,10 +298,12 @@ main { flex: 1; }
   z-index: 25;
   top: 14px;
   right: 16px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 8px;
   background: rgba(9, 13, 22, 0.72);
   border: 1px solid rgba(243, 238, 228, 0.22);
   border-radius: 12px;
@@ -385,8 +387,8 @@ main { flex: 1; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -901,7 +903,7 @@ main { flex: 1; }
 }
 
 .landing-flight.is-rising {
-  animation: gift-climb var(--gift-climb-duration, 32s) ease-in-out infinite;
+  animation: gift-climb var(--gift-climb-duration, 90s) ease-out forwards;
 }
 
 @keyframes scene-chase-moon {
@@ -915,7 +917,7 @@ main { flex: 1; }
 
 .landing-flight.is-settled {
   animation: none;
-  transform: translate(370px, -195px) scale(0.38);
+  transform: translate(375px, -198px) scale(0.14);
   opacity: 1;
 }
 
@@ -934,7 +936,7 @@ main { flex: 1; }
 }
 
 .landing-scene.is-receive .landing-flight.is-landed {
-  transform: translate(280px, 50px) scale(0.9);
+  transform: translate(90px, 110px) scale(0.9);
 }
 
 .spirit-spot.is-waiting {
@@ -951,25 +953,28 @@ main { flex: 1; }
 
 @keyframes gift-climb {
   0% { transform: translate(40px, 40px) scale(0.95); }
-  30% { transform: translate(160px, -70px) scale(0.72); }
-  60% { transform: translate(280px, -150px) scale(0.52); }
-  100% { transform: translate(370px, -195px) scale(0.38); }
+  18% { transform: translate(160px, -70px) scale(0.72); }
+  35% { transform: translate(370px, -195px) scale(0.38); }
+  65% { transform: translate(373px, -197px) scale(0.22); }
+  100% { transform: translate(375px, -198px) scale(0.14); }
 }
 
 @keyframes gift-climb-phone {
   0% { transform: translate(360px, 30px) scale(0.9); }
-  40% { transform: translate(400px, -110px) scale(0.62); }
-  100% { transform: translate(445px, -205px) scale(0.36); }
+  20% { transform: translate(400px, -110px) scale(0.62); }
+  35% { transform: translate(445px, -205px) scale(0.36); }
+  65% { transform: translate(448px, -207px) scale(0.22); }
+  100% { transform: translate(450px, -208px) scale(0.14); }
 }
 
 @keyframes gift-fall {
-  0% { transform: translate(370px, -195px) scale(0.38); opacity: 0.85; }
+  0% { transform: translate(375px, -198px) scale(0.14); opacity: 0.85; }
   100% { transform: translate(40px, 40px) scale(0.9); opacity: 1; }
 }
 
 @keyframes gift-fall-receive {
   0% { transform: translate(-280px, -210px) scale(0.5); opacity: 0.85; }
-  100% { transform: translate(280px, 50px) scale(0.9); opacity: 1; }
+  100% { transform: translate(90px, 110px) scale(0.9); opacity: 1; }
 }
 
 @keyframes spirit-pulse {
@@ -1031,7 +1036,7 @@ main { flex: 1; }
     filter: none;
   }
   .landing-flight.is-rising {
-    transform: translate(370px, -195px) scale(0.38);
+    transform: translate(375px, -198px) scale(0.14);
   }
   .landing-flight.is-descending,
   .landing-flight.is-landed {
@@ -1039,7 +1044,7 @@ main { flex: 1; }
   }
   .landing-scene.is-receive .landing-flight.is-descending,
   .landing-scene.is-receive .landing-flight.is-landed {
-    transform: translate(280px, 50px) scale(0.9);
+    transform: translate(90px, 110px) scale(0.9);
   }
 }
 
@@ -1239,12 +1244,13 @@ main { flex: 1; }
   .audio-dock {
     top: 10px;
     right: 10px;
+    min-height: 36px;
     padding: 4px 8px;
     gap: 4px;
   }
   .audio-icon {
-    width: 44px;
-    height: 44px;
+    width: 26px;
+    height: 26px;
   }
   .audio-volume input[type="range"] {
     width: 48px;
@@ -1343,7 +1349,7 @@ main { flex: 1; }
     animation-name: gift-climb-phone;
   }
   .landing-flight.is-settled {
-    transform: translate(445px, -205px) scale(0.36);
+    transform: translate(450px, -208px) scale(0.14);
   }
   body[data-sky="watch"] .about-corner {
     display: none;
