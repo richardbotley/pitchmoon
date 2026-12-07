@@ -149,20 +149,21 @@ export function LandingScene({
               <stop offset="100%" stopColor="#aebcd8" />
             </radialGradient>
           </defs>
-          <circle cx={moonCx} cy="132" r="210" fill={`url(#${uid}-moon-glow)`} />
-          <circle cx={moonCx} cy="132" r="118" fill={`url(#${uid}-moon-face)`} />
-          <circle cx={moonCx + 32} cy="108" r="26" fill="#c4d0e8" opacity="0.35" />
-          <circle cx={moonCx - 40} cy="150" r="16" fill="#c4d0e8" opacity="0.22" />
-          <circle cx={moonCx - 10} cy="172" r="10" fill="#c4d0e8" opacity="0.18" />
+          <circle cx={moonCx} cy="112" r="210" fill={`url(#${uid}-moon-glow)`} />
+          <circle cx={moonCx} cy="112" r="118" fill={`url(#${uid}-moon-face)`} />
+          <circle cx={moonCx + 32} cy="88" r="26" fill="#c4d0e8" opacity="0.35" />
+          <circle cx={moonCx - 40} cy="130" r="16" fill="#c4d0e8" opacity="0.22" />
+          <circle cx={moonCx - 10} cy="152" r="10" fill="#c4d0e8" opacity="0.18" />
         </svg>
       </Layer>
 
       <Layer index={2} setLayer={setLayer} z={3}>
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
-            {/* Solid far peaks - lighter fill, no alpha so any moon overlap is fully hidden. */}
+            {/* Solid far peaks - lighter fill, no alpha so any moon overlap is fully hidden.
+                Extend past 0/960 so mirrored receive scenes do not show a hard vertical wall. */}
             <path
-              d="M0 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 245 L720 255 L820 250 L900 235 L960 240 L960 640 L0 640 Z"
+              d="M-80 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 245 L720 255 L820 250 L900 235 L960 240 L1040 245 L1040 640 L-80 640 Z"
               fill="#354a68"
             />
             <path
@@ -196,21 +197,8 @@ export function LandingScene({
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
             <path
-              d="M0 310 L70 180 L140 260 L210 140 L290 250 L360 170 L430 260 L500 200 L560 280 L620 230 L680 300 L740 250 L800 310 L880 270 L960 300 L960 640 L0 640 Z"
+              d="M-80 310 L70 180 L140 260 L210 140 L290 250 L360 170 L430 260 L500 200 L560 280 L620 230 L680 300 L740 250 L800 310 L880 270 L960 300 L1040 305 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-mid)`}
-            />
-            {/* Small opaque ridge bite in front of the moon (lower-left of the disc only). */}
-            <path
-              d="M690 248 L725 208 L755 242 L748 268 L710 272 Z"
-              fill="#1e2d48"
-            />
-            <path
-              d="M710 220 L735 205 L748 228"
-              fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              opacity="0.35"
             />
             <path
               d="M620 235 L700 195 L760 245"
@@ -256,7 +244,7 @@ export function LandingScene({
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
             <path
-              d="M0 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 340 670 310 C730 280 790 330 860 370 C910 400 940 420 960 430 L960 640 L0 640 Z"
+              d="M-80 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 340 670 310 C730 280 790 330 860 370 C910 400 940 420 1040 435 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-valley)`}
             />
             {/* Far bank pines (bases north of the river / toward the mountains). */}
@@ -279,14 +267,14 @@ export function LandingScene({
             {/* Natural meander on the valley floor → saddle under the moon. */}
             <path
               className="parallax-river"
-              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 675 305 712 298"
+              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 680 300 725 286 C742 278 758 274 780 272"
               fill="none"
               stroke={`url(#${uid}-river)`}
               strokeWidth="18"
               strokeLinecap="round"
             />
             <path
-              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 675 305 712 298"
+              d="M-55 365 C45 350 110 392 195 372 C270 355 315 400 400 378 C475 360 535 395 595 348 C640 318 680 300 725 286 C742 278 758 274 780 272"
               fill="none"
               stroke="#c5d4e8"
               strokeWidth="7"
@@ -294,7 +282,7 @@ export function LandingScene({
               opacity="0.35"
             />
             <path
-              d="M-40 362 C55 348 125 385 200 370 C275 356 325 392 405 376 C470 362 530 388 590 350 C635 322 668 308 700 302"
+              d="M-40 362 C55 348 125 385 200 370 C275 356 325 392 405 376 C470 362 530 388 590 350 C635 322 675 302 720 288 C740 280 758 276 775 274"
               fill="none"
               stroke="#eef4fc"
               strokeWidth="2.2"
@@ -302,12 +290,26 @@ export function LandingScene({
               opacity="0.28"
             />
             <path
-              d="M640 318 C675 308 695 302 712 298"
+              d="M640 318 C675 305 710 292 740 282 C755 278 768 275 780 272"
               fill="none"
               stroke="#d8e4f4"
               strokeWidth="2"
               strokeLinecap="round"
               opacity="0.15"
+            />
+            {/* Near hill drawn after the river so the saddle tip is covered (no floating round end).
+                Soft western flank so the cover does not read as a hard cliff wall. */}
+            <path
+              d="M480 410 C540 340 620 275 720 258 C780 262 840 290 900 340 C960 390 1000 420 1040 435 L1040 510 L460 490 C470 450 480 420 480 410 Z"
+              fill="#3d516e"
+            />
+            <path
+              d="M640 290 C700 265 760 260 820 285"
+              fill="none"
+              stroke="#c9d6ef"
+              strokeWidth="3"
+              strokeLinecap="round"
+              opacity="0.28"
             />
             {/* Near-bank / mid pines (bases south of the river; may obscure water). */}
             <Pine x={25} y={400} h={34} />
@@ -327,6 +329,8 @@ export function LandingScene({
             <Pine x={605} y={370} h={22} />
             <Pine x={645} y={355} h={26} />
             <Pine x={680} y={340} h={18} />
+            <Pine x={720} y={330} h={20} />
+            <Pine x={760} y={345} h={24} />
             <Pine x={845} y={415} h={40} />
             <Pine x={885} y={428} h={32} />
             <Pine x={925} y={412} h={46} />
@@ -354,7 +358,7 @@ export function LandingScene({
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
             <path
-              d="M0 520 C80 470 160 500 260 485 C360 470 420 510 520 500 C600 492 660 520 740 535 C820 550 900 530 960 540 L960 640 L0 640 Z"
+              d="M-80 520 C80 470 160 500 260 485 C360 470 420 510 520 500 C600 492 660 520 740 535 C820 550 900 530 1040 545 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-ridge)`}
             />
             <path
