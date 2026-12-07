@@ -217,7 +217,7 @@ main { flex: 1; }
 .language-picker-trigger {
   appearance: none;
   min-width: 3rem;
-  min-height: 36px;
+  min-height: 40px;
   padding: 6px 26px 6px 10px;
   border-radius: 12px;
   border: 1px solid rgba(243, 238, 228, 0.22);
