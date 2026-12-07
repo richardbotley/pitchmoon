@@ -501,7 +501,8 @@ export function LandingScene({
             <Pine x={225} y={425} h={22} />
             <Pine x={265} y={412} h={38} shape="tall" />
             <Pine x={310} y={428} h={30} shape="bushy" />
-            <Pine x={350} y={405} h={44} />
+            {/* Two trees right of the fox balloon; base was on the ice at y=405. */}
+            <Pine x={350} y={442} h={44} />
             <Pine x={395} y={420} h={26} shape="tall" />
             <Pine x={440} y={410} h={36} shape="bushy" />
             <Pine x={485} y={425} h={24} />
