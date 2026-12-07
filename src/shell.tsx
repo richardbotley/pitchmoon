@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react"
+import { HireMeLink } from "./unwrapped-credit.tsx"
 
 export function Shell({
   children,
@@ -58,7 +59,9 @@ function AboutNote() {
       <p>A winter gift that turns an idea into a live site.</p>
       <p>Names and notes stay in Netlify Blobs for the gift link. An email is saved only for GitHub help. A gift card stays hidden until unwrap. Nothing is sold.</p>
       <p>All music and sounds made using ElevenLabs.</p>
-      <p className="about-credit">Made by Richard</p>
+      <p className="about-credit">
+        Made by Richard <HireMeLink />
+      </p>
     </div>
   )
 }

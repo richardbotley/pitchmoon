@@ -5,6 +5,7 @@ import { LandingScene, Snow } from "./landing-art.tsx"
 import { parsePackage } from "./server/package.ts"
 import { Shell } from "./shell.tsx"
 import type { GiftResponse } from "./types.ts"
+import { HireMeLink, UNWRAPPED_LINE, UnwrappedFooter } from "./unwrapped-credit.tsx"
 import "./styles.css"
 
 type Phase = "wrapped" | "opening" | "landed" | "open"
@@ -323,26 +324,19 @@ function Opened({
           Want to send a winter gift of your own?{" "}
           <a href="/">Make a Pitch Moon gift</a>
         </p>
+        <p className="send-along-hire">
+          <HireMeLink />
+        </p>
       </aside>
+      <UnwrappedFooter />
     </div>
   )
 }
 
 function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
-  const [spirits, setSpirits] = useState<number | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    void fetch("/api/spirits")
-      .then((response) => response.json())
-      .then((body: { count?: number }) => {
-        if (!cancelled && typeof body.count === "number") setSpirits(body.count)
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-    }
-  }, [])
   const building = gift.status === "building"
+  const ready = gift.status === "ready" || gift.status === "fallback"
+  const [open, setOpen] = useState(ready)
   const primitives = gift.buildPrimitives
   const duration =
     typeof gift.buildDurationMs === "number" && gift.buildDurationMs > 0
@@ -350,50 +344,51 @@ function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
         ? `${gift.buildDurationMs} ms`
         : `${(gift.buildDurationMs / 1000).toFixed(gift.buildDurationMs < 10_000 ? 1 : 0)} s`
       : null
-  const gateway = Boolean(primitives?.exampleCopy || gift.hero?.kind === "gateway")
+  const gateway = Boolean(primitives?.exampleCopy)
   return (
-    <details className="how-made">
-      <summary>How this was made</summary>
-      <p className="quiet">Netlify is the platform that hosts this gift. The pieces below are what built the page.</p>
-      {typeof spirits === "number" && spirits > 0 ? (
-        <p className="quiet">{spirits} spirit lights have ridden with gifts today. Netlify Server kept that count.</p>
-      ) : null}
+    <details
+      className="how-made"
+      open={open}
+      onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
+    >
+      <summary>Netlify Unwrapped card</summary>
+      <p className="quiet">This gift is an entry in Netlify Unwrapped 2026, Track 1. Here is what ran to make it.</p>
       {building ? (
         <p className="quiet">The background build is still running. This list fills in when the page is ready.</p>
       ) : (
-        <ul>
-          <li>
-            <strong>Netlify Server</strong>
-            <span>Saved the gift and kept the build alive after the create response.</span>
-          </li>
-          <li>
-            <strong>Agent Runner</strong>
-            <span>{primitives?.agentRunner ? "Wrote the page copy in the background." : "Not used for this gift."}</span>
-          </li>
-          <li>
-            <strong>AI Gateway</strong>
-            <span>
-              {gateway
-                ? `Used for ${[
-                    primitives?.exampleCopy ? "example copy" : null,
-                    gift.hero?.kind === "gateway" ? "the hero image" : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" and ")}.`
-                : "Not used for this gift."}
-            </span>
-          </li>
-          <li>
-            <strong>Blobs</strong>
-            <span>Stored the gift record{gift.hero ? " and image" : ""}.</span>
-          </li>
-          {duration ? (
+        <>
+          <ul>
             <li>
-              <strong>Build time</strong>
-              <span>{duration}</span>
+              <strong>Netlify Server</strong>
+              <span>Accepted the gift and kept building after the reply went out, using waitUntil.</span>
             </li>
-          ) : null}
-        </ul>
+            <li>
+              <strong>Agent Runner</strong>
+              <span>
+                {primitives?.agentRunner
+                  ? "Wrote the page copy in the background."
+                  : "Not used for this gift. The starter copy was used."}
+              </span>
+            </li>
+            {gateway ? (
+              <li>
+                <strong>AI Gateway</strong>
+                <span>Wrote example copy for the preview.</span>
+              </li>
+            ) : null}
+            <li>
+              <strong>Blobs</strong>
+              <span>Stored the gift record so this link keeps working.</span>
+            </li>
+            {duration ? (
+              <li>
+                <strong>Build time</strong>
+                <span>{duration}</span>
+              </li>
+            ) : null}
+          </ul>
+          <p className="quiet how-made-close">{UNWRAPPED_LINE}</p>
+        </>
       )}
     </details>
   )
