@@ -78,6 +78,9 @@ export function LandingScene({
   const uid = variant === "receive" ? "recv" : "send"
   const moonCx = variant === "receive" ? 200 : 760
   const mirror = variant === "receive"
+  // Shared by the river mask and the near-hill fill so the hard cut stays locked.
+  const nearHillPath =
+    "M520 460 C585 400 650 348 730 340 C800 345 850 372 900 400 C945 422 985 432 1040 438 L1040 520 L500 520 C510 490 520 470 520 460 Z"
   const climbing = flight === "rising"
   const flightClass =
     flight === "rising"
@@ -455,12 +458,25 @@ export function LandingScene({
             </linearGradient>
             <linearGradient id={`${uid}-river`} x1="0" y1="0" x2="1" y2="0.15">
               <stop offset="0%" stopColor="#6f86a8" stopOpacity="0.45" />
-              <stop offset="40%" stopColor="#a8bdd8" stopOpacity="0.7" />
-              <stop offset="75%" stopColor="#d0dceb" stopOpacity="0.55" />
-              <stop offset="100%" stopColor="#8fa4c2" stopOpacity="0.25" />
+              <stop offset="45%" stopColor="#a8bdd8" stopOpacity="0.72" />
+              <stop offset="100%" stopColor="#c5d4e8" stopOpacity="0.55" />
             </linearGradient>
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            {/* Mask lives in the same mirrored space as the hill so the cut stays aligned. */}
+            <defs>
+              <mask
+                id={`${uid}-river-cut`}
+                maskUnits="userSpaceOnUse"
+                x="-80"
+                y="0"
+                width="1120"
+                height="640"
+              >
+                <rect x="-80" y="0" width="1120" height="640" fill="#fff" />
+                <path d={nearHillPath} fill="#000" />
+              </mask>
+            </defs>
             <path
               d="M-80 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 355 670 345 C730 335 790 350 860 380 C910 400 940 420 1040 435 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-valley)`}
@@ -482,52 +498,51 @@ export function LandingScene({
             <Pine x={660} y={288} h={16} pale shape="bushy" />
             <Pine x={880} y={355} h={24} pale />
             <Pine x={920} y={365} h={30} pale shape="tall" />
-            {/* Valley-floor meander; stays low and ends under the near hill. */}
-            <path
-              className="parallax-river"
-              d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C600 376 620 372 640 370"
-              fill="none"
-              stroke={`url(#${uid}-river)`}
-              strokeWidth="18"
-              strokeLinecap="round"
-            />
-            <path
-              d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C600 376 620 372 640 370"
-              fill="none"
-              stroke="#c5d4e8"
-              strokeWidth="7"
-              strokeLinecap="round"
-              opacity="0.35"
-            />
-            <path
-              d="M-40 375 C55 360 125 395 200 382 C275 368 325 402 405 388 C470 374 525 396 570 386 C595 378 615 374 635 372"
-              fill="none"
-              stroke="#eef4fc"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              opacity="0.28"
-            />
-            <path
-              d="M200 382 C275 368 325 402 405 388 C470 374 525 396 570 386"
-              fill="none"
-              stroke="#c6a15b"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              opacity="0.15"
-            />
-            {/* Mid apron over the river tip so the ridge hides it into the mountains. */}
+            {/* Valley-floor meander; runs under the near hill and is masked to its edge. */}
+            <g mask={`url(#${uid}-river-cut)`}>
+              <path
+                className="parallax-river"
+                d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C620 378 680 376 740 375 C790 374 840 373 890 372"
+                fill="none"
+                stroke={`url(#${uid}-river)`}
+                strokeWidth="18"
+                strokeLinecap="round"
+              />
+              <path
+                d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C620 378 680 376 740 375 C790 374 840 373 890 372"
+                fill="none"
+                stroke="#c5d4e8"
+                strokeWidth="7"
+                strokeLinecap="round"
+                opacity="0.35"
+              />
+              <path
+                d="M-40 375 C55 360 125 395 200 382 C275 368 325 402 405 388 C470 374 525 396 570 386 C615 379 675 377 735 376 C780 375 835 374 885 373"
+                fill="none"
+                stroke="#eef4fc"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                opacity="0.28"
+              />
+              <path
+                d="M200 382 C275 368 325 402 405 388 C470 374 525 396 570 386 C615 379 670 377 720 376"
+                fill="none"
+                stroke="#c6a15b"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                opacity="0.15"
+              />
+            </g>
+            {/* Mid apron over the buried river tip so the ridge hides it into the mountains. */}
             <path
               d="M560 335 L620 295 L700 305 L780 298 L850 325 L880 350 L820 358 L720 355 L640 360 L580 350 Z"
               fill="#1f2f4a"
               opacity="0.95"
             />
-            {/* Near hill: lower, flatter ridge; covers the river tip. */}
+            {/* Near hill: lower, flatter ridge; paints over the masked river cut. */}
+            <path d={nearHillPath} fill="#2f425a" />
             <path
-              d="M560 445 C620 390 680 355 740 345 C800 350 850 372 900 400 C945 422 985 432 1040 438 L1040 520 L540 510 C550 480 560 455 560 445 Z"
-              fill="#2f425a"
-            />
-            <path
-              d="M700 355 C750 348 800 352 840 368"
+              d="M710 352 C755 346 800 350 840 368"
               fill="none"
               stroke="#e8f0ff"
               strokeWidth="2.4"
