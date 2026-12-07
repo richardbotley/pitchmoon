@@ -69,6 +69,7 @@ export function LandingScene({
   const releaseSound = useRef<HTMLAudioElement | null>(null)
   const moonSound = useRef<HTMLAudioElement | null>(null)
   const easeSound = useRef<HTMLAudioElement | null>(null)
+  const foxSound = useRef<HTMLAudioElement | null>(null)
   const released = useRef(false)
   const steerKeys = useRef({ left: false, right: false })
   const pointerSteer = useRef(0)
@@ -210,6 +211,7 @@ export function LandingScene({
     if (releaseSound.current) releaseSound.current.volume = volume
     if (moonSound.current) moonSound.current.volume = volume
     if (easeSound.current) easeSound.current.volume = volume
+    if (foxSound.current) foxSound.current.volume = volume
   }, [volume])
 
   function playCue(audio: HTMLAudioElement | null) {
@@ -341,6 +343,7 @@ export function LandingScene({
       <audio ref={releaseSound} src="/sounds/release.mp3" preload="none" />
       <audio ref={moonSound} src="/sounds/moon.mp3" preload="none" />
       <audio ref={easeSound} src="/sounds/ease.mp3" preload="none" />
+      <audio ref={foxSound} src="/sounds/young-magical-fox.mp3" preload="none" />
       <div className="scene-chase">
       <Layer index={0} setLayer={setLayer} z={1}>
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
@@ -643,7 +646,7 @@ export function LandingScene({
             {/* Camera-near pines rooted on the outcrop. */}
             <Pine x={42} y={595} h={155} shape="tall" />
             <Pine x={108} y={575} h={128} shape="bushy" />
-            {!mirror ? <FoxSilhouette /> : null}
+            {!mirror ? <FoxSilhouette onClick={() => playCue(foxSound.current)} /> : null}
           </g>
         </svg>
       </Layer>
@@ -987,12 +990,13 @@ export function Snow() {
   )
 }
 
-function FoxSilhouette() {
+function FoxSilhouette({ onClick }: { onClick?: () => void }) {
   // Upright alert fox facing away / slightly right (toward river / moon on send),
   // holding a berry balloon on a short gold string. Click to wag the tail.
   const [wagging, setWagging] = useState(false)
 
   const wag = () => {
+    onClick?.()
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     setWagging(false)
     requestAnimationFrame(() => {
