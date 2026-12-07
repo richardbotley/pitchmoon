@@ -5,7 +5,7 @@ export const en = {
   about: "About",
   "about.lede": "A winter gift that turns an idea into a live site.",
   "about.privacy":
-    "Names and notes stay in Netlify Blobs for the gift link. An email is saved only for GitHub help. A gift card stays hidden until unwrap. Nothing is sold.",
+    "A gift card and website stay hidden until unwrap. An email is saved only for GitHub signup help. Nothing is sold.",
   "about.music": "All music and sounds made using ElevenLabs.",
   "about.madeBy": "Made by Richard",
   "hire.me": "Hire me",
@@ -201,7 +201,7 @@ const ptBR = {
   about: "Sobre",
   "about.lede": "Um presente de inverno que transforma uma ideia em um site no ar.",
   "about.privacy":
-    "Nomes e notas ficam no Netlify Blobs para o link do presente. Um e-mail é salvo só para ajuda com o GitHub. Um cartão-presente fica oculto até desembrulhar. Nada é vendido.",
+    "Um cartão-presente e o site ficam ocultos até desembrulhar. Um e-mail é salvo só para ajuda com o cadastro no GitHub. Nada é vendido.",
   "about.music": "Toda a música e os sons foram feitos com ElevenLabs.",
   "about.madeBy": "Feito por Richard",
   "hire.me": "Contrate-me",
@@ -404,7 +404,7 @@ const es = {
   about: "Acerca de",
   "about.lede": "Un regalo de invierno que convierte una idea en un sitio en vivo.",
   "about.privacy":
-    "Los nombres y las notas se guardan en Netlify Blobs para el enlace del regalo. Un correo se guarda solo para ayuda con GitHub. Una tarjeta regalo permanece oculta hasta desenvolver. No se vende nada.",
+    "Una tarjeta regalo y el sitio permanecen ocultos hasta desenvolver. Un correo se guarda solo para ayuda con el registro en GitHub. No se vende nada.",
   "about.music": "Toda la música y los sonidos se hicieron con ElevenLabs.",
   "about.madeBy": "Hecho por Richard",
   "hire.me": "Contrátame",
@@ -608,7 +608,7 @@ const de = {
   about: "Über",
   "about.lede": "Ein Wintergeschenk, das eine Idee in eine live geschaltete Website verwandelt.",
   "about.privacy":
-    "Namen und Notizen bleiben in Netlify Blobs für den Geschenklink. Eine E-Mail wird nur für GitHub-Hilfe gespeichert. Eine Geschenkkarte bleibt bis zum Auspacken verborgen. Es wird nichts verkauft.",
+    "Eine Geschenkkarte und die Website bleiben bis zum Auspacken verborgen. Eine E-Mail wird nur für Hilfe bei der GitHub-Anmeldung gespeichert. Es wird nichts verkauft.",
   "about.music": "Alle Musik und Klänge wurden mit ElevenLabs erstellt.",
   "about.madeBy": "Gemacht von Richard",
   "hire.me": "Mich beauftragen",

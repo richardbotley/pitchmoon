@@ -72,12 +72,19 @@ export function LandingScene({
   const pointerSteer = useRef(0)
   const pointerOrigin = useRef<number | null>(null)
   const [drift, setDrift] = useState(0)
-  const [steering, setSteering] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
   const [phone, setPhone] = useState(false)
   const uid = variant === "receive" ? "recv" : "send"
   const moonCx = variant === "receive" ? 200 : 760
   const mirror = variant === "receive"
+  // Shared by the river mask and the near-hill fill so the hard cut stays locked.
+  const nearHillPath =
+    "M520 460 C585 400 650 348 730 340 C800 345 850 372 900 400 C945 422 985 432 1040 438 L1040 520 L500 520 C510 490 520 470 520 460 Z"
+  // Frozen ribbon ends under the near-hill body (not past the right flank).
+  const riverRibbon =
+    "M-55 368 C45 352 110 392 195 374 C270 358 315 400 400 380 C475 362 530 390 575 378 C610 382 640 388 680 392 L700 396 L700 412 C660 408 620 402 575 398 C530 412 475 384 400 402 C315 422 270 380 195 396 C110 414 45 374 -55 388 Z"
+  const riverCenter =
+    "M-50 378 C50 362 115 400 198 384 C272 370 318 408 402 392 C476 376 532 398 575 388 C612 390 645 394 685 400"
   const climbing = flight === "rising"
   const flightClass =
     flight === "rising"
@@ -207,7 +214,6 @@ export function LandingScene({
     if (flight === "idle") {
       released.current = false
       setDrift(0)
-      setSteering(false)
       steerKeys.current = { left: false, right: false }
       pointerSteer.current = 0
       pointerOrigin.current = null
@@ -217,8 +223,9 @@ export function LandingScene({
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
-    root.style.setProperty("--gift-climb-duration", climbing && steering ? "38s" : "32s")
-  }, [climbing, steering])
+    // Fixed length so steering never restarts the one-shot climb.
+    root.style.setProperty("--gift-climb-duration", "90s")
+  }, [climbing])
 
   useEffect(() => {
     if (!climbing || reduceMotion) return
@@ -243,7 +250,6 @@ export function LandingScene({
       const keyPush = (steerKeys.current.right ? 1 : 0) - (steerKeys.current.left ? 1 : 0)
       const push = keyPush !== 0 ? keyPush * 2.4 : pointerSteer.current
       const active = Math.abs(push) > 0.05
-      setSteering(active)
       setDrift((value) => {
         if (active) return Math.max(-85, Math.min(85, value + push))
         if (Math.abs(value) < 0.4) return 0
@@ -453,88 +459,90 @@ export function LandingScene({
               <stop offset="0%" stopColor="#324560" />
               <stop offset="100%" stopColor="#7a91b0" />
             </linearGradient>
-            <linearGradient id={`${uid}-river`} x1="0" y1="0" x2="1" y2="0.15">
-              <stop offset="0%" stopColor="#6f86a8" stopOpacity="0.45" />
-              <stop offset="40%" stopColor="#a8bdd8" stopOpacity="0.7" />
-              <stop offset="75%" stopColor="#d0dceb" stopOpacity="0.55" />
-              <stop offset="100%" stopColor="#8fa4c2" stopOpacity="0.25" />
-            </linearGradient>
           </defs>
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
+            {/* Mask lives in the same mirrored space as the hill so the cut stays aligned. */}
+            <defs>
+              <mask
+                id={`${uid}-river-cut`}
+                maskUnits="userSpaceOnUse"
+                x="-80"
+                y="0"
+                width="1120"
+                height="640"
+              >
+                <rect x="-80" y="0" width="1120" height="640" fill="#fff" />
+                <path d={nearHillPath} fill="#000" />
+              </mask>
+            </defs>
             <path
               d="M-80 420 C90 370 170 400 250 385 C340 368 410 410 490 390 C560 372 610 355 670 345 C730 335 790 350 860 380 C910 400 940 420 1040 435 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-valley)`}
             />
-            {/* Far bank pines (bases north of the river / toward the mountains). */}
-            <Pine x={30} y={332} h={20} pale shape="bushy" />
-            <Pine x={70} y={340} h={28} pale shape="tall" />
-            <Pine x={115} y={328} h={24} pale />
-            <Pine x={160} y={345} h={32} pale shape="bushy" />
-            <Pine x={210} y={335} h={22} pale shape="tall" />
-            <Pine x={255} y={348} h={30} pale />
-            <Pine x={305} y={338} h={26} pale shape="bushy" />
-            <Pine x={355} y={350} h={20} pale />
-            <Pine x={410} y={342} h={28} pale shape="tall" />
-            <Pine x={460} y={330} h={22} pale />
-            <Pine x={515} y={318} h={26} pale shape="bushy" />
-            <Pine x={565} y={308} h={18} pale shape="tall" />
-            <Pine x={615} y={298} h={22} pale />
-            <Pine x={660} y={288} h={16} pale shape="bushy" />
-            <Pine x={880} y={355} h={24} pale />
-            <Pine x={920} y={365} h={30} pale shape="tall" />
-            {/* Valley-floor meander; stays low and ends under the near hill. */}
-            <path
-              className="parallax-river"
-              d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C600 376 620 372 640 370"
-              fill="none"
-              stroke={`url(#${uid}-river)`}
-              strokeWidth="18"
-              strokeLinecap="round"
-            />
-            <path
-              d="M-55 378 C45 362 110 402 195 384 C270 368 315 410 400 390 C475 372 530 400 575 385 C600 376 620 372 640 370"
-              fill="none"
-              stroke="#c5d4e8"
-              strokeWidth="7"
-              strokeLinecap="round"
-              opacity="0.35"
-            />
-            <path
-              d="M-40 375 C55 360 125 395 200 382 C275 368 325 402 405 388 C470 374 525 396 570 386 C595 378 615 374 635 372"
-              fill="none"
-              stroke="#eef4fc"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              opacity="0.28"
-            />
-            <path
-              d="M200 382 C275 368 325 402 405 388 C470 374 525 396 570 386"
-              fill="none"
-              stroke="#c6a15b"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              opacity="0.15"
-            />
-            {/* Mid apron over the river tip so the ridge hides it into the mountains. */}
+            {/* Far bank pines (bases north of the river / toward the mountains). ~45% smaller for depth. */}
+            <Pine x={30} y={332} h={11} pale shape="bushy" />
+            <Pine x={70} y={340} h={15} pale shape="tall" />
+            <Pine x={115} y={328} h={13} pale />
+            <Pine x={160} y={345} h={18} pale shape="bushy" />
+            <Pine x={210} y={335} h={12} pale shape="tall" />
+            <Pine x={255} y={348} h={16} pale />
+            <Pine x={305} y={338} h={14} pale shape="bushy" />
+            <Pine x={355} y={350} h={11} pale />
+            <Pine x={410} y={342} h={15} pale shape="tall" />
+            <Pine x={460} y={330} h={12} pale />
+            <Pine x={515} y={318} h={14} pale shape="bushy" />
+            <Pine x={565} y={308} h={10} pale shape="tall" />
+            <Pine x={615} y={298} h={12} pale />
+            <Pine x={660} y={288} h={9} pale shape="bushy" />
+            <Pine x={880} y={355} h={13} pale />
+            <Pine x={920} y={365} h={16} pale shape="tall" />
+            {/* Frozen ice ribbon; masked so the near hill hard-cuts the tip under the hill body. */}
+            <g mask={`url(#${uid}-river-cut)`} className="parallax-river">
+              <path d={riverRibbon} fill="#7a94b4" />
+              <path
+                d="M-50 372 C48 356 112 396 196 378 C272 362 316 402 401 384 C476 366 532 394 575 382 C612 386 645 392 685 398 L695 400 L695 408 C655 404 618 398 575 394 C530 408 475 378 400 396 C315 416 270 374 195 390 C110 408 45 368 -50 384 Z"
+                fill="#a8bdd8"
+              />
+              <path
+                d="M-45 376 C52 360 116 398 198 382 C274 368 320 406 402 390 C478 374 534 396 575 386 C610 388 642 392 678 398 L688 400 L688 404 C650 400 615 396 575 392 C530 404 476 380 400 394 C316 412 272 372 196 388 C112 404 48 364 -45 380 Z"
+                fill="#c5d4e8"
+              />
+              <path
+                d={riverCenter}
+                fill="none"
+                stroke="#e8f0fc"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                opacity="0.7"
+              />
+              {/* Thin ice cracks in the channel */}
+              <path
+                d="M120 386 L145 378 M280 392 L305 384 M430 388 L455 380 M560 386 L580 392"
+                fill="none"
+                stroke="#6f86a8"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                opacity="0.35"
+              />
+            </g>
+            {/* Mid apron over the buried river tip so the ridge hides it into the mountains. */}
             <path
               d="M560 335 L620 295 L700 305 L780 298 L850 325 L880 350 L820 358 L720 355 L640 360 L580 350 Z"
               fill="#1f2f4a"
               opacity="0.95"
             />
-            {/* Near hill: lower, flatter ridge; covers the river tip. */}
+            {/* Near hill: paints over the masked river cut. */}
+            <path d={nearHillPath} fill="#2f425a" />
+            {/* Single subtle crest stroke; no snow ovals. */}
             <path
-              d="M560 445 C620 390 680 355 740 345 C800 350 850 372 900 400 C945 422 985 432 1040 438 L1040 520 L540 510 C550 480 560 455 560 445 Z"
-              fill="#2f425a"
-            />
-            <path
-              d="M700 355 C750 348 800 352 840 368"
+              d="M640 352 C690 338 740 342 790 358 C820 370 850 388 880 410"
               fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="2.4"
+              stroke="#d5e2f4"
+              strokeWidth="3"
               strokeLinecap="round"
-              opacity="0.22"
+              opacity="0.28"
             />
-            {/* Near-bank / mid pines (bases south of the river; may obscure water). */}
+            {/* Near-bank pines clear of water. */}
             <Pine x={25} y={400} h={34} shape="tall" />
             <Pine x={55} y={418} h={26} shape="bushy" />
             <Pine x={95} y={405} h={42} />
@@ -547,20 +555,22 @@ export function LandingScene({
             <Pine x={395} y={420} h={26} shape="tall" />
             <Pine x={440} y={410} h={36} shape="bushy" />
             <Pine x={485} y={425} h={24} />
-            <Pine x={525} y={400} h={32} shape="tall" />
-            <Pine x={565} y={385} h={28} />
-            <Pine x={605} y={370} h={22} shape="bushy" />
-            <Pine x={645} y={355} h={26} shape="tall" />
-            <Pine x={680} y={340} h={18} />
-            <Pine x={720} y={330} h={20} shape="bushy" />
-            <Pine x={760} y={345} h={24} />
-            <Pine x={845} y={415} h={40} shape="tall" />
-            <Pine x={885} y={428} h={32} shape="bushy" />
-            <Pine x={925} y={412} h={46} />
+            <Pine x={525} y={408} h={32} shape="tall" />
+            <Pine x={555} y={418} h={22} shape="bushy" />
             <Pine x={80} y={435} h={16} shape="bushy" />
             <Pine x={250} y={438} h={18} />
             <Pine x={420} y={432} h={15} shape="tall" />
-            <Pine x={560} y={408} h={16} shape="bushy" />
+            {/* Near-hill flanks only: low on left approach and right base; open middle clear. */}
+            <Pine x={575} y={400} h={28} shape="tall" />
+            <Pine x={600} y={412} h={22} shape="bushy" />
+            <Pine x={625} y={405} h={30} />
+            <Pine x={645} y={418} h={18} shape="bushy" />
+            <Pine x={830} y={420} h={26} shape="tall" />
+            <Pine x={855} y={428} h={32} shape="bushy" />
+            <Pine x={880} y={435} h={24} />
+            <Pine x={905} y={430} h={34} shape="tall" />
+            <Pine x={925} y={440} h={22} shape="bushy" />
+            <Pine x={945} y={445} h={28} />
           </g>
         </svg>
       </Layer>
@@ -650,24 +660,29 @@ export function LandingScene({
       <Layer index={6} setLayer={setLayer} z={7} className="is-framing">
         <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice} aria-hidden="true">
           <g transform={mirror ? "translate(960 0) scale(-1 1)" : undefined}>
-            {/* Clear near pine: trunk + stacked branch tiers (repoussoir). */}
-            <rect x="8" y="40" width="28" height="620" fill="#0a101c" />
-            <rect x="14" y="80" width="14" height="560" fill="#121c30" />
-            <path d="M22 20 L78 95 L55 95 L95 155 L60 155 L110 220 L58 220 L100 290 L52 290 L22 200 Z" fill="#0c1422" />
-            <path d="M22 160 L70 230 L50 230 L88 295 L48 295 L22 250 Z" fill="#101828" />
-            <path d="M22 250 L85 330 L58 330 L105 400 L55 400 L22 345 Z" fill="#0c1422" />
-            <path d="M22 340 L75 415 L52 415 L92 475 L48 475 L22 420 Z" fill="#101828" />
-            <path d="M22 450 L68 515 L50 515 L82 565 L46 565 L22 520 Z" fill="#0c1422" />
-            {/* Needle ticks on outer branch tips */}
-            <path
-              d="M95 155 L112 148 M95 155 L110 162 M110 220 L128 212 M110 220 L126 228 M105 400 L122 392 M105 400 L120 408"
-              fill="none"
-              stroke="#1a2740"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <path d="M18 55 L42 78 L30 78 Z" fill="#151f32" />
-            <path d="M16 120 L48 148 L28 148 Z" fill="#151f32" />
+            {/* Clear near pine: trunk + stacked branch tiers (repoussoir), shifted in-frame. */}
+            <g transform="translate(48 0)">
+              <rect x="8" y="40" width="28" height="620" fill="#0a101c" />
+              <rect x="14" y="80" width="14" height="560" fill="#121c30" />
+              <path d="M22 20 L78 95 L55 95 L95 155 L60 155 L110 220 L58 220 L100 290 L52 290 L22 200 Z" fill="#0c1422" />
+              <path d="M22 160 L70 230 L50 230 L88 295 L48 295 L22 250 Z" fill="#101828" />
+              <path d="M22 250 L85 330 L58 330 L105 400 L55 400 L22 345 Z" fill="#0c1422" />
+              <path d="M22 340 L75 415 L52 415 L92 475 L48 475 L22 420 Z" fill="#101828" />
+              <path d="M22 450 L68 515 L50 515 L82 565 L46 565 L22 520 Z" fill="#0c1422" />
+              {/* Extra outer tiers so more branch mass reads inside the frame. */}
+              <path d="M58 220 L125 275 L95 275 L140 335 L90 335 L58 290 Z" fill="#0c1422" />
+              <path d="M55 400 L130 455 L98 455 L148 515 L92 515 L55 470 Z" fill="#101828" />
+              {/* Needle ticks on outer branch tips */}
+              <path
+                d="M95 155 L112 148 M95 155 L110 162 M110 220 L128 212 M110 220 L126 228 M125 275 L142 268 M125 275 L140 282 M105 400 L122 392 M105 400 L120 408 M140 335 L158 328 M140 335 L156 342 M148 515 L166 508 M148 515 L164 522"
+                fill="none"
+                stroke="#1a2740"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+              <path d="M18 55 L42 78 L30 78 Z" fill="#151f32" />
+              <path d="M16 120 L48 148 L28 148 Z" fill="#151f32" />
+            </g>
           </g>
         </svg>
       </Layer>

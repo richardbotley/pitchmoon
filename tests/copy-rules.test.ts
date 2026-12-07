@@ -70,10 +70,6 @@ describe("copy rules", () => {
         "",
       )
       text = text.replaceAll(
-        "Names and notes stay in Netlify Blobs for the gift link. An email is saved only for GitHub help. A gift card stays hidden until unwrap. Nothing is sold.",
-        "",
-      )
-      text = text.replaceAll(
         "Netlify is the platform that hosts this gift. The pieces below are what built the page.",
         "",
       )
