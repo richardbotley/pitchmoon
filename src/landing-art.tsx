@@ -379,31 +379,11 @@ export function LandingScene({
               d="M-80 250 L80 120 L150 200 L230 90 L310 180 L390 110 L470 200 L550 150 L640 245 L720 255 L820 250 L900 235 L960 240 L1040 245 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-far)`}
             />
-            {/* Snow caps seated on real crest highs: ~230/90, ~390/110, ~80/120 */}
-            <path
-              d="M200 108 L230 90 L262 112"
-              fill="none"
-              stroke="#c9d6ef"
-              strokeWidth="3"
-              strokeLinecap="round"
-              opacity="0.32"
-            />
-            <path
-              d="M360 128 L390 110 L418 130"
-              fill="none"
-              stroke="#c9d6ef"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              opacity="0.26"
-            />
-            <path
-              d="M58 136 L80 120 L104 138"
-              fill="none"
-              stroke="#c9d6ef"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              opacity="0.22"
-            />
+            {/* Filled snow wedges on highest tips only: ~230/90, ~390/110, ~80/120 */}
+            <path d="M210 118 L230 90 L255 118 Z" fill="#d4e0f5" opacity="0.42" />
+            <path d="M218 110 L230 90 L242 110 Z" fill="#e8f0ff" opacity="0.35" />
+            <path d="M360 136 L390 110 L413 136 Z" fill="#c9d6ef" opacity="0.38" />
+            <path d="M53 142 L80 120 L99 142 Z" fill="#c9d6ef" opacity="0.32" />
           </g>
         </svg>
       </Layer>
@@ -423,31 +403,10 @@ export function LandingScene({
               d="M-80 325 L70 210 L150 248 L210 178 L300 238 L360 205 L440 248 L520 228 L590 262 L660 248 L740 288 L820 270 L900 300 L960 308 L1040 312 L1040 640 L-80 640 Z"
               fill={`url(#${uid}-mid)`}
             />
-            {/* Caps on mid crests: ~210/178, ~360/205, ~660/248 */}
-            <path
-              d="M180 194 L210 178 L242 198"
-              fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              opacity="0.4"
-            />
-            <path
-              d="M334 220 L360 205 L388 224"
-              fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="3"
-              strokeLinecap="round"
-              opacity="0.32"
-            />
-            <path
-              d="M632 262 L660 248 L688 266"
-              fill="none"
-              stroke="#e8f0ff"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              opacity="0.28"
-            />
+            {/* Filled snow wedges on mid crests: ~210/178, ~360/205, ~660/248 */}
+            <path d="M186 206 L210 178 L252 206 Z" fill="#e8f0ff" opacity="0.48" />
+            <path d="M316 229 L360 205 L405 229 Z" fill="#dfe8f6" opacity="0.4" />
+            <path d="M640 252 L660 248 L678 257 Z" fill="#dfe8f6" opacity="0.36" />
           </g>
         </svg>
       </Layer>
@@ -972,15 +931,16 @@ function FoxSilhouette() {
   return (
     <g className="parallax-fox" transform="translate(188 432)">
       <ellipse cx="42" cy="78" rx="28" ry="10" fill="#dfe8f6" opacity="0.5" />
-      {/* Berry balloon above/ahead of the fox (toward river / moon). */}
-      <circle cx="68" cy="8" r="11" fill="#8d3a45" />
-      <circle cx="63.5" cy="4.5" r="3.2" fill="#f6f1e7" opacity="0.4" />
+      {/* Berry balloon above/ahead of the fox (toward river / moon); ~3.5x prior size. */}
+      <circle cx="68" cy="-24" r="38" fill="#8d3a45" />
+      <circle cx="54" cy="-36" r="11" fill="#f6f1e7" opacity="0.38" />
       <path
-        d="M68 19 C66 28 60 40 54 52"
+        d="M68 14 C66 26 60 40 54 52"
         fill="none"
         stroke="#c6a15b"
-        strokeWidth="1.5"
+        strokeWidth="0.8"
         strokeLinecap="round"
+        opacity="0.3"
       />
       <path
         d="M28 72 C18 58 16 40 24 28 C28 22 34 20 40 24 C46 18 54 18 58 26 C66 30 70 42 66 56 C62 68 52 76 40 78 C34 78 30 76 28 72 Z"
