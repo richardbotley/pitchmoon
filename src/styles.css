@@ -626,8 +626,19 @@ main { flex: 1; }
   transform: translate(0, 0) scale(0.92);
 }
 
+.landing-flight-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.landing-flight-layer .sky-hit {
+  pointer-events: auto;
+}
+
 .landing-flight.is-rising {
-  animation: gift-climb 32s ease-in-out infinite;
+  animation: gift-climb var(--gift-climb-duration, 32s) ease-in-out infinite;
 }
 
 .landing-flight.is-descending {
