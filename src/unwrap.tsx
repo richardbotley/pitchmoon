@@ -12,6 +12,11 @@ import "./styles.css"
 
 type Phase = "wrapped" | "opening" | "landed" | "open"
 
+// Same breakpoint as the portrait moon crop. The fall happens inside that crop, so it never reads.
+function narrowReceive(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
+}
+
 function giftIdFromPath(): string {
   const parts = window.location.pathname.split("/").filter(Boolean)
   return parts[0] === "g" ? (parts[1] ?? "") : ""
@@ -23,6 +28,8 @@ function UnwrapPage() {
   const [gift, setGift] = useState<GiftResponse | null>(null)
   const [error, setError] = useState("")
   const [phase, setPhase] = useState<Phase>("wrapped")
+  // Checked once, when the receive sequence starts. Desktop stays on the moon-to-ground fall.
+  const [skipDescent] = useState(() => narrowReceive())
   const [claimNote, setClaimNote] = useState("")
   const [balloonPopped, setBalloonPopped] = useState(false)
   const unwrapSound = useRef<HTMLAudioElement | null>(null)
@@ -101,7 +108,7 @@ function UnwrapPage() {
     if (phase !== "wrapped") return
     play(unwrapSound.current)
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduce) {
+    if (reduce || skipDescent) {
       setPhase("landed")
       return
     }
@@ -150,8 +157,15 @@ function UnwrapPage() {
 
   const pack = gift ? parsePackage(gift.gift.packageChoice, 1) : null
   // Settled at the moon; opening falls toward the fox; landed holds the final pose.
+  // On a phone the fall is cropped off the moon, so the parcel is already in that pose.
   const flight =
-    phase === "opening" ? "descending" : phase === "landed" ? "landed" : pack ? "settled" : "idle"
+    phase === "opening"
+      ? "descending"
+      : phase === "landed" || (skipDescent && phase === "wrapped" && pack)
+        ? "landed"
+        : pack
+          ? "settled"
+          : "idle"
 
   return (
     <Shell wide create>

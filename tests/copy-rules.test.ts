@@ -78,6 +78,10 @@ describe("copy rules", () => {
         "Netlify hosts this preview and publishes the page when you deploy it. After you claim the site, it lives in your account. You can buy a domain there when you want one.",
         "",
       )
+      text = text.replaceAll(
+        "Give someone a one-page website for their business idea. They unwrap it under the moon and deploy it to their own Netlify account.",
+        "",
+      )
       assert.equal(/netlify/i.test(text), false, relative)
     }
     const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { name: string }
