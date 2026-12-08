@@ -1206,6 +1206,50 @@ main { flex: 1; }
   line-height: 1.4;
 }
 
+.create-card .brief-steps {
+  margin: 10px 0 2px;
+  padding: 10px 0 8px;
+  border-top: 1px solid rgba(28, 36, 31, 0.12);
+  border-bottom: 1px solid rgba(28, 36, 31, 0.12);
+}
+
+.create-card .brief-steps-title {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.create-card .brief-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  counter-reset: brief-step;
+}
+
+.create-card .brief-steps li {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--muted);
+  counter-increment: brief-step;
+}
+
+.create-card .brief-steps li::before {
+  content: counter(brief-step);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--berry);
+}
+
 .create-card .quiet { margin: 0 0 4px; font-size: 0.95rem; }
 .create-card .eyebrow { margin: 0 0 6px; }
 .create-card form { gap: 10px; margin-top: 10px; min-width: 0; max-width: 100%; }
@@ -2221,8 +2265,15 @@ a.inline { color: var(--berry-deep); }
 .how-made { order: 3; }
 .opened-site { order: 2; }
 .gift-tag { order: 1; }
-.send-along {
+.opened-share {
   order: 4;
+  grid-column: 1 / -1;
+  width: min(36rem, 100%);
+  margin-left: auto;
+  margin-right: auto;
+}
+.send-along {
+  order: 5;
   grid-column: 1 / -1;
   width: min(36rem, 100%);
   margin-left: auto;
@@ -2248,9 +2299,12 @@ a.inline { color: var(--berry-deep); }
   .how-made {
     grid-column: 3;
     grid-row: 1;
-    position: sticky;
-    top: 28px;
     align-self: start;
+  }
+
+  .opened-share,
+  .send-along {
+    grid-column: 1 / -1;
   }
 }
 
