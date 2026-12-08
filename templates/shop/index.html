@@ -173,6 +173,19 @@
         border-bottom: 1px solid var(--line);
       }
       .goods article:has(h2:empty) { display: none; }
+      .item-media {
+        margin: 0 0 14px;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        background: rgba(107, 58, 31, 0.08);
+      }
+      .item-media[data-src=""] { display: none; }
+      .item-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
       h2 {
         font-family: Fraunces, Georgia, serif;
         font-size: clamp(1.45rem, 3vw, 1.85rem);
@@ -263,9 +276,18 @@
         <p class="summary">{{summary}}</p>
       </div>
       <section class="goods" id="goods">
-        <article class="reveal"><h2>{{highlight1}}</h2><p>{{body1}}</p></article>
-        <article class="reveal"><h2>{{highlight2}}</h2><p>{{body2}}</p></article>
-        <article class="reveal"><h2>{{highlight3}}</h2><p>{{body3}}</p></article>
+        <article class="reveal">
+          <figure class="item-media" data-src="{{itemImage1}}"><img src="{{itemImage1}}" alt="" loading="lazy" /></figure>
+          <h2>{{highlight1}}</h2><p>{{body1}}</p>
+        </article>
+        <article class="reveal">
+          <figure class="item-media" data-src="{{itemImage2}}"><img src="{{itemImage2}}" alt="" loading="lazy" /></figure>
+          <h2>{{highlight2}}</h2><p>{{body2}}</p>
+        </article>
+        <article class="reveal">
+          <figure class="item-media" data-src="{{itemImage3}}"><img src="{{itemImage3}}" alt="" loading="lazy" /></figure>
+          <h2>{{highlight3}}</h2><p>{{body3}}</p>
+        </article>
       </section>
       <section class="contact reveal" id="contact">
         <div class="contact-inner">

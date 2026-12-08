@@ -176,6 +176,35 @@ describe("create, read, claim", () => {
     assert.equal(created.body.gift.deployUrl, null)
   })
 
+  it("puts three Unsplash item photos into the shop preview", async () => {
+    saveEnv()
+    delete process.env.AGENT_RUNNERS_ENABLED
+    const store = memoryStore()
+    const giftOptions: GiftOptions = {
+      ...options(),
+      loadItemImages: async () => [
+        { url: "https://images.unsplash.com/photo-a?w=400", credit: "A", creditHref: "https://unsplash.com" },
+        { url: "https://images.unsplash.com/photo-b?w=400", credit: "B", creditHref: "https://unsplash.com" },
+        { url: "https://images.unsplash.com/photo-c?w=400", credit: "C", creditHref: "https://unsplash.com" },
+      ],
+    }
+    const created = await createAndBuild(
+      store,
+      createPersonaliser(),
+      { recipientName: "Ava", businessIdea: idea, note, template: "shop" },
+      giftOptions,
+    )
+    assert.equal(created.ok, true)
+    if (!created.ok) return
+    const saved = await store.get(created.body.gift.id)
+    assert.equal(saved?.itemImages?.length, 3)
+    assert.match(saved?.previewHtml ?? "", /photo-a\?w=400/)
+    assert.match(saved?.previewHtml ?? "", /photo-b\?w=400/)
+    assert.match(saved?.previewHtml ?? "", /photo-c\?w=400/)
+    assert.match(saved?.previewHtml ?? "", /class="item-media"/)
+    assert.match(created.body.gift.deployUrl ?? "", /ITEM_IMAGE_1=/)
+  })
+
   it("saves a fallback with name ideas and the untouched starter", async () => {
     const store = memoryStore()
     const personaliser: Personaliser = {

@@ -9,8 +9,15 @@ export type HeroImage = {
   creditHref: string
 }
 
+export type ItemImage = {
+  url: string
+  credit: string
+  creditHref: string
+}
+
 type Photo = {
-  urls?: { regular?: string }
+  id?: string
+  urls?: { regular?: string; small?: string }
   links?: { html?: string; download_location?: string }
   user?: { name?: string; links?: { html?: string } }
   alt_description?: string | null
@@ -31,7 +38,7 @@ export async function resolveHero(
   const key = readEnv("UNSPLASH_ACCESS_KEY")
   if (!key) return null
   const query = photoQuery(input.idea, input.answers)
-  const cacheKey = query.toLowerCase()
+  const cacheKey = `hero:${query.toLowerCase()}`
   const cached = tools.searchCache?.get(cacheKey)
   if (cached) {
     try {
@@ -40,22 +47,51 @@ export async function resolveHero(
       tools.searchCache?.delete(cacheKey)
     }
   }
-  const photo = await searchUnsplash(query, key, tools.fetch)
+  const photos = await searchUnsplash(query, key, tools.fetch, 5)
+  const photo = pickNonPortrait(photos) ?? photos[0]
   if (!photo?.urls?.regular) return null
-  const name = photo.user?.name?.trim() || "a photographer"
-  const href = withReferral(photo.user?.links?.html || photo.links?.html || "https://unsplash.com")
-  const hero: HeroImage = {
-    kind: "unsplash",
-    url: photo.urls.regular,
-    credit: `Photo by ${name} on Unsplash`,
-    creditHref: href,
-  }
+  const hero = toHero(photo)
   tools.searchCache?.set(cacheKey, JSON.stringify(hero))
-  const download = photo.links?.download_location
-  if (download) {
-    void tools.fetch(download, { headers: { authorization: `Client-ID ${key}` } }).catch(() => undefined)
-  }
+  trackDownload(photo, key, tools.fetch)
   return hero
+}
+
+/** Three Unsplash stills for goods/work cards. One search only. No AI. */
+export async function resolveItemImages(
+  input: { idea: string; answers: string[]; highlights: string[] },
+  tools: { fetch: typeof fetch; searchCache?: Map<string, string> },
+): Promise<ItemImage[]> {
+  const key = readEnv("UNSPLASH_ACCESS_KEY")
+  if (!key) return []
+  const query = itemPhotoQuery(input.idea, input.answers, input.highlights)
+  const cacheKey = `items:${query.toLowerCase()}`
+  const cached = tools.searchCache?.get(cacheKey)
+  if (cached) {
+    try {
+      const parsed = JSON.parse(cached) as ItemImage[]
+      if (Array.isArray(parsed)) return parsed.slice(0, 3)
+    } catch {
+      tools.searchCache?.delete(cacheKey)
+    }
+  }
+  const photos = await searchUnsplash(query, key, tools.fetch, 12)
+  const picked: Photo[] = []
+  for (const photo of photos) {
+    if (picked.length >= 3) break
+    if (/portrait|face|person|people|man|woman/i.test(photo.alt_description || "")) continue
+    if (picked.some((existing) => existing.id && existing.id === photo.id)) continue
+    if (!photo.urls?.small && !photo.urls?.regular) continue
+    picked.push(photo)
+  }
+  while (picked.length < 3) {
+    const next = photos.find((photo) => !picked.includes(photo) && (photo.urls?.small || photo.urls?.regular))
+    if (!next) break
+    picked.push(next)
+  }
+  const items = picked.slice(0, 3).map((photo) => toItem(photo))
+  tools.searchCache?.set(cacheKey, JSON.stringify(items))
+  for (const photo of picked.slice(0, 3)) trackDownload(photo, key, tools.fetch)
+  return items
 }
 
 export function photoQuery(idea: string, answers: string[]): string {
@@ -66,6 +102,19 @@ export function photoQuery(idea: string, answers: string[]): string {
     .filter((word) => word.length > 2)
     .slice(0, 8)
   return words.join(" ") || "still life"
+}
+
+export function itemPhotoQuery(idea: string, answers: string[], highlights: string[]): string {
+  const highlightWords = highlights
+    .join(" ")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word.length > 2)
+    .slice(0, 6)
+  const base = photoQuery(idea, answers).split(/\s+/).slice(0, 5)
+  const words = [...base, ...highlightWords].filter(Boolean)
+  return Array.from(new Set(words)).slice(0, 10).join(" ") || "product still life"
 }
 
 async function generateStill(idea: string, answers: string[], templateId: TemplateId): Promise<{ bytes: Uint8Array; mime: string } | null> {
@@ -98,16 +147,46 @@ async function generateStill(idea: string, answers: string[], templateId: Templa
   }
 }
 
-async function searchUnsplash(query: string, key: string, fetchImpl: typeof fetch): Promise<Photo | null> {
-  const url = `https://api.unsplash.com/search/photos?per_page=5&content_filter=high&query=${encodeURIComponent(query)}`
+async function searchUnsplash(query: string, key: string, fetchImpl: typeof fetch, perPage: number): Promise<Photo[]> {
+  const url = `https://api.unsplash.com/search/photos?per_page=${perPage}&content_filter=high&query=${encodeURIComponent(query)}`
   const response = await fetchImpl(url, { headers: { authorization: `Client-ID ${key}`, accept: "application/json" } })
   if (!response.ok) {
     console.error(`Photo search failed (${response.status}).`)
-    return null
+    return []
   }
   const body = (await response.json()) as { results?: Photo[] }
-  const results = body.results ?? []
-  return results.find((photo) => !/portrait|face|person/i.test(photo.alt_description || "")) ?? results[0] ?? null
+  return body.results ?? []
+}
+
+function pickNonPortrait(photos: Photo[]): Photo | undefined {
+  return photos.find((photo) => !/portrait|face|person/i.test(photo.alt_description || ""))
+}
+
+function toHero(photo: Photo): HeroImage {
+  const name = photo.user?.name?.trim() || "a photographer"
+  const href = withReferral(photo.user?.links?.html || photo.links?.html || "https://unsplash.com")
+  return {
+    kind: "unsplash",
+    url: photo.urls?.regular || "",
+    credit: `Photo by ${name} on Unsplash`,
+    creditHref: href,
+  }
+}
+
+function toItem(photo: Photo): ItemImage {
+  const name = photo.user?.name?.trim() || "a photographer"
+  const href = withReferral(photo.user?.links?.html || photo.links?.html || "https://unsplash.com")
+  return {
+    url: photo.urls?.small || photo.urls?.regular || "",
+    credit: `Photo by ${name} on Unsplash`,
+    creditHref: href,
+  }
+}
+
+function trackDownload(photo: Photo, key: string, fetchImpl: typeof fetch) {
+  const download = photo.links?.download_location
+  if (!download) return
+  void fetchImpl(download, { headers: { authorization: `Client-ID ${key}` } }).catch(() => undefined)
 }
 
 function withReferral(href: string): string {
