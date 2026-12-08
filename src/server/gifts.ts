@@ -344,17 +344,38 @@ export async function claimGift(store: GiftStore, id: string, options: GiftOptio
   return await toResponse(record, options)
 }
 
+const CONTACT_COPY_KEYS = ["contactHeading", "contactBody", "contactCta", "authorName", "authorBio"] as const
+
+/** Footer and contact lines are not stored on the gift. Rebuild them from the gift's own name. */
+function giftContactOverrides(templateId: TemplateId, businessName: string): Record<string, string> {
+  const defaults = templateDefaults(templateId)
+  const name = businessName.trim()
+  const sampleName = defaults.businessName.trim()
+  const overrides: Record<string, string> = {
+    footerNote: name ? `${name} is open for the right kind of work. Say hello.` : "",
+  }
+  if (!sampleName) return overrides
+  for (const key of CONTACT_COPY_KEYS) {
+    const sample = (defaults[key] ?? "").trim()
+    if (!sample.includes(sampleName)) continue
+    overrides[key] = name ? sample.replaceAll(sampleName, name) : ""
+  }
+  return overrides
+}
+
 export async function previewHtml(store: GiftStore, id: string): Promise<string | null> {
   if (!isGiftId(id)) return null
   const record = await store.get(id)
   if (!record) return null
   // Always render from the current template so ribbon script and chrome fixes apply to older gifts.
   const defaults = templateDefaults(record.templateId)
+  const giftName = (record.businessName ?? "").trim()
+  const contact = giftContactOverrides(record.templateId, giftName)
   const fields = {
     ...defaults,
     recipientName: record.recipientName,
     note: record.note,
-    businessName: record.businessName || defaults.businessName,
+    businessName: giftName || defaults.businessName,
     tagline: record.tagline || defaults.tagline,
     summary: record.summary || defaults.summary,
     highlight1: record.highlights[0] || defaults.highlight1,
@@ -364,6 +385,7 @@ export async function previewHtml(store: GiftStore, id: string): Promise<string 
     body2: record.body2 || defaults.body2,
     body3: record.body3 || defaults.body3,
     ctaLabel: record.ctaLabel || defaults.ctaLabel,
+    ...contact,
   }
   return renderGiftPreview(
     record.templateId,
@@ -372,6 +394,7 @@ export async function previewHtml(store: GiftStore, id: string): Promise<string 
     record.senderName || "",
     record.hero ?? null,
     record.itemImages ?? [],
+    contact,
   )
 }
 
@@ -382,6 +405,7 @@ function renderGiftPreview(
   sender = "",
   hero: HeroImage | null = null,
   itemImages: ItemImage[] = [],
+  overrides: Record<string, string> = {},
 ): string {
   const defaults = templateDefaults(templateId)
   const chrome = starterChrome(fields, templateId, seedText, sender)
@@ -391,10 +415,11 @@ function renderGiftPreview(
     ...chrome,
     artSrc: hero?.url || chrome.artSrc,
     imageCredit: hero?.credit ?? "",
-    creditHref: hero?.creditHref ?? "",
+    creditHref: (hero?.creditHref ?? "").trim(),
     itemImage1: itemImages[0]?.url ?? "",
     itemImage2: itemImages[1]?.url ?? "",
     itemImage3: itemImages[2]?.url ?? "",
+    ...overrides,
   })
 }
 

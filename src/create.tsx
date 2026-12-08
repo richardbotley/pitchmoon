@@ -70,6 +70,17 @@ type PrefetchCache = {
 }
 
 const IDEA_MIN = 20
+const JUDGE_STORAGE_KEY = "pitchmoon-judge"
+
+function judgeRequestHeaders(): Record<string, string> {
+  try {
+    const code = sessionStorage.getItem(JUDGE_STORAGE_KEY)
+    if (!code) return {}
+    return { "x-judge-code": code }
+  } catch {
+    return {}
+  }
+}
 
 function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const t = useT()
@@ -115,6 +126,15 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
   const prefetchAbort = useRef<AbortController | null>(null)
   // Phones always get the below-fold create page, even on /overlay.
   const viewLayout: CreateLayout = narrow ? "below" : layout
+
+  useEffect(() => {
+    try {
+      const code = new URLSearchParams(window.location.search).get("judge")?.trim()
+      if (code) sessionStorage.setItem(JUDGE_STORAGE_KEY, code)
+    } catch {
+      // sessionStorage or the URL can be unavailable.
+    }
+  }, [])
 
   function localizeError(raw: string | undefined, fallback: MessageKey): string {
     if (raw && KNOWN_ERRORS[raw]) return t(KNOWN_ERRORS[raw])
@@ -203,7 +223,7 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
       try {
         const response = await fetch("/api/gifts", {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...judgeRequestHeaders() },
           body: JSON.stringify({
             recipientName: recipientName.trim(),
             senderName: senderName.trim(),

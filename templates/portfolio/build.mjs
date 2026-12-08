@@ -75,10 +75,13 @@ const fields = {
   ),
 }
 
-const rendered = html.replace(/\{\{([a-zA-Z0-9]+)\}\}/g, (match, key) => {
+let rendered = html.replace(/\{\{([a-zA-Z0-9]+)\}\}/g, (match, key) => {
   if (!Object.prototype.hasOwnProperty.call(fields, key)) return match
   return escapeHtml(fields[key] ?? "")
 })
+if (!String(fields.creditHref ?? "").trim()) {
+  rendered = rendered.replace(/[ \t]*<p class="credit"><a href="">[\s\S]*?<\/a><\/p>[ \t]*\n?/g, "")
+}
 
 mkdirSync(fileURLToPath(new URL("./dist/", import.meta.url)), { recursive: true })
 writeFileSync(new URL("./dist/index.html", import.meta.url), rendered)
