@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileGiftStore, netlifyGiftStore } from "../src/server/blobs.ts"
 import { createPersonaliser } from "../src/server/personalise.ts"
-import { buildGift, createGift, claimGift, getGift } from "../src/server/gifts.ts"
+import { buildGift, createGift, claimGift, getGift, previewHtml } from "../src/server/gifts.ts"
 import { localNames } from "../src/server/names.ts"
 import { chooseTemplate } from "../src/server/templates.ts"
 import { memoryStore } from "../src/server/store.ts"
@@ -234,6 +234,50 @@ describe("create, read, claim", () => {
     assert.doesNotMatch(saved?.previewHtml ?? "", /sourdough/i)
     assert.doesNotMatch(saved?.previewHtml ?? "", /\{\{businessName\}\}/)
     assert.equal(created.body.gift.deployUrl?.includes("#"), false)
+  })
+
+  it("rebuilds the live footer from the gift name and omits an empty credit", async () => {
+    const store = memoryStore()
+    const created = await createGift(
+      store,
+      { recipientName: "Ava", businessIdea: idea, note, template: "business" },
+      options(),
+    )
+    assert.equal(created.ok, true)
+    if (!created.ok) return
+    const saved = await store.get(created.body.gift.id)
+    assert.ok(saved)
+    saved.businessName = "Oak & Pine"
+    saved.templateId = "business"
+    saved.hero = { kind: "unsplash", url: "https://images.example/oak.jpg", credit: "", creditHref: "" }
+    await store.put(saved)
+
+    const html = await previewHtml(store, saved.id)
+    assert.ok(html)
+    assert.match(html, /Oak &amp; Pine is open for the right kind of work\. Say hello\./)
+    const footer = html.slice(html.lastIndexOf("<footer"))
+    assert.doesNotMatch(footer, /Northwood/)
+    assert.doesNotMatch(html, /<a href=""><\/a>/)
+    assert.doesNotMatch(html, /class="credit"/)
+
+    saved.hero = { kind: "unsplash", url: "https://images.example/oak.jpg", credit: "Ada Lovelace", creditHref: "https://unsplash.com/photos/abc" }
+    await store.put(saved)
+    const credited = await previewHtml(store, saved.id)
+    assert.match(credited ?? "", /class="credit"/)
+    assert.match(credited ?? "", /href="https:\/\/unsplash.com\/photos\/abc"/)
+    assert.match(credited ?? "", /Ada Lovelace/)
+
+    saved.businessName = "   "
+    saved.templateId = "blog"
+    saved.hero = null
+    await store.put(saved)
+    const unnamed = await previewHtml(store, saved.id)
+    assert.ok(unnamed)
+    const unnamedFooter = unnamed.slice(unnamed.lastIndexOf("<footer"))
+    assert.doesNotMatch(unnamedFooter, /Field Notes/)
+    assert.doesNotMatch(unnamedFooter, /Northwood/)
+    assert.doesNotMatch(unnamed, /class="credit"/)
+    assert.doesNotMatch(unnamed, /The person behind Field Notes/)
   })
 
   it("forces stub fallback when the build deadline elapses", async () => {

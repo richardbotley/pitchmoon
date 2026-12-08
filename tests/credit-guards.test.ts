@@ -37,7 +37,7 @@ function memoryCache(): TextCache & { data: Map<string, { value: string; expires
   }
 }
 
-const envKeys = ["PITCHMOON_LOCAL_BLOBS", "AGENT_RUNNERS_ENABLED", "NETLIFY_AUTH_TOKEN", "AGENT_RUNNER_SITE_ID", "SITE_URL"]
+const envKeys = ["PITCHMOON_LOCAL_BLOBS", "AGENT_RUNNERS_ENABLED", "NETLIFY_AUTH_TOKEN", "AGENT_RUNNER_SITE_ID", "SITE_URL", "DAILY_CREATE_CAP", "JUDGE_CODE"]
 const savedEnv = new Map<string, string | undefined>()
 
 function saveEnv() {
@@ -179,6 +179,8 @@ describe("rate caps", () => {
     process.env.AGENT_RUNNERS_ENABLED = "true"
     process.env.NETLIFY_AUTH_TOKEN = "token"
     process.env.AGENT_RUNNER_SITE_ID = "site"
+    delete process.env.DAILY_CREATE_CAP
+    process.env.JUDGE_CODE = ""
     const previous = process.cwd()
     try {
       process.chdir(dir)
@@ -188,7 +190,7 @@ describe("rate caps", () => {
       mkdirSync(storeDir, { recursive: true })
       writeFileSync(
         join(storeDir, `creates_${day}`),
-        JSON.stringify({ value: JSON.stringify({ count: 150 }), expiresAt: Date.now() + 86_400_000 }),
+        JSON.stringify({ value: JSON.stringify({ count: 300 }), expiresAt: Date.now() + 86_400_000 }),
       )
 
       const response = await handleGiftRequest(
@@ -212,6 +214,112 @@ describe("rate caps", () => {
       const record = await fileGiftStore("dev").get(body.gift.id)
       assert.equal(record?.forceStub, true)
       assert.equal(record?.source, "stub")
+      assert.equal(JSON.stringify(body).includes("judge-test-code"), false)
+    } finally {
+      process.chdir(previous)
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it("skips the daily cap and allows 30 per hour when the judge code matches", async () => {
+    saveEnv()
+    const dir = mkdtempSync(join(tmpdir(), "pitchmoon-judge-"))
+    process.env.PITCHMOON_LOCAL_BLOBS = "1"
+    process.env.AGENT_RUNNERS_ENABLED = "false"
+    process.env.JUDGE_CODE = "judge-test-code"
+    delete process.env.DAILY_CREATE_CAP
+    const previous = process.cwd()
+    try {
+      process.chdir(dir)
+      const day = new Date().toISOString().slice(0, 10)
+      const { mkdirSync, writeFileSync } = await import("node:fs")
+      const storeDir = join(dir, ".netlify", "blobs-local", "limits-dev")
+      mkdirSync(storeDir, { recursive: true })
+      writeFileSync(
+        join(storeDir, `creates_${day}`),
+        JSON.stringify({ value: JSON.stringify({ count: 300 }), expiresAt: Date.now() + 86_400_000 }),
+      )
+      const payload = JSON.stringify({
+        recipientName: "Ava",
+        businessIdea: "A Saturday sourdough bakery for the neighbourhood",
+        note: "You keep talking about this. Here it is as a page.",
+        template: "shop",
+      })
+      let lastId = ""
+      for (let i = 0; i < 7; i += 1) {
+        const response = await handleGiftRequest(
+          new Request("https://gifts.example/api/gifts", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-forwarded-for": "203.0.113.40",
+              "x-judge-code": "judge-test-code",
+            },
+            body: payload,
+          }),
+          { origin: "https://gifts.example", siteUrl: "https://gifts.example" },
+        )
+        assert.ok(response)
+        const text = await response.text()
+        assert.equal(response.status, 201, text)
+        assert.equal(text.includes("judge-test-code"), false)
+        lastId = (JSON.parse(text) as { gift: { id: string } }).gift.id
+      }
+      const { fileGiftStore } = await import("../src/server/blobs.ts")
+      const record = await fileGiftStore("dev").get(lastId)
+      assert.ok(record)
+      assert.notEqual(record.forceStub, true)
+    } finally {
+      process.chdir(previous)
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it("keeps the daily cap when the judge code does not match", async () => {
+    saveEnv()
+    const dir = mkdtempSync(join(tmpdir(), "pitchmoon-judge-miss-"))
+    process.env.PITCHMOON_LOCAL_BLOBS = "1"
+    process.env.AGENT_RUNNERS_ENABLED = "true"
+    process.env.NETLIFY_AUTH_TOKEN = "token"
+    process.env.AGENT_RUNNER_SITE_ID = "site"
+    process.env.JUDGE_CODE = "judge-test-code"
+    delete process.env.DAILY_CREATE_CAP
+    const previous = process.cwd()
+    try {
+      process.chdir(dir)
+      const day = new Date().toISOString().slice(0, 10)
+      const { mkdirSync, writeFileSync } = await import("node:fs")
+      const storeDir = join(dir, ".netlify", "blobs-local", "limits-dev")
+      mkdirSync(storeDir, { recursive: true })
+      writeFileSync(
+        join(storeDir, `creates_${day}`),
+        JSON.stringify({ value: JSON.stringify({ count: 300 }), expiresAt: Date.now() + 86_400_000 }),
+      )
+      const response = await handleGiftRequest(
+        new Request("https://gifts.example/api/gifts", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-forwarded-for": "203.0.113.41",
+            "x-judge-code": "nope",
+          },
+          body: JSON.stringify({
+            recipientName: "Ava",
+            businessIdea: "A Saturday sourdough bakery for the neighbourhood",
+            note: "You keep talking about this. Here it is as a page.",
+            template: "shop",
+          }),
+        }),
+        { origin: "https://gifts.example", siteUrl: "https://gifts.example" },
+      )
+      assert.ok(response)
+      assert.equal(response.status, 201)
+      const body = (await response.json()) as { gift: { id: string } }
+      assert.equal(JSON.stringify(body).includes("judge-test-code"), false)
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      const { fileGiftStore } = await import("../src/server/blobs.ts")
+      const record = await fileGiftStore("dev").get(body.gift.id)
+      assert.equal(record?.forceStub, true)
     } finally {
       process.chdir(previous)
       rmSync(dir, { recursive: true, force: true })

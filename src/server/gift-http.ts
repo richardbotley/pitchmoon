@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash, timingSafeEqual } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -74,6 +74,27 @@ function clientKey(req: Request): string {
 
 function utcDay(): string {
   return new Date().toISOString().slice(0, 10)
+}
+
+/** Positive integer from DAILY_CREATE_CAP. Missing or invalid values use 300. */
+function dailyCreateCap(): number {
+  const raw = readEnv("DAILY_CREATE_CAP")
+  if (!raw || !/^\d+$/.test(raw)) return 300
+  const value = Number(raw)
+  if (!Number.isSafeInteger(value) || value < 1) return 300
+  return value
+}
+
+/** True only when JUDGE_CODE is set and the request header matches it. */
+function judgeBypass(req: Request): boolean {
+  const expected = readEnv("JUDGE_CODE")
+  if (!expected) return false
+  const supplied = req.headers.get("x-judge-code")?.trim() ?? ""
+  if (!supplied) return false
+  const left = Buffer.from(supplied)
+  const right = Buffer.from(expected)
+  if (left.length !== right.length) return false
+  return timingSafeEqual(left, right)
 }
 
 export async function handleGiftRequest(req: Request, httpContext: GiftHttpContext): Promise<Response | null> {
@@ -210,7 +231,13 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
       const limits = netlifyTextCache("limits", httpContext.deployContext)
       const client = clientKey(req)
       const day = utcDay()
-      const clientLimited = await rateLimit(limits, `gifts:${client}:${day}:${Math.floor(Date.now() / HOUR_MS)}`, 6, HOUR_MS)
+      const judge = judgeBypass(req)
+      const clientLimited = await rateLimit(
+        limits,
+        `gifts:${client}:${day}:${Math.floor(Date.now() / HOUR_MS)}`,
+        judge ? 30 : 6,
+        HOUR_MS,
+      )
       if (!clientLimited.ok) return error(429, BUSY)
 
       const text = await req.text()
@@ -223,7 +250,7 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
       }
       if (!body || typeof body !== "object") return error(400, "Send the gift as JSON.")
 
-      // Soft global day counter: when over 150, still create but force stub (no Runner/Gateway).
+      // Soft global day counter: at DAILY_CREATE_CAP (default 300), still create but force stub (no Runner/Gateway).
       let forceGlobalStub = false
       const globalKey = `creates:${day}`
       const globalRaw = await limits.get(globalKey)
@@ -236,8 +263,10 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
           globalCount = 0
         }
       }
-      if (globalCount >= 150) forceGlobalStub = true
-      else await limits.set(globalKey, JSON.stringify({ count: globalCount + 1 }), DAY_MS)
+      if (!judge) {
+        if (globalCount >= dailyCreateCap()) forceGlobalStub = true
+        else await limits.set(globalKey, JSON.stringify({ count: globalCount + 1 }), DAY_MS)
+      }
 
       const result = await createGift(store, body, options)
       if (!result.ok) return error(result.status, result.error)
