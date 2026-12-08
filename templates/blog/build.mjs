@@ -25,8 +25,8 @@ function sentence(title, name) {
 
 function ribbon(recipient, sender) {
   const who = recipient.trim() || "you"
-  if (sender.trim()) return `A gift for ${who}, from ${sender.trim()}, made on Pitch Moon.`
-  return `A gift for ${who}, made on Pitch Moon.`
+  if (sender.trim()) return `A gift for ${who}, from ${sender.trim()}, made as a gift on Pitch Moon.`
+  return `A gift for ${who}, made as a gift on Pitch Moon.`
 }
 
 function escapeHtml(value) {

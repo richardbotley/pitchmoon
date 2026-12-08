@@ -50,6 +50,6 @@ export function cardSentence(title: string, name: string, templateId: TemplateId
 
 export function ribbonLine(recipient: string, sender: string): string {
   const who = recipient.trim() || "you"
-  if (sender.trim()) return `A gift for ${who}, from ${sender.trim()}, made on Pitch Moon.`
-  return `A gift for ${who}, made on Pitch Moon.`
+  if (sender.trim()) return `A gift for ${who}, from ${sender.trim()}, made as a gift on Pitch Moon.`
+  return `A gift for ${who}, made as a gift on Pitch Moon.`
 }

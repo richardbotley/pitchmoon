@@ -126,15 +126,17 @@ describe("starter templates", () => {
         const html = readFileSync(join(dir, "dist", "index.html"), "utf8")
         assert.doesNotMatch(html, /\{\{/)
         assert.match(html, new RegExp(env.BUSINESS_NAME))
-        assert.match(html, /Made as a gift on Pitch Moon/)
+        assert.match(html, /made as a gift on Pitch Moon/)
+        assert.doesNotMatch(html, /pitchmoon-2883c1\.netlify\.app/)
         assert.match(html, /data:image\/svg\+xml/)
         assert.match(html, new RegExp(`A gift for ${env.RECIPIENT_NAME}`))
         const footer = html.slice(html.lastIndexOf("<footer"))
+        assert.doesNotMatch(footer, /Made as a gift on Pitch Moon/)
         assert.doesNotMatch(footer, new RegExp(env.NOTE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
         assert.doesNotMatch(html, /A note with the gift/)
         assert.doesNotMatch(html, new RegExp(env.NOTE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
         if (id === "shop") {
-          assert.match(html, /A gift for Ava, from Richard, made on Pitch Moon\./)
+          assert.match(html, /A gift for Ava, from Richard, made as a gift on Pitch Moon\./)
           assert.match(html, /Country loaves\. You can ask for this at Saturday Sourdough\./)
         }
         if (id === "blog") {
