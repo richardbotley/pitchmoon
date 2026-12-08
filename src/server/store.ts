@@ -35,6 +35,7 @@ export type GiftRecord = {
     paperSeed: number
   }
   hero?: { kind: "gateway" | "unsplash" | "svg"; url: string; credit: string; creditHref: string } | null
+  itemImages?: Array<{ url: string; credit: string; creditHref: string }>
   giftCard?: { label: string; linkCipher: string; codeCipher: string; deleted: boolean; reveals: number } | null
   buildStartedAt?: string | null
   buildFinishedAt?: string | null

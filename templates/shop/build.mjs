@@ -64,6 +64,9 @@ const fields = {
   ribbon: ribbon(pick(process.env.RECIPIENT_NAME, defaults.recipientName), process.env.SENDER_NAME || ""),
   imageCredit: pick(process.env.IMAGE_CREDIT, ""),
   creditHref: pick(process.env.CREDIT_HREF, ""),
+  itemImage1: pick(process.env.ITEM_IMAGE_1, defaults.itemImage1 || ""),
+  itemImage2: pick(process.env.ITEM_IMAGE_2, defaults.itemImage2 || ""),
+  itemImage3: pick(process.env.ITEM_IMAGE_3, defaults.itemImage3 || ""),
   artSrc: pick(process.env.IMAGE_URL, "") || artDataUri(
     starterArt(
       process.env.DIRECTION || DIRECTION[STARTER],

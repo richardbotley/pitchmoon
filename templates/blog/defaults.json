@@ -21,6 +21,9 @@
   "recipientName": "A friend",
   "note": "A first page for the writing.",
   "ribbon": "A gift for a friend, made on Pitch Moon.",
+  "itemImage1": "",
+  "itemImage2": "",
+  "itemImage3": "",
   "artSrc": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 220'%3E%3Crect width='800' height='220' fill='%23FFFDF8'/%3E%3C/svg%3E",
   "imageCredit": "",
   "creditHref": ""

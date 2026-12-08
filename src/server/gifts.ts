@@ -7,7 +7,7 @@ import { domainCandidates } from "./domains.ts"
 import { loadExampleCopy, type ExampleCopy } from "./example-copy.ts"
 import { checkGiftLink, decryptSecret, encryptSecret, giftCardKey } from "./gift-card.ts"
 import { renderTemplate } from "./html.ts"
-import type { HeroImage } from "./images.ts"
+import type { HeroImage, ItemImage } from "./images.ts"
 import { localNames } from "./names.ts"
 import { parsePackage, type PackageChoice } from "./package.ts"
 import { readEnv } from "./env.ts"
@@ -37,6 +37,11 @@ export type GiftOptions = {
   createId?: () => string
   checkDomains?: (hosts: string[]) => Promise<DomainCheck[]>
   loadHero?: (input: { id: string; idea: string; answers: string[]; templateId: TemplateId; siteUrl: string }) => Promise<HeroImage | null>
+  loadItemImages?: (input: {
+    idea: string
+    answers: string[]
+    highlights: string[]
+  }) => Promise<ItemImage[]>
   buildDeadlineMs?: number
 }
 
@@ -201,7 +206,8 @@ async function personaliseAndEnrich(
   if (!forceStub && result.source === "agent") primitives.agentRunner = true
 
   const copy = withExamples(result.copy, examples)
-  const [hero, availableDomains] = await Promise.all([
+  const highlights = [copy.highlight1, copy.highlight2, copy.highlight3]
+  const [hero, itemImages, availableDomains] = await Promise.all([
     options.loadHero?.({
       id: existing.id,
       idea: parsed.businessIdea,
@@ -209,6 +215,11 @@ async function personaliseAndEnrich(
       templateId: parsed.templateId,
       siteUrl: options.siteUrl,
     }) ?? Promise.resolve(null),
+    options.loadItemImages?.({
+      idea: parsed.businessIdea,
+      answers: parsed.answers,
+      highlights,
+    }) ?? Promise.resolve([]),
     lookupDomains(
       { businessIdea: parsed.businessIdea, answers: parsed.answers, businessName: copy.businessName },
       options,
@@ -225,7 +236,7 @@ async function personaliseAndEnrich(
     businessName: copy.businessName,
     tagline: copy.tagline,
     summary: copy.summary,
-    highlights: [copy.highlight1, copy.highlight2, copy.highlight3],
+    highlights,
     body1: copy.body1,
     body2: copy.body2,
     body3: copy.body3,
@@ -234,12 +245,14 @@ async function personaliseAndEnrich(
     domainIdeas: copy.domainIdeas,
     availableDomains,
     hero,
+    itemImages,
     previewHtml: renderGiftPreview(
       parsed.templateId,
       fieldsFromCopy(copy),
       parsed.businessIdea,
       parsed.senderName,
       hero,
+      itemImages,
     ),
     failureReason: null,
     buildStartedAt: startedAt,
@@ -329,10 +342,24 @@ export async function previewHtml(store: GiftStore, id: string): Promise<string 
     body3: record.body3 || defaults.body3,
     ctaLabel: record.ctaLabel || defaults.ctaLabel,
   }
-  return renderGiftPreview(record.templateId, fields, record.businessIdea, record.senderName || "", record.hero ?? null)
+  return renderGiftPreview(
+    record.templateId,
+    fields,
+    record.businessIdea,
+    record.senderName || "",
+    record.hero ?? null,
+    record.itemImages ?? [],
+  )
 }
 
-function renderGiftPreview(templateId: TemplateId, fields: SiteFields, seedText: string, sender = "", hero: HeroImage | null = null): string {
+function renderGiftPreview(
+  templateId: TemplateId,
+  fields: SiteFields,
+  seedText: string,
+  sender = "",
+  hero: HeroImage | null = null,
+  itemImages: ItemImage[] = [],
+): string {
   const defaults = templateDefaults(templateId)
   const chrome = starterChrome(fields, templateId, seedText, sender)
   return renderTemplate(templateHtml(templateId), {
@@ -342,6 +369,9 @@ function renderGiftPreview(templateId: TemplateId, fields: SiteFields, seedText:
     artSrc: hero?.url || chrome.artSrc,
     imageCredit: hero?.credit ?? "",
     creditHref: hero?.creditHref ?? "",
+    itemImage1: itemImages[0]?.url ?? "",
+    itemImage2: itemImages[1]?.url ?? "",
+    itemImage3: itemImages[2]?.url ?? "",
   })
 }
 

@@ -132,6 +132,15 @@
       }
       .work article:last-child { border-bottom: 0; }
       .work article:has(h2:empty) { display: none; }
+      .item-media {
+        grid-column: 1 / -1;
+        margin: 0 0 4px;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        background: rgba(16, 36, 28, 0.08);
+      }
+      .item-media[data-src=""] { display: none; }
+      .item-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .index {
         margin: 4px 0 0;
         color: var(--muted);
@@ -224,9 +233,18 @@
           <p><a class="cta" href="#contact">{{ctaLabel}}</a></p>
         </section>
         <section class="work" id="work">
-          <article class="reveal"><p class="index">01</p><div><h2>{{highlight1}}</h2><p>{{body1}}</p></div></article>
-          <article class="reveal"><p class="index">02</p><div><h2>{{highlight2}}</h2><p>{{body2}}</p></div></article>
-          <article class="reveal"><p class="index">03</p><div><h2>{{highlight3}}</h2><p>{{body3}}</p></div></article>
+          <article class="reveal">
+            <figure class="item-media" data-src="{{itemImage1}}"><img src="{{itemImage1}}" alt="" loading="lazy" /></figure>
+            <p class="index">01</p><div><h2>{{highlight1}}</h2><p>{{body1}}</p></div>
+          </article>
+          <article class="reveal">
+            <figure class="item-media" data-src="{{itemImage2}}"><img src="{{itemImage2}}" alt="" loading="lazy" /></figure>
+            <p class="index">02</p><div><h2>{{highlight2}}</h2><p>{{body2}}</p></div>
+          </article>
+          <article class="reveal">
+            <figure class="item-media" data-src="{{itemImage3}}"><img src="{{itemImage3}}" alt="" loading="lazy" /></figure>
+            <p class="index">03</p><div><h2>{{highlight3}}</h2><p>{{body3}}</p></div>
+          </article>
         </section>
         <section class="contact reveal" id="contact">
           <p class="kicker">Contact</p>

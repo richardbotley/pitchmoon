@@ -37,6 +37,9 @@ export function deployUrlFor(gift: GiftRecord, repositoryUrl: string | undefined
     ["IMAGE_URL", absoluteImage(gift, siteUrl)],
     ["IMAGE_CREDIT", gift.hero?.credit ?? ""],
     ["CREDIT_HREF", gift.hero?.creditHref ?? ""],
+    ["ITEM_IMAGE_1", gift.itemImages?.[0]?.url ?? ""],
+    ["ITEM_IMAGE_2", gift.itemImages?.[1]?.url ?? ""],
+    ["ITEM_IMAGE_3", gift.itemImages?.[2]?.url ?? ""],
   ]
 
   const kept: Array<[string, string]> = []

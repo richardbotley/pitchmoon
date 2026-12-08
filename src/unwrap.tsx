@@ -328,8 +328,15 @@ function Opened({
             </ul>
           </div>
         ) : null}
-        <h2>{t("opened.thePage")}</h2>
-        <p className="quiet">{t("opened.previewQuiet")}</p>
+        <div className="preview-heading">
+          <div>
+            <h2>{t("opened.thePage")}</h2>
+            <p className="quiet">{t("opened.previewQuiet")}</p>
+          </div>
+          <a className="preview-open" href={`/preview/${gift.gift.id}`} target="_blank" rel="noopener noreferrer">
+            {t("opened.openFullPage")}
+          </a>
+        </div>
         <div className="preview-shell">
           <iframe
             className="frame"
