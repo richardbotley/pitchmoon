@@ -472,6 +472,14 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
               <p className="eyebrow">{t("brief.eyebrow")}</p>
               <h1>{t("hero.title")}</h1>
               <p className="lede">{t("brief.lede")}</p>
+              <div className="brief-steps" aria-label={t("brief.stepsTitle")}>
+                <p className="brief-steps-title">{t("brief.stepsTitle")}</p>
+                <ol>
+                  <li>{t("brief.step1")}</li>
+                  <li>{t("brief.step2")}</li>
+                  <li>{t("brief.step3")}</li>
+                </ol>
+              </div>
               <form onSubmit={onBrief} noValidate>
                 <div className="name-row">
                   <label className="field">

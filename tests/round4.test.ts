@@ -25,13 +25,21 @@ afterEach(() => {
 })
 
 describe("round 4 questions, cards, and pictures", () => {
-  it("asks three to five questions from the bank", () => {
+  it("asks exactly three questions from the bank", () => {
     const shop = questionBank("shop", "A small plant shop with pots and cuttings")
-    assert.ok(shop.length >= 3 && shop.length <= 5)
+    assert.equal(shop.length, 3)
     assert.match(shop.join(" "), /plant or pot/i)
+    assert.doesNotMatch(shop.join(" "), /Who are the first customers|stay off the public page/i)
     const blog = questionBank("blog", "A short journal about walks")
-    assert.ok(blog.length >= 3 && blog.length <= 5)
+    assert.equal(blog.length, 3)
     assert.match(blog.join(" "), /topics/i)
+    assert.doesNotMatch(blog.join(" "), /Who is it written for|stay off the public page/i)
+    const business = questionBank("business", "A coaching practice for new founders")
+    assert.equal(business.length, 3)
+    assert.doesNotMatch(business.join(" "), /Who is this business for|stay off the public page/i)
+    const portfolio = questionBank("portfolio", "A photographer portfolio")
+    assert.equal(portfolio.length, 3)
+    assert.doesNotMatch(portfolio.join(" "), /Who should find this page|stay off the public page/i)
     const longIdea = `A neighbourhood bakery ${"with Saturday loaves ".repeat(12)}`
     assert.ok(longIdea.length > 180)
     assert.equal(questionBank("shop", longIdea).length, 3)

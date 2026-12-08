@@ -1040,6 +1040,24 @@ main { flex: 1; }
   pointer-events: auto;
 }
 
+.landing-cues {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+
+.landing-cues .landing-cue {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+}
+
+.landing-cues .landing-cue:focus-visible {
+  outline: 2px solid #c6a15b;
+  outline-offset: 4px;
+}
+
 .landing-flight.is-rising {
   animation: gift-climb var(--gift-climb-duration, 90s) ease-out forwards;
 }
@@ -1204,6 +1222,50 @@ main { flex: 1; }
   margin: 0 0 6px;
   font-size: 0.98rem;
   line-height: 1.4;
+}
+
+.create-card .brief-steps {
+  margin: 10px 0 2px;
+  padding: 10px 0 8px;
+  border-top: 1px solid rgba(28, 36, 31, 0.12);
+  border-bottom: 1px solid rgba(28, 36, 31, 0.12);
+}
+
+.create-card .brief-steps-title {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.create-card .brief-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  counter-reset: brief-step;
+}
+
+.create-card .brief-steps li {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--muted);
+  counter-increment: brief-step;
+}
+
+.create-card .brief-steps li::before {
+  content: counter(brief-step);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--berry);
 }
 
 .create-card .quiet { margin: 0 0 4px; font-size: 0.95rem; }
@@ -1903,13 +1965,18 @@ a.inline { color: var(--berry-deep); }
 
 .how-made {
   margin: 8px 0 0;
-  padding: 14px 16px 16px;
-  background: #10241c;
+  padding: 16px 16px 18px;
+  background:
+    radial-gradient(ellipse 120% 80% at 100% 0%, rgba(198, 161, 91, 0.16), transparent 55%),
+    radial-gradient(ellipse 90% 70% at 0% 100%, rgba(141, 58, 69, 0.14), transparent 50%),
+    linear-gradient(165deg, #163028 0%, #10241c 48%, #0c1c16 100%);
   color: #f6f1e7;
   border: 0;
   border-top: 2px solid #c6a15b;
   border-radius: 12px;
-  box-shadow: 0 14px 28px rgba(16, 36, 28, 0.16);
+  box-shadow:
+    0 14px 28px rgba(16, 36, 28, 0.16),
+    inset 0 1px 0 rgba(246, 241, 231, 0.06);
 }
 
 .how-made summary {
@@ -1920,13 +1987,37 @@ a.inline { color: var(--berry-deep); }
   color: #f6f1e7;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding-bottom: 12px;
+}
+
+.how-made-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #f6f1e7;
+}
+
+.how-made-mark {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 32%, #f6f1e7 0 38%, transparent 40%),
+    radial-gradient(circle at 62% 58%, #8d3a45 0 28%, transparent 30%),
+    #c6a15b;
+  box-shadow: 0 0 0 1px rgba(198, 161, 91, 0.35);
 }
 
 .how-made .quiet,
-.how-made span {
+.how-made li span {
   color: rgba(246, 241, 231, 0.86);
+}
+
+.how-made-intro {
+  margin: 14px 0 0;
+  line-height: 1.5;
 }
 
 .how-made summary::-webkit-details-marker {
@@ -1938,6 +2029,7 @@ a.inline { color: var(--berry-deep); }
   flex: 0 0 auto;
   width: 8px;
   height: 8px;
+  margin-left: auto;
   border-right: 1.5px solid rgba(246, 241, 231, 0.6);
   border-bottom: 1.5px solid rgba(246, 241, 231, 0.6);
   transform: rotate(45deg);
@@ -1949,12 +2041,17 @@ a.inline { color: var(--berry-deep); }
   transform: rotate(225deg);
 }
 
+.how-made[open] summary {
+  border-bottom: 1px solid rgba(198, 161, 91, 0.35);
+  margin-bottom: 2px;
+}
+
 .how-made ul {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .how-made li {
@@ -2221,8 +2318,15 @@ a.inline { color: var(--berry-deep); }
 .how-made { order: 3; }
 .opened-site { order: 2; }
 .gift-tag { order: 1; }
-.send-along {
+.opened-share {
   order: 4;
+  grid-column: 1 / -1;
+  width: min(36rem, 100%);
+  margin-left: auto;
+  margin-right: auto;
+}
+.send-along {
+  order: 5;
   grid-column: 1 / -1;
   width: min(36rem, 100%);
   margin-left: auto;
@@ -2248,9 +2352,12 @@ a.inline { color: var(--berry-deep); }
   .how-made {
     grid-column: 3;
     grid-row: 1;
-    position: sticky;
-    top: 28px;
     align-self: start;
+  }
+
+  .opened-share,
+  .send-along {
+    grid-column: 1 / -1;
   }
 }
 

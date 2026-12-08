@@ -16,45 +16,29 @@ export const QUESTIONS_USE_RUNNER = false
 
 export function questionBank(templateId: TemplateId, idea: string): string[] {
   const text = idea.toLowerCase()
-  const specific = idea.trim().length > 180
 
   if (templateId === "portfolio") {
-    return trimCount(
-      [
-        "Who should find this page?",
-        "What kind of work is this?",
-        "Name one project or piece to show first.",
-        "Should the look feel quiet, warm, or bold?",
-        "Anything that should stay off the public page?",
-      ],
-      specific,
-    )
+    return [
+      "What kind of work is this?",
+      "Name one project or piece to show first.",
+      "Should the look feel quiet, warm, or bold?",
+    ]
   }
 
   if (templateId === "business") {
-    return trimCount(
-      [
-        "Who is this business for?",
-        "What do they offer first?",
-        "Is there a neighbourhood or place to name?",
-        "Should the look feel quiet, warm, or bold?",
-        "Anything that should stay off the public page?",
-      ],
-      specific,
-    )
+    return [
+      "What do they offer first?",
+      "Is there a neighbourhood or place to name?",
+      "Should the look feel quiet, warm, or bold?",
+    ]
   }
 
   if (templateId === "blog") {
-    return trimCount(
-      [
-        "Who is it written for?",
-        "What topics belong on the page?",
-        "What is the first piece or theme to lead with?",
-        "Should the writing feel quiet, warm, or bold?",
-        "Anything that should stay off the public page?",
-      ],
-      specific,
-    )
+    return [
+      "What topics belong on the page?",
+      "What is the first piece or theme to lead with?",
+      "Should the writing feel quiet, warm, or bold?",
+    ]
   }
 
   const signature = /\b(bakery|bread|loaf|cafe|coffee)\b/.test(text)
@@ -63,20 +47,11 @@ export function questionBank(templateId: TemplateId, idea: string): string[] {
       ? "Which plant or pot should the page lead with?"
       : "What should people buy or book first?"
 
-  return trimCount(
-    [
-      "Who are the first customers?",
-      signature,
-      "Is there a neighbourhood or place to name?",
-      "Should the look feel quiet, warm, or bold?",
-      "Anything that should stay off the public page?",
-    ],
-    specific,
-  )
-}
-
-function trimCount(questions: string[], specific: boolean): string[] {
-  return specific ? questions.slice(0, 3) : questions.slice(0, questions.length >= 5 ? 5 : 4)
+  return [
+    signature,
+    "Is there a neighbourhood or place to name?",
+    "Should the look feel quiet, warm, or bold?",
+  ]
 }
 
 export async function questionsFor(templateId: TemplateId, idea: string, fetchImpl: typeof fetch = fetch): Promise<string[]> {

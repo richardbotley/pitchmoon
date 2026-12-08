@@ -46,6 +46,10 @@ export const en = {
   "brief.noteHint.blog": "Happy holidays. For the writing you have been meaning to share.",
   "brief.continue": "Continue",
   "brief.preparing": "Preparing questions",
+  "brief.stepsTitle": "Design and send a custom website with Netlify.",
+  "brief.step1": "Describe their idea",
+  "brief.step2": "We design a one-page site",
+  "brief.step3": "Send the gift link",
 
   "err.enterName": "Enter their name.",
   "err.ideaShort": "Describe the idea in at least a short sentence.",
@@ -186,7 +190,7 @@ export const en = {
   "how.intro": "This gift is an entry in Netlify Unwrapped 2026, Track 1. Here is what ran to make it.",
   "how.building": "The background build is still running. This list fills in when the page is ready.",
   "how.server": "Netlify Server",
-  "how.serverBody": "Accepted the gift and kept building after the reply went out, using waitUntil.",
+  "how.serverBody": "Accepted the gift and kept building after the reply went out.",
   "how.runner": "Agent Runner",
   "how.runnerYes": "Wrote the page copy in the background.",
   "how.runnerNo": "Not used for this gift. The starter copy was used.",
@@ -266,6 +270,10 @@ const ptBR = {
   "brief.noteHint.blog": "Boas festas. Para a escrita que você tem querido compartilhar.",
   "brief.continue": "Continuar",
   "brief.preparing": "Preparando perguntas",
+  "brief.stepsTitle": "Desenhe e envie um site sob medida com a Netlify.",
+  "brief.step1": "Descreva a ideia dela",
+  "brief.step2": "Nós desenhamos um site de uma página",
+  "brief.step3": "Envie o link do presente",
 
   "err.enterName": "Digite o nome dela.",
   "err.ideaShort": "Descreva a ideia em pelo menos uma frase curta.",
@@ -411,8 +419,7 @@ const ptBR = {
   "how.building":
     "A compilação em segundo plano ainda está rodando. Esta lista se preenche quando a página estiver pronta.",
   "how.server": "Netlify Server",
-  "how.serverBody":
-    "Aceitou o presente e continuou construindo depois da resposta, usando waitUntil.",
+  "how.serverBody": "Aceitou o presente e continuou construindo depois da resposta.",
   "how.runner": "Agent Runner",
   "how.runnerYes": "Escreveu o texto da página em segundo plano.",
   "how.runnerNo": "Não usado neste presente. Foi usado o texto inicial.",
@@ -491,6 +498,10 @@ const es = {
   "brief.noteHint.blog": "Felices fiestas. Para la escritura que has querido compartir.",
   "brief.continue": "Continuar",
   "brief.preparing": "Preparando preguntas",
+  "brief.stepsTitle": "Diseña y envía un sitio a medida con Netlify.",
+  "brief.step1": "Describe su idea",
+  "brief.step2": "Diseñamos un sitio de una página",
+  "brief.step3": "Envía el enlace del regalo",
 
   "err.enterName": "Introduce su nombre.",
   "err.ideaShort": "Describe la idea en al menos una frase corta.",
@@ -636,8 +647,7 @@ const es = {
   "how.building":
     "La compilación en segundo plano sigue en marcha. Esta lista se completa cuando la página está lista.",
   "how.server": "Netlify Server",
-  "how.serverBody":
-    "Aceptó el regalo y siguió construyendo después de enviar la respuesta, usando waitUntil.",
+  "how.serverBody": "Aceptó el regalo y siguió construyendo después de enviar la respuesta.",
   "how.runner": "Agent Runner",
   "how.runnerYes": "Escribió el texto de la página en segundo plano.",
   "how.runnerNo": "No se usó en este regalo. Se usó el texto inicial.",
@@ -716,6 +726,10 @@ const de = {
   "brief.noteHint.blog": "Frohe Feiertage. Für das Schreiben, das du teilen wolltest.",
   "brief.continue": "Weiter",
   "brief.preparing": "Fragen werden vorbereitet",
+  "brief.stepsTitle": "Eine eigene Website mit Netlify gestalten und versenden.",
+  "brief.step1": "Beschreibe ihre Idee",
+  "brief.step2": "Wir gestalten eine Ein-Seiten-Website",
+  "brief.step3": "Sende den Geschenklink",
 
   "err.enterName": "Gib ihren Namen ein.",
   "err.ideaShort": "Beschreibe die Idee in mindestens einem kurzen Satz.",
@@ -861,8 +875,7 @@ const de = {
   "how.building":
     "Der Hintergrund-Build läuft noch. Diese Liste füllt sich, wenn die Seite bereit ist.",
   "how.server": "Netlify Server",
-  "how.serverBody":
-    "Nahm das Geschenk an und baute nach dem Absenden der Antwort weiter, mit waitUntil.",
+  "how.serverBody": "Nahm das Geschenk an und baute nach dem Absenden der Antwort weiter.",
   "how.runner": "Agent Runner",
   "how.runnerYes": "Schrieb den Seitentext im Hintergrund.",
   "how.runnerNo": "Für dieses Geschenk nicht verwendet. Der Starter-Text wurde genutzt.",
@@ -902,22 +915,17 @@ export const catalogs: Record<Locale, Record<MessageKey, string>> = {
 }
 
 const englishQuestions = [
-  "Who should find this page?",
   "What kind of work is this?",
   "Name one project or piece to show first.",
   "Should the look feel quiet, warm, or bold?",
-  "Anything that should stay off the public page?",
-  "Who is this business for?",
   "What do they offer first?",
   "Is there a neighbourhood or place to name?",
-  "Who is it written for?",
   "What topics belong on the page?",
   "What is the first piece or theme to lead with?",
   "Should the writing feel quiet, warm, or bold?",
   "Which loaf or drink should the page lead with?",
   "Which plant or pot should the page lead with?",
   "What should people buy or book first?",
-  "Who are the first customers?",
 ] as const
 
 type EnglishQuestion = (typeof englishQuestions)[number]
@@ -927,17 +935,12 @@ const questionEn: Record<EnglishQuestion, string> = Object.fromEntries(
 ) as Record<EnglishQuestion, string>
 
 const questionPtBR = {
-  "Who should find this page?": "Quem deveria encontrar esta página?",
   "What kind of work is this?": "Que tipo de trabalho é este?",
   "Name one project or piece to show first.": "Nomeie um projeto ou peça para mostrar primeiro.",
   "Should the look feel quiet, warm, or bold?":
     "O visual deve parecer quieto, acolhedor ou ousado?",
-  "Anything that should stay off the public page?":
-    "Algo que deve ficar fora da página pública?",
-  "Who is this business for?": "Para quem é este negócio?",
   "What do they offer first?": "O que eles oferecem primeiro?",
   "Is there a neighbourhood or place to name?": "Há um bairro ou lugar a nomear?",
-  "Who is it written for?": "Para quem é escrito?",
   "What topics belong on the page?": "Que temas pertencem à página?",
   "What is the first piece or theme to lead with?":
     "Qual é a primeira peça ou tema para liderar?",
@@ -948,21 +951,15 @@ const questionPtBR = {
   "Which plant or pot should the page lead with?":
     "Qual planta ou vaso a página deve destacar primeiro?",
   "What should people buy or book first?": "O que as pessoas devem comprar ou reservar primeiro?",
-  "Who are the first customers?": "Quem são os primeiros clientes?",
 } satisfies Record<EnglishQuestion, string>
 
 const questionEs = {
-  "Who should find this page?": "¿Quién debería encontrar esta página?",
   "What kind of work is this?": "¿Qué tipo de trabajo es este?",
   "Name one project or piece to show first.": "Nombra un proyecto o pieza para mostrar primero.",
   "Should the look feel quiet, warm, or bold?":
     "¿El aspecto debe sentirse tranquilo, cálido o atrevido?",
-  "Anything that should stay off the public page?":
-    "¿Hay algo que deba quedar fuera de la página pública?",
-  "Who is this business for?": "¿Para quién es este negocio?",
   "What do they offer first?": "¿Qué ofrecen primero?",
   "Is there a neighbourhood or place to name?": "¿Hay un barrio o lugar que nombrar?",
-  "Who is it written for?": "¿Para quién está escrito?",
   "What topics belong on the page?": "¿Qué temas pertenecen en la página?",
   "What is the first piece or theme to lead with?":
     "¿Cuál es la primera pieza o tema con el que empezar?",
@@ -974,23 +971,17 @@ const questionEs = {
     "¿Con qué planta o maceta debería empezar la página?",
   "What should people buy or book first?":
     "¿Qué deberían comprar o reservar primero las personas?",
-  "Who are the first customers?": "¿Quiénes son los primeros clientes?",
 } satisfies Record<EnglishQuestion, string>
 
 const questionDe = {
-  "Who should find this page?": "Wer sollte diese Seite finden?",
   "What kind of work is this?": "Um welche Art von Arbeit geht es?",
   "Name one project or piece to show first.":
     "Nenne ein Projekt oder Stück, das zuerst gezeigt werden soll.",
   "Should the look feel quiet, warm, or bold?":
     "Soll der Look ruhig, warm oder kühn wirken?",
-  "Anything that should stay off the public page?":
-    "Gibt es etwas, das von der öffentlichen Seite fernbleiben sollte?",
-  "Who is this business for?": "Für wen ist dieses Geschäft?",
   "What do they offer first?": "Was bieten sie zuerst an?",
   "Is there a neighbourhood or place to name?":
     "Gibt es ein Viertel oder einen Ort, den man nennen sollte?",
-  "Who is it written for?": "Für wen ist es geschrieben?",
   "What topics belong on the page?": "Welche Themen gehören auf die Seite?",
   "What is the first piece or theme to lead with?":
     "Was ist das erste Stück oder Thema, mit dem begonnen werden soll?",
@@ -1002,7 +993,6 @@ const questionDe = {
     "Mit welcher Pflanze oder welchem Topf sollte die Seite beginnen?",
   "What should people buy or book first?":
     "Was sollten Menschen zuerst kaufen oder buchen?",
-  "Who are the first customers?": "Wer sind die ersten Kunden?",
 } satisfies Record<EnglishQuestion, string>
 
 export const questionTranslations: Record<Locale, Record<string, string>> = {
