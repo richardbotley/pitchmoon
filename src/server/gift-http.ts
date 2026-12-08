@@ -7,7 +7,7 @@ import { readEnv, resolveSiteUrl } from "./env.ts"
 import { giftCardsEnabled } from "./gift-card.ts"
 import { buildGift, claimGift, createGift, deleteGiftCard, getGift, previewHtml, revealGiftCard, type CreateInput } from "./gifts.ts"
 import { error, json } from "./http.ts"
-import { resolveHero, resolveItemImages } from "./images.ts"
+import { resolveGiftPhotos } from "./images.ts"
 import { createPersonaliser } from "./personalise.ts"
 import { cleanIdea, ideaRejected, questionsFor } from "./questions.ts"
 import type { TextCache } from "./rdap.ts"
@@ -89,15 +89,17 @@ export async function handleGiftRequest(req: Request, httpContext: GiftHttpConte
         cache: netlifyTextCache("rdap", httpContext.deployContext),
         budgetMs: 8000,
       }),
-    loadHero: (input: { id: string; idea: string; answers: string[]; templateId: TemplateId; siteUrl: string }) =>
-      resolveHero(input, {
+    loadPhotos: (input: {
+      id: string
+      idea: string
+      answers: string[]
+      highlights: string[]
+      templateId: TemplateId
+      siteUrl: string
+    }) =>
+      resolveGiftPhotos(input, {
         fetch,
         assets: netlifyAssetStore(httpContext.deployContext),
-        searchCache: photoSearchCache,
-      }),
-    loadItemImages: (input: { idea: string; answers: string[]; highlights: string[] }) =>
-      resolveItemImages(input, {
-        fetch,
         searchCache: photoSearchCache,
       }),
   }

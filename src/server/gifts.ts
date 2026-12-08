@@ -42,6 +42,15 @@ export type GiftOptions = {
     answers: string[]
     highlights: string[]
   }) => Promise<ItemImage[]>
+  /** Prefer one Unsplash search for hero + item stills. Soft-fails when rate-limited. */
+  loadPhotos?: (input: {
+    id: string
+    idea: string
+    answers: string[]
+    highlights: string[]
+    templateId: TemplateId
+    siteUrl: string
+  }) => Promise<{ hero: HeroImage | null; items: ItemImage[] }>
   buildDeadlineMs?: number
 }
 
@@ -207,24 +216,38 @@ async function personaliseAndEnrich(
 
   const copy = withExamples(result.copy, examples)
   const highlights = [copy.highlight1, copy.highlight2, copy.highlight3]
-  const [hero, itemImages, availableDomains] = await Promise.all([
-    options.loadHero?.({
-      id: existing.id,
-      idea: parsed.businessIdea,
-      answers: parsed.answers,
-      templateId: parsed.templateId,
-      siteUrl: options.siteUrl,
-    }) ?? Promise.resolve(null),
-    options.loadItemImages?.({
-      idea: parsed.businessIdea,
-      answers: parsed.answers,
-      highlights,
-    }) ?? Promise.resolve([]),
+  const photoInput = {
+    id: existing.id,
+    idea: parsed.businessIdea,
+    answers: parsed.answers,
+    highlights,
+    templateId: parsed.templateId,
+    siteUrl: options.siteUrl,
+  }
+  const [photos, availableDomains] = await Promise.all([
+    options.loadPhotos
+      ? options.loadPhotos(photoInput)
+      : Promise.all([
+          options.loadHero?.({
+            id: photoInput.id,
+            idea: photoInput.idea,
+            answers: photoInput.answers,
+            templateId: photoInput.templateId,
+            siteUrl: photoInput.siteUrl,
+          }) ?? Promise.resolve(null),
+          options.loadItemImages?.({
+            idea: photoInput.idea,
+            answers: photoInput.answers,
+            highlights,
+          }) ?? Promise.resolve([]),
+        ]).then(([hero, items]) => ({ hero, items })),
     lookupDomains(
       { businessIdea: parsed.businessIdea, answers: parsed.answers, businessName: copy.businessName },
       options,
     ),
   ])
+  const hero = photos.hero
+  const itemImages = photos.items
   if (hero) primitives.hero = true
   if (availableDomains.length > 0 || options.checkDomains) primitives.domains = true
 

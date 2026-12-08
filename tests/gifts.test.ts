@@ -182,11 +182,14 @@ describe("create, read, claim", () => {
     const store = memoryStore()
     const giftOptions: GiftOptions = {
       ...options(),
-      loadItemImages: async () => [
-        { url: "https://images.unsplash.com/photo-a?w=400", credit: "A", creditHref: "https://unsplash.com" },
-        { url: "https://images.unsplash.com/photo-b?w=400", credit: "B", creditHref: "https://unsplash.com" },
-        { url: "https://images.unsplash.com/photo-c?w=400", credit: "C", creditHref: "https://unsplash.com" },
-      ],
+      loadPhotos: async () => ({
+        hero: null,
+        items: [
+          { url: "https://images.unsplash.com/photo-a?w=400", credit: "A", creditHref: "https://unsplash.com" },
+          { url: "https://images.unsplash.com/photo-b?w=400", credit: "B", creditHref: "https://unsplash.com" },
+          { url: "https://images.unsplash.com/photo-c?w=400", credit: "C", creditHref: "https://unsplash.com" },
+        ],
+      }),
     }
     const created = await createAndBuild(
       store,
