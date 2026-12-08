@@ -17,16 +17,17 @@
         --leaf: #3f4f32;
         --butter: #e4c36a;
         --card: #fbf6ec;
+        --line: rgba(107, 58, 31, 0.22);
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; }
       body {
         background-color: var(--flour);
-        background-image: radial-gradient(rgba(36, 21, 14, 0.045) 0.7px, transparent 0.7px);
+        background-image: radial-gradient(rgba(36, 21, 14, 0.04) 0.7px, transparent 0.7px);
         background-size: 3px 3px;
         color: var(--espresso);
         font-family: "Source Serif 4", Palatino, Georgia, serif;
-        font-size: 1.05rem;
+        font-size: 1.06rem;
         line-height: 1.55;
       }
       a { color: var(--crust); }
@@ -38,9 +39,10 @@
         align-items: center;
         background: #8d3a45;
         color: #fbf6ec;
-        max-height: 5rem; padding: 10px 16px;
+        max-height: 5rem;
+        padding: 8px 16px;
       }
-      .ribbon p { margin: 0; font-family: Outfit, "Avenir Next", sans-serif; font-size: 0.92rem; }
+      .ribbon p { margin: 0; font-family: Outfit, "Avenir Next", sans-serif; font-size: 0.88rem; }
       .ribbon button {
         background: transparent;
         color: inherit;
@@ -58,43 +60,82 @@
         transform: translateY(-100%);
         transition: max-height 400ms ease, padding 400ms ease, transform 400ms ease;
       }
-      .hero { position: relative; }
-      .hero img { width: 100%; height: min(62vw, 520px); object-fit: cover; object-position: center top; display: block; }
-      h2 { text-wrap: balance; }
-      .hero-card {
-        margin: -64px 16px 0;
+      .site-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 22px;
+        padding: 14px 16px;
+        font-family: Outfit, "Avenir Next", sans-serif;
+        font-size: 0.9rem;
+        border-bottom: 1px solid var(--line);
+        background: rgba(251, 246, 236, 0.92);
+      }
+      .site-nav .brand {
+        margin-right: auto;
+        font-family: Fraunces, Georgia, serif;
+        font-size: 1.05rem;
+        font-weight: 560;
+        letter-spacing: -0.02em;
+        text-decoration: none;
+        color: var(--espresso);
+      }
+      .site-nav a { text-decoration: none; color: var(--espresso); }
+      .site-nav a:hover { color: var(--crust); }
+      .hero {
         position: relative;
-        background: rgba(244, 232, 208, 0.94);
-        padding: 22px 18px 8px;
-        border: 1px solid rgba(107, 58, 31, 0.25);
+        min-height: min(72vw, 560px);
+        display: grid;
+        align-items: end;
+        color: #fbf6ec;
+      }
+      .hero-media {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+        display: block;
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(36, 21, 14, 0.15) 0%, rgba(36, 21, 14, 0.55) 55%, rgba(36, 21, 14, 0.78) 100%);
+      }
+      .hero-copy {
+        position: relative;
+        z-index: 1;
+        padding: 28px 16px 36px;
+        max-width: 38rem;
       }
       h1 {
         font-family: Fraunces, Georgia, serif;
         font-weight: 560;
-        font-size: clamp(2.4rem, 8vw, 4.6rem);
+        font-size: clamp(2.6rem, 8vw, 4.8rem);
         line-height: 0.95;
         letter-spacing: -0.03em;
         margin: 0 0 12px;
+        text-wrap: balance;
       }
-      .tag, .hours, .summary { margin: 0 0 12px; }
-      .hours { font-family: Outfit, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.78rem; color: var(--leaf); }
+      .tag {
+        margin: 0 0 10px;
+        font-size: 1.08rem;
+        color: rgba(251, 246, 236, 0.92);
+        max-width: 28rem;
+      }
+      .hours {
+        margin: 0 0 18px;
+        font-family: Outfit, sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        color: rgba(228, 195, 106, 0.95);
+      }
       .hours:empty { display: none; }
-      main { padding: 8px 16px 32px; }
-      .goods { display: grid; gap: 14px; margin-top: 18px; }
-      .card {
-        background: var(--card);
-        border-top: 8px solid var(--crust);
-        padding: 16px;
-      }
-      .card:nth-child(2) { border-top-color: var(--leaf); }
-      .card:nth-child(3) { border-top-color: var(--butter); }
-      .card:has(h2:empty) { display: none; }
-      .motif { width: 28px; height: 16px; background: var(--crust); border-radius: 40px 40px 8px 8px; margin-bottom: 10px; }
-      h2 { font-family: Fraunces, Georgia, serif; font-size: 1.6rem; font-weight: 560; margin: 0 0 8px; }
-      .card p { margin: 0; }
       .cta {
         display: inline-block;
-        margin-top: 28px;
         padding: 14px 22px;
         background: var(--crust);
         color: #fbf6ec;
@@ -104,32 +145,59 @@
         letter-spacing: 0.02em;
       }
       .cta:hover { background: var(--espresso); }
-      .site-nav {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 18px;
-        padding: 12px 16px;
-        font-family: Outfit, "Avenir Next", sans-serif;
-        font-size: 0.9rem;
-        border-bottom: 1px solid rgba(107, 58, 31, 0.2);
-        background: rgba(251, 246, 236, 0.85);
+      .hero .cta {
+        background: #fbf6ec;
+        color: var(--espresso);
       }
-      .site-nav a { text-decoration: none; color: var(--espresso); }
-      .site-nav a:hover { color: var(--crust); }
+      .hero .cta:hover { background: var(--butter); }
+      main { padding: 0 0 8px; }
+      .intro {
+        padding: 28px 16px 8px;
+        max-width: 40rem;
+      }
+      .summary {
+        margin: 0;
+        font-size: 1.12rem;
+        line-height: 1.5;
+        color: rgba(36, 21, 14, 0.88);
+      }
+      .goods {
+        display: grid;
+        gap: 0;
+        margin: 20px 0 0;
+        padding: 8px 16px 8px;
+        border-top: 1px solid var(--line);
+      }
+      .goods article {
+        padding: 22px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .goods article:has(h2:empty) { display: none; }
+      h2 {
+        font-family: Fraunces, Georgia, serif;
+        font-size: clamp(1.45rem, 3vw, 1.85rem);
+        font-weight: 560;
+        margin: 0 0 8px;
+        text-wrap: balance;
+      }
+      .goods p { margin: 0; max-width: 34rem; }
       .contact {
-        margin: 36px 0 8px;
-        padding: 22px 18px;
-        border: 1px solid rgba(107, 58, 31, 0.25);
-        background: rgba(251, 246, 236, 0.7);
+        margin: 8px 0 0;
+        padding: 36px 16px 40px;
+        background: rgba(63, 79, 50, 0.08);
+        border-top: 1px solid var(--line);
       }
+      .contact-inner { max-width: 36rem; }
       .contact h2 { margin-bottom: 10px; }
-      .contact p { margin: 0 0 14px; }
-      .dedication {
-        margin: 28px 0;
-        padding: 16px;
-        border: 1px solid rgba(107, 58, 31, 0.3);
+      .contact p { margin: 0 0 16px; max-width: 32rem; }
+      .kicker {
+        font-family: Outfit, sans-serif;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-size: 0.72rem;
+        margin: 0 0 8px;
+        color: #8d3a45;
       }
-      .kicker { font-family: Outfit, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.72rem; margin: 0 0 8px; color: #8d3a45; }
       .credit:has(a[href='']) { display: none; }
       .colophon {
         display: grid;
@@ -137,22 +205,35 @@
         padding: 28px 16px 40px;
         font-family: Outfit, sans-serif;
         font-size: 0.92rem;
-        border-top: 1px solid rgba(107, 58, 31, 0.2);
+        border-top: 1px solid var(--line);
         background: linear-gradient(180deg, transparent, rgba(107, 58, 31, 0.06));
       }
       .colophon-top { display: flex; gap: 10px; align-items: center; }
       .footer-note { margin: 0; max-width: 36rem; color: rgba(36, 21, 14, 0.8); }
       .mark { width: 22px; height: 22px; flex: none; }
       @media (min-width: 800px) {
-        .hero-card { margin-left: 8vw; margin-right: 40%; }
-        main, .site-nav, .colophon { padding-left: 8vw; padding-right: 8vw; }
-        .goods { grid-template-columns: repeat(3, 1fr); }
-        .card { transition: transform 180ms ease; }
-        .card:hover { transform: translateY(-4px); }
+        .site-nav, .hero-copy, .intro, .goods, .contact, .colophon {
+          padding-left: 8vw;
+          padding-right: 8vw;
+        }
+        .hero { min-height: min(58vh, 620px); }
+        .goods {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 0 36px;
+          border-top: 0;
+          padding-top: 28px;
+          padding-bottom: 12px;
+        }
+        .goods article {
+          border-bottom: 0;
+          border-top: 2px solid var(--crust);
+          padding-top: 18px;
+        }
+        .goods article:nth-child(2) { border-top-color: var(--leaf); }
+        .goods article:nth-child(3) { border-top-color: var(--butter); }
       }
       @media (prefers-reduced-motion: reduce) {
-        .ribbon, .card { transition: none; }
-        .card:hover { transform: none; }
+        .ribbon { transition: none; }
       }
       html.motion .reveal { opacity: 0; transform: translateY(10px); }
       html.motion .reveal.is-shown { opacity: 1; transform: none; transition: opacity 500ms ease, transform 500ms ease; }
@@ -164,31 +245,35 @@
       <button type="button" id="ribbon-dismiss">Dismiss</button>
     </div>
     <nav class="site-nav" aria-label="Page">
-      <a href="#home">{{navHome}}</a>
+      <a class="brand" href="#home">{{businessName}}</a>
       <a href="#goods">{{navMid}}</a>
       <a href="#contact">{{navContact}}</a>
     </nav>
     <header class="hero" id="home">
-      <img src="{{artSrc}}" alt="" />
-      <div class="hero-card">
+      <img class="hero-media" src="{{artSrc}}" alt="" />
+      <div class="hero-copy">
         <h1>{{businessName}}</h1>
         <p class="tag">{{tagline}}</p>
         <p class="hours">{{hours}}</p>
+        <p><a class="cta" href="#contact">{{ctaLabel}}</a></p>
       </div>
     </header>
     <main>
-      <p class="summary">{{summary}}</p>
+      <div class="intro">
+        <p class="summary">{{summary}}</p>
+      </div>
       <section class="goods" id="goods">
-        <article class="card reveal"><div class="motif" aria-hidden="true"></div><h2>{{highlight1}}</h2><p>{{body1}}</p></article>
-        <article class="card reveal"><div class="motif" aria-hidden="true"></div><h2>{{highlight2}}</h2><p>{{body2}}</p></article>
-        <article class="card reveal"><div class="motif" aria-hidden="true"></div><h2>{{highlight3}}</h2><p>{{body3}}</p></article>
+        <article class="reveal"><h2>{{highlight1}}</h2><p>{{body1}}</p></article>
+        <article class="reveal"><h2>{{highlight2}}</h2><p>{{body2}}</p></article>
+        <article class="reveal"><h2>{{highlight3}}</h2><p>{{body3}}</p></article>
       </section>
-      <p><a class="cta" href="#goods">{{ctaLabel}}</a></p>
       <section class="contact reveal" id="contact">
-        <p class="kicker">Contact</p>
-        <h2>{{contactHeading}}</h2>
-        <p>{{contactBody}}</p>
-        <a class="cta" href="#contact">{{contactCta}}</a>
+        <div class="contact-inner">
+          <p class="kicker">Contact</p>
+          <h2>{{contactHeading}}</h2>
+          <p>{{contactBody}}</p>
+          <a class="cta" href="#contact">{{contactCta}}</a>
+        </div>
       </section>
     </main>
     <footer class="colophon">
