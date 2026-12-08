@@ -333,10 +333,11 @@ function Opened({
             <h2>{t("opened.thePage")}</h2>
             <p className="quiet">{t("opened.previewQuiet")}</p>
           </div>
-          <a className="preview-open" href={`/preview/${gift.gift.id}`} target="_blank" rel="noopener noreferrer">
-            {t("opened.openFullPage")}
-          </a>
         </div>
+        <a className="primary preview-open" href={`/preview/${gift.gift.id}`} target="_blank" rel="noopener noreferrer">
+          {t("opened.openFullPage")}
+        </a>
+        <p className="quiet preview-open-cue">{t("opened.openFullPageCue")}</p>
         <div className="preview-shell">
           <iframe
             className="frame"

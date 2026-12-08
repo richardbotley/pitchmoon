@@ -441,6 +441,10 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
         </p>
         {done.gift.status === "fallback" ? <p className="quiet">{t("ready.fallbackNote")}</p> : null}
         {done.gift.hasGiftCard ? <p className="quiet">{t("ready.giftCard")}</p> : null}
+        <a className="primary ready-preview" href={done.url}>
+          {t("ready.open")}
+        </a>
+        <p className="quiet ready-preview-cue">{t("ready.openCue")}</p>
         <p className="quiet">{t("ready.shareCue")}</p>
         <div className="link-row">
           <input ref={linkRef} type="url" readOnly value={done.url} aria-label={t("ready.linkAria")} />
@@ -453,11 +457,6 @@ function CreatePage({ layout = "below" }: { layout?: CreateLayout }) {
             </button>
           ) : null}
         </div>
-        <p>
-          <a className="inline" href={done.url}>
-            {t("ready.open")}
-          </a>
-        </p>
       </div>
     ) : null
 
