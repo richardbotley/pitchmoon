@@ -9,15 +9,31 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;560&family=Instrument+Serif&display=swap" rel="stylesheet" />
     <style>
-      :root { color-scheme: dark; --pine: #10241c; --gold: #c6a15b; --cream: #f3eee4; --ink: #1c241f; }
+      :root { color-scheme: dark; --pine: #10241c; --gold: #c6a15b; --cream: #f3eee4; --ink: #1c241f; --muted: #5c675f; }
       * { box-sizing: border-box; }
       html, body { margin: 0; }
-      body { background: var(--cream); color: var(--ink); font-family: Figtree, "Avenir Next", sans-serif; line-height: 1.5; }
+      body { background: var(--cream); color: var(--ink); font-family: Figtree, "Avenir Next", sans-serif; line-height: 1.55; }
       a { color: var(--ink); }
       a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-      .ribbon { display: flex; justify-content: space-between; gap: 12px; align-items: center; background: var(--pine); color: var(--cream); max-height: 5rem; padding: 10px 16px; }
-      .ribbon p { margin: 0; }
-      .ribbon button { background: transparent; color: inherit; border: 1px solid rgba(243, 238, 228, 0.6); font: inherit; padding: 6px 10px; cursor: pointer; }
+      .ribbon {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        background: var(--pine);
+        color: var(--cream);
+        max-height: 5rem;
+        padding: 8px 16px;
+      }
+      .ribbon p { margin: 0; font-size: 0.9rem; }
+      .ribbon button {
+        background: transparent;
+        color: inherit;
+        border: 1px solid rgba(243, 238, 228, 0.6);
+        font: inherit;
+        padding: 6px 10px;
+        cursor: pointer;
+      }
       .ribbon[hidden] { display: none !important; }
       .ribbon.is-out {
         max-height: 0;
@@ -28,48 +44,163 @@
         transition: max-height 400ms ease, padding 400ms ease, transform 400ms ease;
       }
       .layout { display: grid; }
-      .panel img { width: 100%; height: 70vw; max-height: 100vh; object-fit: cover; display: block; background: var(--pine); }
-      .intro, .work { padding: 28px 16px; }
-      h1 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(3rem, 10vw, 5.4rem); line-height: 0.92; margin: 0 0 12px; letter-spacing: -0.03em; }
-      .tag, .summary { margin: 0 0 12px; }
+      .panel {
+        position: relative;
+        background: var(--pine);
+        min-height: min(70vw, 420px);
+      }
+      .panel img {
+        width: 100%;
+        height: 100%;
+        min-height: inherit;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+      }
+      .copy {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .site-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 20px;
+        padding: 14px 16px;
+        font-size: 0.9rem;
+        border-bottom: 1px solid rgba(28, 36, 31, 0.14);
+      }
+      .site-nav .brand {
+        margin-right: auto;
+        font-family: "Instrument Serif", Georgia, serif;
+        font-size: 1.15rem;
+        text-decoration: none;
+        letter-spacing: -0.02em;
+      }
+      .site-nav a { text-decoration: none; color: var(--ink); }
+      .site-nav a:hover { color: var(--pine); }
+      .intro { padding: 32px 16px 20px; }
+      h1 {
+        font-family: "Instrument Serif", Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(2.8rem, 9vw, 5rem);
+        line-height: 0.94;
+        margin: 0 0 14px;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+      .tag {
+        margin: 0 0 12px;
+        font-size: 1.05rem;
+        color: rgba(28, 36, 31, 0.82);
+        max-width: 28rem;
+      }
+      .summary {
+        margin: 0 0 20px;
+        max-width: 34rem;
+        color: rgba(28, 36, 31, 0.88);
+      }
       .hours:empty { display: none; }
-      article { display: grid; grid-template-columns: 42px 1fr; gap: 8px; padding: 18px 0; border-top: 1px solid var(--ink); }
-      article:has(h2:empty) { display: none; }
-      .index { margin: 0; color: #5c675f; }
-      h2 { margin: 0 0 6px; font-family: "Instrument Serif", Georgia, serif; font-size: 1.8rem; font-weight: 400; }
-      article p { margin: 0; }
-      article h2 { background-image: linear-gradient(var(--gold), var(--gold)); background-size: 0 2px; background-repeat: no-repeat; background-position: 0 100%; }
-      article:hover h2, article:focus-within h2 { background-size: 100% 2px; transition: background-size 240ms ease; }
+      .hours {
+        margin: 0 0 16px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
       .cta {
         display: inline-block;
-        margin: 8px 0 0;
-        padding: 12px 20px;
+        margin: 0;
+        padding: 13px 20px;
         background: var(--pine);
         color: var(--cream);
         text-decoration: none;
         font-weight: 560;
       }
       .cta:hover { background: #0a1812; }
-      .site-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 16px; font-size: 0.9rem; border-bottom: 1px solid rgba(28, 36, 31, 0.15); }
-      .site-nav a { text-decoration: none; color: var(--ink); }
-      .contact { margin: 8px 16px 8px; padding: 18px; border: 1px solid var(--ink); }
-      .contact h2 { font-family: "Instrument Serif", Georgia, serif; font-size: 1.8rem; font-weight: 400; margin: 0 0 8px; }
-      .contact p { margin: 0 0 14px; }
-      .dedication { margin-top: 28px; padding-top: 12px; }
-      .kicker { letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.72rem; margin: 0 0 8px; }
+      .work {
+        padding: 8px 16px 12px;
+        border-top: 1px solid rgba(28, 36, 31, 0.14);
+      }
+      .work article {
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        gap: 10px 14px;
+        padding: 22px 0;
+        border-bottom: 1px solid rgba(28, 36, 31, 0.14);
+      }
+      .work article:last-child { border-bottom: 0; }
+      .work article:has(h2:empty) { display: none; }
+      .index {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+        letter-spacing: 0.06em;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-family: "Instrument Serif", Georgia, serif;
+        font-size: clamp(1.55rem, 3vw, 1.95rem);
+        font-weight: 400;
+        text-wrap: balance;
+        background-image: linear-gradient(var(--gold), var(--gold));
+        background-size: 0 2px;
+        background-repeat: no-repeat;
+        background-position: 0 100%;
+      }
+      .work article:hover h2,
+      .work article:focus-within h2 { background-size: 100% 2px; transition: background-size 240ms ease; }
+      .work p { margin: 0; max-width: 34rem; }
+      .contact {
+        margin: 0;
+        padding: 28px 16px 32px;
+        border-top: 1px solid rgba(28, 36, 31, 0.14);
+        background: rgba(16, 36, 28, 0.04);
+      }
+      .contact h2 {
+        font-family: "Instrument Serif", Georgia, serif;
+        font-size: 1.85rem;
+        font-weight: 400;
+        margin: 0 0 10px;
+        background: none;
+      }
+      .contact p { margin: 0 0 16px; max-width: 32rem; }
+      .kicker {
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-size: 0.72rem;
+        margin: 0 0 8px;
+        color: var(--muted);
+      }
       .credit:has(a[href='']) { display: none; }
-      .colophon { display: grid; gap: 10px; padding: 28px 16px 40px; border-top: 1px solid rgba(28, 36, 31, 0.15); background: linear-gradient(180deg, transparent, rgba(16, 36, 28, 0.05)); }
+      .colophon {
+        display: grid;
+        gap: 10px;
+        padding: 28px 16px 40px;
+        border-top: 1px solid rgba(28, 36, 31, 0.15);
+        background: linear-gradient(180deg, transparent, rgba(16, 36, 28, 0.05));
+      }
       .colophon-top { display: flex; gap: 10px; align-items: center; }
       .footer-note { margin: 0; max-width: 34rem; }
       .mark { width: 22px; height: 22px; }
       @media (min-width: 860px) {
-        .layout { grid-template-columns: 0.9fr 1.1fr; min-height: 100vh; }
-        .panel { background: var(--pine); }
-        .panel img { height: 100%; min-height: 100vh; object-fit: contain; object-position: center; }
-        .intro, .work, .site-nav, .colophon, .contact { padding-left: 6vw; padding-right: 6vw; }
+        .layout {
+          grid-template-columns: minmax(280px, 0.92fr) minmax(0, 1.08fr);
+          min-height: 100vh;
+        }
+        .panel {
+          position: sticky;
+          top: 0;
+          height: 100vh;
+          min-height: 100vh;
+        }
+        .panel img { min-height: 100vh; }
+        .intro, .work, .site-nav, .colophon, .contact { padding-left: 5.5vw; padding-right: 5.5vw; }
+        .intro { padding-top: 48px; }
       }
       @media (prefers-reduced-motion: reduce) {
-        .ribbon, article h2 { transition: none; }
+        .ribbon, .work article h2 { transition: none; }
       }
       html.motion .reveal { opacity: 0; transform: translateY(8px); }
       html.motion .reveal.is-shown { opacity: 1; transform: none; transition: opacity 500ms ease, transform 500ms ease; }
@@ -79,9 +210,9 @@
     <div class="ribbon" id="gift-ribbon"><p>{{ribbon}}</p><button type="button" id="ribbon-dismiss">Dismiss</button></div>
     <div class="layout">
       <div class="panel"><img src="{{artSrc}}" alt="" /></div>
-      <div>
+      <div class="copy">
         <nav class="site-nav" aria-label="Page">
-          <a href="#home">{{navHome}}</a>
+          <a class="brand" href="#home">{{businessName}}</a>
           <a href="#work">{{navMid}}</a>
           <a href="#contact">{{navContact}}</a>
         </nav>
@@ -90,13 +221,13 @@
           <p class="tag">{{tagline}}</p>
           <p class="summary">{{summary}}</p>
           <p class="hours">{{hours}}</p>
+          <p><a class="cta" href="#contact">{{ctaLabel}}</a></p>
         </section>
         <section class="work" id="work">
           <article class="reveal"><p class="index">01</p><div><h2>{{highlight1}}</h2><p>{{body1}}</p></div></article>
           <article class="reveal"><p class="index">02</p><div><h2>{{highlight2}}</h2><p>{{body2}}</p></div></article>
           <article class="reveal"><p class="index">03</p><div><h2>{{highlight3}}</h2><p>{{body3}}</p></div></article>
         </section>
-        <p style="padding: 0 16px 8px"><a class="cta" href="#work">{{ctaLabel}}</a></p>
         <section class="contact reveal" id="contact">
           <p class="kicker">Contact</p>
           <h2>{{contactHeading}}</h2>

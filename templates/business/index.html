@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;560&family=Fraunces:opsz,wght@9..144,560&display=swap" rel="stylesheet" />
     <style>
-      :root { color-scheme: dark; --night: #14281f; --paper: #f3eee4; --berry: #8d3a45; --gold: #c6a15b; }
+      :root { color-scheme: dark; --night: #14281f; --paper: #f3eee4; --berry: #8d3a45; --gold: #c6a15b; --muted: #c9c0b2; }
       * { box-sizing: border-box; }
       html, body { margin: 0; }
       body {
@@ -17,13 +17,30 @@
         background: var(--night);
         color: var(--paper);
         font-family: "DM Sans", "Avenir Next", sans-serif;
-        text-align: center;
+        line-height: 1.55;
       }
       a { color: var(--paper); }
-      a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-      .ribbon { display: flex; justify-content: space-between; gap: 12px; text-align: left; align-items: center; background: var(--berry); color: var(--paper); max-height: 5rem; padding: 10px 16px; }
-      .ribbon p { margin: 0; }
-      .ribbon button { background: transparent; color: inherit; border: 1px solid rgba(243, 238, 228, 0.7); font: inherit; padding: 6px 10px; cursor: pointer; }
+      a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+      .ribbon {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        text-align: left;
+        align-items: center;
+        background: var(--berry);
+        color: var(--paper);
+        max-height: 5rem;
+        padding: 8px 16px;
+      }
+      .ribbon p { margin: 0; font-size: 0.9rem; }
+      .ribbon button {
+        background: transparent;
+        color: inherit;
+        border: 1px solid rgba(243, 238, 228, 0.7);
+        font: inherit;
+        padding: 6px 10px;
+        cursor: pointer;
+      }
       .ribbon[hidden] { display: none !important; }
       .ribbon.is-out {
         max-height: 0;
@@ -33,32 +50,146 @@
         transform: translateY(-100%);
         transition: max-height 400ms ease, padding 400ms ease, transform 400ms ease;
       }
-      main { max-width: 38rem; margin: 0 auto; padding: 28px 16px 48px; }
-      .hero { width: min(100%, 420px); margin: 0 auto 12px; filter: drop-shadow(0 0 18px rgba(198, 161, 91, 0.35)); }
-      h1 { font-family: Fraunces, Georgia, serif; font-weight: 560; font-size: clamp(2.8rem, 12vw, 5rem); line-height: 0.95; margin: 8px 0 12px; }
-      .tag { letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.82rem; }
-      .summary { color: #c9c0b2; }
-      .hero-cta { display: inline-block; margin-top: 18px; padding: 14px 18px; background: var(--paper); color: var(--night); text-decoration: none; border-radius: 12px; }
-      .tags { list-style: none; padding: 0; display: grid; gap: 10px; margin: 28px 0 0; }
-      .tags li { background: var(--paper); color: var(--night); padding: 12px 14px; text-align: left; }
-      .tags li:has(h2:empty) { display: none; }
-      h2 { font-family: Fraunces, Georgia, serif; font-size: 1.3rem; margin: 0 0 4px; font-weight: 560; }
-      .tags p, .dedication p { margin: 0; }
-      .site-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; padding: 12px 16px; font-size: 0.9rem; border-bottom: 1px solid rgba(243, 238, 228, 0.15); }
-      .site-nav a { text-decoration: none; color: var(--paper); }
-      .contact { margin: 28px 0 8px; padding: 18px; border: 1px solid rgba(243, 238, 228, 0.3); text-align: left; }
-      .contact h2 { font-family: Fraunces, Georgia, serif; margin: 0 0 8px; }
-      .contact p { margin: 0 0 14px; color: #c9c0b2; }
-      .contact .cta { display: inline-block; padding: 12px 16px; background: var(--paper); color: var(--night); text-decoration: none; }
-      .dedication { margin-top: 28px; text-align: left; border-top: 1px solid rgba(243, 238, 228, 0.3); padding-top: 16px; }
-      .kicker { letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.72rem; color: #e4c36a; }
+      .site-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 20px;
+        padding: 14px 16px;
+        font-size: 0.9rem;
+        border-bottom: 1px solid rgba(243, 238, 228, 0.14);
+      }
+      .site-nav .brand {
+        margin-right: auto;
+        font-family: Fraunces, Georgia, serif;
+        font-size: 1.08rem;
+        font-weight: 560;
+        text-decoration: none;
+        letter-spacing: -0.02em;
+      }
+      .site-nav a { text-decoration: none; color: var(--paper); opacity: 0.92; }
+      .site-nav a:hover { opacity: 1; color: var(--gold); }
+      .hero {
+        display: grid;
+        gap: 22px;
+        padding: 36px 16px 40px;
+        border-bottom: 1px solid rgba(243, 238, 228, 0.12);
+      }
+      .hero-media {
+        width: min(100%, 520px);
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        display: block;
+        border: 1px solid rgba(243, 238, 228, 0.18);
+      }
+      .hero-copy { max-width: 38rem; }
+      h1 {
+        font-family: Fraunces, Georgia, serif;
+        font-weight: 560;
+        font-size: clamp(2.6rem, 9vw, 4.6rem);
+        line-height: 0.96;
+        margin: 0 0 12px;
+        text-wrap: balance;
+      }
+      .tag {
+        margin: 0 0 12px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        font-size: 0.78rem;
+        color: var(--gold);
+      }
+      .summary {
+        margin: 0 0 22px;
+        color: var(--muted);
+        font-size: 1.05rem;
+        max-width: 34rem;
+      }
+      .cta, .hero-cta {
+        display: inline-block;
+        padding: 13px 18px;
+        background: var(--paper);
+        color: var(--night);
+        text-decoration: none;
+        font-weight: 560;
+      }
+      .cta:hover, .hero-cta:hover { background: var(--gold); }
+      .services {
+        list-style: none;
+        margin: 0;
+        padding: 28px 16px 12px;
+        display: grid;
+        gap: 0;
+      }
+      .services li {
+        padding: 22px 0;
+        border-bottom: 1px solid rgba(243, 238, 228, 0.14);
+        text-align: left;
+      }
+      .services li:first-child { border-top: 1px solid rgba(243, 238, 228, 0.14); }
+      .services li:has(h2:empty) { display: none; }
+      h2 {
+        font-family: Fraunces, Georgia, serif;
+        font-size: clamp(1.35rem, 3vw, 1.7rem);
+        margin: 0 0 8px;
+        font-weight: 560;
+        text-wrap: balance;
+      }
+      .services p { margin: 0; color: var(--muted); max-width: 40rem; }
+      .contact {
+        margin: 12px 0 0;
+        padding: 36px 16px 44px;
+        background: rgba(198, 161, 91, 0.08);
+        border-top: 1px solid rgba(243, 238, 228, 0.14);
+        text-align: left;
+      }
+      .contact-inner { max-width: 36rem; }
+      .contact h2 { margin: 0 0 10px; }
+      .contact p { margin: 0 0 16px; color: var(--muted); }
+      .kicker {
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-size: 0.72rem;
+        color: var(--gold);
+        margin: 0 0 8px;
+      }
       .credit:has(a[href='']) { display: none; }
-      .colophon { display: grid; gap: 10px; justify-items: center; padding: 24px 16px 36px; border-top: 1px solid rgba(243, 238, 228, 0.15); background: linear-gradient(180deg, transparent, rgba(198, 161, 91, 0.08)); }
+      .colophon {
+        display: grid;
+        gap: 10px;
+        padding: 28px 16px 40px;
+        border-top: 1px solid rgba(243, 238, 228, 0.14);
+        background: linear-gradient(180deg, transparent, rgba(198, 161, 91, 0.07));
+      }
       .colophon-top { display: flex; gap: 10px; align-items: center; text-align: left; }
-      .footer-note { margin: 0; max-width: 28rem; color: #c9c0b2; }
+      .footer-note { margin: 0; max-width: 34rem; color: var(--muted); }
       .mark { width: 22px; height: 22px; }
+      @media (min-width: 820px) {
+        .site-nav, .hero, .services, .contact, .colophon {
+          padding-left: 10vw;
+          padding-right: 10vw;
+        }
+        .hero {
+          grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr);
+          align-items: center;
+          gap: 48px;
+          padding-top: 56px;
+          padding-bottom: 56px;
+        }
+        .hero-media { width: 100%; }
+        .services {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 0 36px;
+          padding-top: 40px;
+          padding-bottom: 20px;
+        }
+        .services li {
+          border-top: 0;
+          border-bottom: 0;
+          padding-top: 0;
+        }
+        .services li + li { border-left: 1px solid rgba(243, 238, 228, 0.14); padding-left: 28px; }
+      }
       @media (prefers-reduced-motion: reduce) {
-        .hero { filter: none; }
         .ribbon { transition: none; }
       }
     </style>
@@ -66,28 +197,32 @@
   <body>
     <div class="ribbon" id="gift-ribbon"><p>{{ribbon}}</p><button type="button" id="ribbon-dismiss">Dismiss</button></div>
     <nav class="site-nav" aria-label="Page">
-      <a href="#home">{{navHome}}</a>
+      <a class="brand" href="#home">{{businessName}}</a>
       <a href="#services">{{navMid}}</a>
       <a href="#contact">{{navContact}}</a>
     </nav>
-    <main id="home">
-      <img class="hero" src="{{artSrc}}" alt="" />
-      <h1>{{businessName}}</h1>
-      <p class="tag">{{tagline}}</p>
-      <p class="summary">{{summary}}</p>
-      <p><a class="hero-cta" href="#contact">{{ctaLabel}}</a></p>
-      <ul class="tags" id="services">
-        <li><h2>{{highlight1}}</h2><p>{{body1}}</p></li>
-        <li><h2>{{highlight2}}</h2><p>{{body2}}</p></li>
-        <li><h2>{{highlight3}}</h2><p>{{body3}}</p></li>
-      </ul>
-      <section class="contact" id="contact">
+    <header class="hero" id="home">
+      <img class="hero-media" src="{{artSrc}}" alt="" />
+      <div class="hero-copy">
+        <h1>{{businessName}}</h1>
+        <p class="tag">{{tagline}}</p>
+        <p class="summary">{{summary}}</p>
+        <p><a class="hero-cta" href="#contact">{{ctaLabel}}</a></p>
+      </div>
+    </header>
+    <ul class="services" id="services">
+      <li><h2>{{highlight1}}</h2><p>{{body1}}</p></li>
+      <li><h2>{{highlight2}}</h2><p>{{body2}}</p></li>
+      <li><h2>{{highlight3}}</h2><p>{{body3}}</p></li>
+    </ul>
+    <section class="contact" id="contact">
+      <div class="contact-inner">
         <p class="kicker">Contact</p>
         <h2>{{contactHeading}}</h2>
         <p>{{contactBody}}</p>
         <a class="cta" href="#contact">{{contactCta}}</a>
-      </section>
-    </main>
+      </div>
+    </section>
     <footer class="colophon">
       <div class="colophon-top">
         <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#14281f"/><circle cx="16" cy="16" r="12" fill="#f3eee4"/><circle cx="12" cy="11" r="6.2" fill="#8d3a45"/><circle cx="9.6" cy="8.8" r="1.8" fill="#f3eee4" opacity="0.45"/><path d="M12 17.2 C12.4 19.2 12.8 20.6 13.4 21.8" fill="none" stroke="#c6a15b" stroke-width="1.3" stroke-linecap="round"/><path d="M11.2 21.6 L15.6 21.6 L15.6 25.8 L11.2 25.8 Z" fill="#c6a15b"/><path d="M13.4 21.6 L13.4 25.8" fill="none" stroke="#14281f" stroke-width="1" opacity="0.4"/><path d="M12.2 21.6 C11.6 20.2 12.6 19.5 13.4 20.4 C14.2 19.5 15.2 20.2 14.6 21.6 Z" fill="#c6a15b"/></svg>
