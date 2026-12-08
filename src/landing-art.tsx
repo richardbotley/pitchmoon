@@ -78,6 +78,7 @@ export function LandingScene({
   const [drift, setDrift] = useState(0)
   const [reduceMotion, setReduceMotion] = useState(false)
   const [phone, setPhone] = useState(false)
+  const [foxWagToken, setFoxWagToken] = useState(0)
   const uid = variant === "receive" ? "recv" : "send"
   const moonCx = variant === "receive" ? 200 : 760
   const mirror = variant === "receive"
@@ -218,6 +219,15 @@ export function LandingScene({
     if (!soundOn || volume <= 0 || !audio) return
     audio.currentTime = 0
     void audio.play().catch(() => undefined)
+  }
+
+  function cueMoon() {
+    playCue(moonSound.current)
+  }
+
+  function cueFox() {
+    playCue(foxSound.current)
+    setFoxWagToken((token) => token + 1)
   }
 
   useEffect(() => {
@@ -389,11 +399,11 @@ export function LandingScene({
             role="button"
             tabIndex={0}
             aria-label="Moon. Click to hear a soft chime."
-            onClick={() => playCue(moonSound.current)}
+            onClick={cueMoon}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault()
-                playCue(moonSound.current)
+                cueMoon()
               }
             }}
           >
@@ -646,7 +656,7 @@ export function LandingScene({
             {/* Camera-near pines rooted on the outcrop. */}
             <Pine x={42} y={595} h={155} shape="tall" />
             <Pine x={108} y={575} h={128} shape="bushy" />
-            {!mirror ? <FoxSilhouette onClick={() => playCue(foxSound.current)} /> : null}
+            {!mirror ? <FoxSilhouette onClick={() => playCue(foxSound.current)} wagToken={foxWagToken} /> : null}
           </g>
         </svg>
       </Layer>
@@ -707,6 +717,46 @@ export function LandingScene({
               onPointerCancel={onSteerPointerUp}
             />
           ) : null}
+        </div>
+      ) : null}
+
+      {climbing ? (
+        <div className="landing-cues" aria-hidden="false">
+          <svg className="parallax-svg" viewBox="0 0 960 640" preserveAspectRatio={slice}>
+            <g
+              className="landing-cue landing-cue-moon"
+              role="button"
+              tabIndex={0}
+              aria-label="Moon. Click to hear a soft chime."
+              onClick={cueMoon}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault()
+                  cueMoon()
+                }
+              }}
+            >
+              <circle cx={moonCx} cy="112" r="118" fill="transparent" />
+            </g>
+            {!mirror ? (
+              <g
+                className="landing-cue landing-cue-fox"
+                transform="translate(188 432)"
+                role="button"
+                tabIndex={0}
+                aria-label="Fox. Click to wag its tail."
+                onClick={cueFox}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault()
+                    cueFox()
+                  }
+                }}
+              >
+                <ellipse cx="42" cy="40" rx="56" ry="70" fill="transparent" />
+              </g>
+            ) : null}
+          </svg>
         </div>
       ) : null}
       </div>
@@ -990,10 +1040,11 @@ export function Snow() {
   )
 }
 
-function FoxSilhouette({ onClick }: { onClick?: () => void }) {
+function FoxSilhouette({ onClick, wagToken = 0 }: { onClick?: () => void; wagToken?: number }) {
   // Upright alert fox facing away / slightly right (toward river / moon on send),
   // holding a berry balloon on a short gold string. Click to wag the tail.
   const [wagging, setWagging] = useState(false)
+  const seenToken = useRef(0)
 
   const wag = () => {
     onClick?.()
@@ -1003,6 +1054,16 @@ function FoxSilhouette({ onClick }: { onClick?: () => void }) {
       requestAnimationFrame(() => setWagging(true))
     })
   }
+
+  useEffect(() => {
+    if (wagToken <= 0 || wagToken === seenToken.current) return
+    seenToken.current = wagToken
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    setWagging(false)
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setWagging(true))
+    })
+  }, [wagToken])
 
   return (
     <g

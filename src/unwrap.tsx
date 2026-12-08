@@ -435,8 +435,11 @@ function HowThisWasMade({ gift }: { gift: GiftResponse["gift"] }) {
       open={open}
       onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
     >
-      <summary>{t("how.summary")}</summary>
-      <p className="quiet">{t("how.intro")}</p>
+      <summary>
+        <span className="how-made-mark" aria-hidden="true" />
+        <span className="how-made-title">{t("how.summary")}</span>
+      </summary>
+      <p className="quiet how-made-intro">{t("how.intro")}</p>
       {building ? (
         <p className="quiet">{t("how.building")}</p>
       ) : (
